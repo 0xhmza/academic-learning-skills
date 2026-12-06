@@ -5,6 +5,9 @@
   "subtitle": "The directions a matrix only stretches",
   "module": "linear-algebra",
   "subject": "Linear algebra",
+  "mode": "learn",
+  "grounding": "bridged",
+  "depth": "medium",
   "sources": [
     {
       "id": "L7",
@@ -48,15 +51,17 @@
         },
         {
           "text": "They are behind PCA, vibration modes, PageRank and stability analysis.",
-          "detail": "These are the applications the lecture names; the rest of this lesson builds the tool they all share."
+          "detail": "You will meet these applications across data science, physics, and graph algorithms; the rest of this lesson builds the tool they all share."
         }
       ],
       "lead": "Multiply a vector by a matrix and it usually changes direction. The few vectors that do not are the key to understanding what the matrix does.",
       "explain": "The idea of this whole chapter is to look for the directions a matrix does not rotate. Once you have them, you can describe $A$ by how much it stretches along each one, and every later computation gets simpler.",
-      "takeaway": "An eigenvector is a direction that $A$ only stretches; the stretch factor is the eigenvalue."
+      "takeaway": "An eigenvector is a direction that $A$ only stretches; the stretch factor is the eigenvalue.",
+      "src": "L7 s.3-4"
     },
     {
       "layout": "definition",
+      "lead": "Now that you know why non-rotating directions matter, capture that scaling behavior in one compact equation.",
       "kind": "Definition",
       "term": "Eigenvector, eigenvalue",
       "definition": "Let $A \\in \\mathbb R^{n\\times n}$. A vector $\\mathbf v \\neq \\mathbf 0$ with $$A\\mathbf v = \\lambda \\mathbf v$$ is an **eigenvector** of $A$, and the scalar $\\lambda$ is its **eigenvalue**.",
@@ -167,7 +172,8 @@
         "$\\operatorname{tr} A$"
       ],
       "answer": 1,
-      "explain": "Singular means $A\\mathbf v = \\mathbf 0 = 0\\cdot\\mathbf v$ for some $\\mathbf v \\neq \\mathbf 0$, so $\\lambda = 0$. The trace is the *sum* of the eigenvalues, not one of them."
+      "explain": "Singular means $A\\mathbf v = \\mathbf 0 = 0\\cdot\\mathbf v$ for some $\\mathbf v \\neq \\mathbf 0$, so $\\lambda = 0$. The trace is the *sum* of the eigenvalues, not one of them.",
+      "src": "L7 s.18"
     },
     {
       "layout": "points",
@@ -198,6 +204,7 @@
     {
       "layout": "code",
       "title": "Checking with NumPy",
+      "lead": "Verify the hand calculation for $A$ in six lines of Python so you can check larger matrices automatically.",
       "lang": "python",
       "code": "import numpy as np\nA = np.array([[2, 1],\n              [1, 2]])\nvals, vecs = np.linalg.eig(A)\nprint(vals)        # [3. 1.]\nprint(vecs[:, 0])  # [0.707 0.707]",
       "highlight": [
@@ -264,7 +271,8 @@
         "$5$ and $6$"
       ],
       "answer": 0,
-      "explain": "They must sum to the trace (5) and multiply to the determinant (6): only $2 + 3 = 5$, $2\\cdot 3 = 6$."
+      "explain": "They must sum to the trace (5) and multiply to the determinant (6): only $2 + 3 = 5$, $2\\cdot 3 = 6$.",
+      "src": "L7 s.24"
     },
     {
       "layout": "summary",

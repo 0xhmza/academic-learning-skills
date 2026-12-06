@@ -1,8 +1,9 @@
 """Validate ALS data files.
 
 A small JSON Schema subset validator (type, const, enum, required, properties, items, minItems,
-minLength, minimum, maximum, allOf, anyOf, if/then/else, $ref to #/$defs) plus semantic checks that
-schemas cannot express (unique ids, answer indexes in range, cloze markers, SVG ids).
+minLength, minimum, maximum, allOf, anyOf, if/then/else, $ref to #/$defs) plus fail-closed semantic
+and pedagogical checks (unique ids, answer indexes in range, cloze markers, SVG ids, standalone
+study explanations, banned meta-reporting, unused LaTeX macros, scope cap).
 """
 from __future__ import annotations
 
@@ -103,14 +104,37 @@ SVG_ID = re.compile(r"""\bid\s*=\s*["']([^"']+)["']""")
 
 
 NO_SRC_NEEDED = {"title", "summary", "section"}
+STRUCTURAL_OR_CHECK = {"title", "section", "objectives", "summary", "check", "recall"}
+VISUAL_LAYOUTS = set(viz_ids.KINDS) | {"diagram", "figure"}
 LONG_POINT = 220
-# slides that are short by nature and need no explanation of their own
-THIN_OK = {"title", "section", "quote", "check", "recall", "summary", "objectives", "pitfall"}
-# words of explanation a content slide should carry, by lesson depth ("explain": "short" halves it)
-EXPLAIN_MIN = {"brief": 12, "medium": 35, "standard": 35, "deep": 55}
+MAX_SLIDES = 18
+# Minimum explanation word counts enforced as hard build errors per lesson mode
+LEARN_MIN_WORDS = 45
+LEARN_EXPLAIN_MIN = 15
+REVISE_MIN_WORDS = 20
+DEPTH_RANK = {"core": 0, "brief": 0, "medium": 1, "standard": 1, "deep": 2}
+STEP_NUM_REF = re.compile(r"\b(?:lines?|steps?)\s+(\d+(?:\s*(?:,|and|&|–|-|to)\s*\d+)*)", re.I)
+BOLD_TERM = re.compile(r"\*\*([^*\n]{4,48})\*\*")
+CAMEL_OR_HYPHEN_TERM = re.compile(r"\b(?:[A-Z][a-z]+[A-Z][A-Za-z0-9]+|[A-Z][a-z]+(?:-[A-Z][a-z]+)+)\b")
+GENERIC_BOLD = {"note", "notes", "example", "given", "result", "answer", "step", "common mistake", "why it fails", "correct", "key point", "summary", "warning"}
+
 MATH_SEG = re.compile(r"\$\$.*?\$\$|\$[^$\n]+\$|\\\(.*?\\\)|\\\[.*?\\\]|\\begin\{.*?\\end\{[^}]*\}|`[^`\n]+`", re.S)
 TEX_CMD = re.compile(r"\\[a-zA-Z]{2,}")
 RAW_KEYS = {"math", "formula", "sym", "svg", "code", "image", "fn", "src", "id", "layout", "file", "lang", "macros", "url", "from", "to"}
+META_SKIP_KEYS = RAW_KEYS | {"alt", "notes", "level", "grounded", "style", "shape", "kind", "reveal"}
+
+# Meta-reporting phrases that describe the PDF/deck instead of teaching the subject
+META_PATTERNS: list[re.Pattern[str]] = [
+    re.compile(r"\bthe\s+(?:source\s+|lecture\s+|motivation\s+|original\s+|course\s+)?slides?\b", re.I),
+    re.compile(r"\bthe\s+(?:lecture|script|handout|pdf|deck|course\s+notes?)(?:'s|\s+(?:mentions?|names?|states?|shows?|lists?|notes?|gives?|introduces?|defines?|covers?|omits?|ends?|does\s+not|doesn't|do\s+not|don't))\b", re.I),
+    re.compile(r"\b(?:quoted|shown|listed|mentioned|stated|given|referenced)\s+(?:on|in)\s+the\s+(?:slide|slides|lecture|script|pdf|handout|source)\b", re.I),
+    re.compile(r"\bsource\s+(?:example|slide|slides|text|page|figure|material)\b", re.I),
+    re.compile(r"\b(?:slides?|lecture|script|handout|pdf)\s+(?:do|does)\s+not\s+(?:specify|define|explain|give|show|provide|include|state)\b", re.I),
+    re.compile(r"\bfrom\s+the\s+(?:slide|slides|lecture\s+slides|pdf|handout)\b", re.I),
+    re.compile(r"\bon\s+page\s+\d+\b", re.I),
+    re.compile(r"\bnext\s+lecture\b", re.I),
+    re.compile(r"\bthey\s+do\s+not\s+specify\b", re.I),
+]
 
 
 def _words(x) -> int:
@@ -122,8 +146,16 @@ def _words(x) -> int:
 
 
 def explanation_words(s: dict) -> int:
-    """Words on a slide that explain rather than state: lead, explain, point details, step reasons, captions…"""
-    n = sum(_words(s.get(k)) for k in ("lead", "explain", "intuition", "takeaway", "about", "captions", "caption", "comment", "note", "body", "example", "given", "result"))
+    """Words on a slide that explain rather than state: lead, explain, bridge, point details, step reasons, captions…"""
+    n = sum(
+        _words(s.get(k))
+        for k in (
+            "lead", "explain", "bridge", "intuition", "takeaway", "about",
+            "captions", "caption", "comment", "note", "body", "example", "given", "result",
+        )
+    )
+    if s.get("layout") == "pitfall":
+        n += sum(_words(s.get(k)) for k in ("wrong", "why", "right"))
     for key, fields in (("points", ("detail",)), ("steps", ("why", "text")), ("parts", ("means",)), ("events", ("detail",)), ("marks", ("text",))):
         for item in s.get(key) or []:
             if isinstance(item, dict):
@@ -134,7 +166,97 @@ def explanation_words(s: dict) -> int:
     return n
 
 
-def math_lint(data, warns: list[str]) -> None:
+def resolve_lesson_mode(data: dict) -> str:
+    """Resolve effective lesson mode ('learn', 'revise', or 'present') from envelope fields."""
+    m = data.get("mode")
+    if m in ("learn", "revise", "present"):
+        return m
+    if data.get("explain") == "off" or data.get("view") == "present":
+        return "present"
+    if data.get("explain") == "short":
+        return "revise"
+    return "learn"
+
+
+def default_depth_name(data: dict) -> str:
+    d = str(data.get("depth") or "medium").lower()
+    return "medium" if d == "standard" else (d if d in DEPTH_RANK else "medium")
+
+
+def level_rank(item: dict | None) -> int:
+    if not isinstance(item, dict):
+        return 0
+    return DEPTH_RANK.get(str(item.get("level") or "").lower(), 0)
+
+
+def _extract_hidden_terms(slide: dict) -> list[str]:
+    """Extract distinctive terms defined on a slide hidden at default depth (bold terms, definition term, CamelCase, Capitalized-Hyphen)."""
+    buf: list[str] = []
+    _collect_strings({k: v for k, v in slide.items() if k not in META_SKIP_KEYS}, buf)
+    blob = "\n".join(buf)
+    terms: list[str] = []
+    seen: set[str] = set()
+
+    def add(raw: str) -> None:
+        t = re.sub(r"[`*_]", "", str(raw or "")).strip(" .,:;()[]{}\"'")
+        low = t.lower()
+        if len(t) < 4 or low in GENERIC_BOLD or low in seen or "$" in t or "\\" in t:
+            return
+        if not any(ch.isalpha() for ch in t):
+            return
+        seen.add(low)
+        terms.append(t)
+
+    if slide.get("layout") == "definition" and slide.get("term"):
+        add(slide["term"])
+    for m in BOLD_TERM.finditer(blob):
+        add(m.group(1))
+    for m in CAMEL_OR_HYPHEN_TERM.finditer(blob):
+        add(m.group(0))
+    return terms
+
+
+def _has_term(blob: str, term: str) -> bool:
+    return bool(re.search(r"(?<![A-Za-z0-9])" + re.escape(term) + r"(?![A-Za-z0-9])", blob, re.I))
+
+
+def _collect_strings(obj, out: list[str]) -> None:
+    if isinstance(obj, str):
+        out.append(obj)
+    elif isinstance(obj, list):
+        for y in obj:
+            _collect_strings(y, out)
+    elif isinstance(obj, dict):
+        for v in obj.values():
+            _collect_strings(v, out)
+
+
+def find_meta_phrases(slide: dict) -> list[tuple[str, str]]:
+    """Return [(field_path, matched_phrase)] for banned PDF/slide meta-reporting inside a slide."""
+    hits: list[tuple[str, str]] = []
+
+    def walk(x, path: str, key: str | None = None) -> None:
+        if key in META_SKIP_KEYS:
+            return
+        if isinstance(x, str):
+            for pat in META_PATTERNS:
+                m = pat.search(x)
+                if m:
+                    hits.append((path, m.group(0)))
+                    break
+        elif isinstance(x, list):
+            for i, y in enumerate(x):
+                walk(y, f"{path}[{i}]", key)
+        elif isinstance(x, dict):
+            for k, v in x.items():
+                if not k.startswith("_"):
+                    walk(v, f"{path}.{k}" if path else k, k)
+
+    walk(slide, "")
+    return hits
+
+
+def math_lint(data, target: list[str]) -> None:
     """LaTeX that is not inside $…$ cannot be typeset; an unpaired $ swallows the text after it."""
     hits: list[str] = []
 
@@ -157,12 +279,12 @@ def math_lint(data, warns: list[str]) -> None:
                     walk(v, f"{path}.{k}", k)
 
     walk(data, "$")
-    warns.extend(hits[:10])
+    target.extend(hits[:10])
     if len(hits) > 10:
-        warns.append(f"… and {len(hits) - 10} more maths problems")
+        target.append(f"… and {len(hits) - 10} more maths problems")
 
 
-def _step_tokens(p: str, s: dict, known: set[str], errs: list[str], warns: list[str]) -> None:
+def _step_tokens(p: str, s: dict, known: set[str], errs: list[str], warns: list[str], strict_captions: bool) -> None:
     """Check a diagram-like slide's steps: 'id' reveals, '-id' hides, '!id' emphasises for one step."""
     for g in s.get("steps") or []:
         for tok in g:
@@ -175,33 +297,89 @@ def _step_tokens(p: str, s: dict, known: set[str], errs: list[str], warns: list[
                 where = "the SVG" if s.get("layout") == "diagram" else f"this {s.get('layout')} (ids: {', '.join(sorted(known)) or 'none'})"
                 errs.append(f"{p}: step references id {name!r} which is not in {where}")
     caps = s.get("captions")
-    if caps is not None and s.get("steps") and len(caps) != len(s["steps"]):
-        warns.append(f"{p}: {len(caps)} captions for {len(s['steps'])} steps")
+    step_count = len(s["steps"]) if s.get("steps") else (viz_ids.auto_step_count(s) if s.get("layout") in viz_ids.KINDS else 1)
+    if caps is not None and step_count and len(caps) != step_count:
+        msg = f"{p}: {len(caps)} captions for {step_count} steps; provide one substantive caption per step"
+        (errs if strict_captions else warns).append(msg)
+    elif strict_captions and caps is not None and any(not str(c or "").strip() for c in caps):
+        errs.append(f"{p}: visual 'captions' contains an empty entry; every step needs a caption")
+    elif strict_captions and step_count > 1 and not caps and not str(s.get("caption") or "").strip():
+        errs.append(f"{p}: visual slide with {step_count} steps needs per-step 'captions' directly beneath the graphic")
 
 
 def _lesson(data: dict, errs: list[str], warns: list[str]) -> None:
-    strict = data.get("grounding") == "strict"
+    # Reject contradictory legacy configuration (depth=deep + explain=short)
+    if data.get("mode") is None and data.get("depth") == "deep" and data.get("explain") == "short":
+        errs.append("$.explain: contradictory settings (depth='deep' with explain='short'); use mode='learn' for full teaching or mode='revise' for compact review")
+
+    mode = resolve_lesson_mode(data)
+    slides = data.get("slides", [])
+    def_depth = default_depth_name(data)
+    def_rank = DEPTH_RANK.get(def_depth, 1)
+
+    # Scope cap: one core concept per lesson file
+    if len(slides) > MAX_SLIDES:
+        errs.append(f"$.slides: lesson has {len(slides)} slides (max {MAX_SLIDES}); split multi-concept chapters into separate 10-15 slide lessons")
+
+    # Unused LaTeX macros
+    macros = data.get("macros") or {}
+    if isinstance(macros, dict) and macros:
+        buf: list[str] = []
+        _collect_strings(slides, buf)
+        blob = "\n".join(buf)
+        for name in macros:
+            if not re.search(re.escape(str(name)) + r"(?![A-Za-z])", blob):
+                errs.append(f"$.macros: macro {name!r} is defined but never used in any slide; remove unused macros")
+
+    grounding = data.get("grounding")
+    strict = grounding == "strict"
+    bridged = grounding == "bridged"
     sources = data.get("sources") or []
     source_ids = [str(x.get("id")) for x in sources if isinstance(x, dict) and x.get("id")]
-    if strict and not sources:
-        errs.append("$.sources: a strict lesson lists the material it is built from, e.g. [{\"id\": \"L3\", \"title\": \"Lecture 3\", \"file\": \"sources/L03.pdf\"}]")
-    for i, s in enumerate(data.get("slides", [])):
+    if (strict or bridged) and not sources:
+        errs.append("$.sources: a grounded lesson lists the material it is built from, e.g. [{\"id\": \"L3\", \"title\": \"Lecture 3\", \"file\": \"sources/L03.pdf\"}]")
+
+    for i, s in enumerate(slides):
         p = f"$.slides[{i}]"
         layout = s.get("layout")
         src = str(s.get("src") or "").strip()
+
+        # Grounding & provenance checks
         if strict:
             if s.get("grounded") is False:
-                errs.append(f"{p}: 'grounded: false' is not allowed in a strict lesson; remove the added content or ask the student to switch to extended grounding")
+                errs.append(f"{p}: 'grounded: false' is not allowed when strict_only is on (grounding='strict'); omit the added content or disable strict_only")
+            if str(s.get("bridge") or "").strip():
+                errs.append(f"{p}: 'bridge' is not allowed when strict_only is on (grounding='strict'); omit the undefined term and flag it in handover, or disable strict_only")
             if layout not in NO_SRC_NEEDED and not src:
                 errs.append(f"{p}: strict grounding needs 'src' (where in the material this slide comes from)")
             if layout == "steps" and any(isinstance(r, dict) and r.get("grounded") is False for r in s.get("steps", [])):
                 errs.append(f"{p}: a step is marked 'grounded: false' in a strict lesson")
+        elif bridged:
+            if layout not in NO_SRC_NEEDED and s.get("grounded") is not False and not src:
+                errs.append(f"{p}: grounded slide needs 'src' (or mark 'grounded: false' if the entire slide is added background)")
+
         if src and source_ids and not any(part.strip().split(" ")[0] in source_ids for part in src.split(";")):
             warns.append(f"{p}: src {src!r} does not start with a listed source id ({', '.join(source_ids)})")
+
+        # Structural / layout checks
         if layout == "check":
-            n = len(s.get("options", []))
-            if isinstance(s.get("answer"), int) and s["answer"] >= n:
-                errs.append(f"{p}: answer index {s['answer']} out of range for {n} options")
+            opts = s.get("options", [])
+            n = len(opts)
+            ans = s.get("answer")
+            if isinstance(ans, int) and ans >= n:
+                errs.append(f"{p}: answer index {ans} out of range for {n} options")
+            elif mode != "present" and isinstance(ans, int) and 0 <= ans < n and n >= 3:
+                ans_w = _words(opts[ans])
+                dist_ws = [_words(o) for k, o in enumerate(opts) if k != ans]
+                max_dist = max(dist_ws)
+                if ans_w >= 14 and ans_w >= max_dist * 1.6 and ans_w - max_dist >= 8:
+                    warns.append(
+                        f"{p}: correct option is much longer ({ans_w} words) than every distractor (max {max_dist} words); "
+                        "balance option lengths so learners cannot guess by length"
+                    )
+            if mode != "present" and not str(s.get("explain") or "").strip():
+                errs.append(f"{p}: check slide needs 'explain' feedback explaining why the right answer holds and why distractors fail")
+
         known: set[str] | None = None
         if layout == "diagram":
             svg = s.get("svg", "")
@@ -213,40 +391,156 @@ def _lesson(data: dict, errs: list[str], warns: list[str]) -> None:
         elif layout in viz_ids.KINDS:
             known, problems = viz_ids.ids(s)
             errs.extend(f"{p}: {msg}" for msg in problems)
+            if layout == "flow":
+                nodes = [viz_ids.parse_node(n) for n in s.get("nodes") or []]
+                edges = viz_ids.parse_edges(s.get("edges"))
+                if len(nodes) >= 2 and edges:
+                    connected = {a for a, b in edges} | {b for a, b in edges}
+                    for n in nodes:
+                        nid = str(n.get("id") or "")
+                        if nid and nid not in connected:
+                            warns.append(f"{p}: flow node {nid!r} has no connecting edges; connect it into the pipeline or remove it")
         if known is not None:
-            _step_tokens(p, s, known, errs, warns)
+            _step_tokens(p, s, known, errs, warns, strict_captions=(mode == "learn"))
+
         if layout == "code":
             lines = len(str(s.get("code", "")).splitlines())
             for g in s.get("highlight", []):
                 for ln in g:
                     if ln < 1 or ln > lines:
                         errs.append(f"{p}: highlight line {ln} outside 1..{lines}")
+            if isinstance(s.get("explain"), str):
+                errs.append(f"{p}: on a code slide 'explain' is the list of per-step comments; put the overall explanation in 'about'")
+
         if layout == "table":
             width = len(s.get("columns") or (s.get("rows") or [[]])[0])
             for k, row in enumerate(s.get("rows", [])):
                 if len(row) != width:
                     errs.append(f"{p}: row {k + 1} has {len(row)} cells, expected {width}")
+
         if layout == "figure":
-            for k, m in enumerate(s.get("marks", [])):
+            marks = s.get("marks", [])
+            for k, m in enumerate(marks):
                 if m.get("x", 0) + m.get("w", 0) > 100.5 or m.get("y", 0) + m.get("h", 0) > 100.5:
                     errs.append(f"{p}: mark {k + 1} leaves the image (x + w and y + h are percentages and must stay within 100)")
+                if mode == "learn" and not str(m.get("text") or "").strip():
+                    errs.append(f"{p}: mark {k + 1} needs a 'text' callout explaining the spotlighted region")
+            if mode == "learn" and not marks and not str(s.get("caption") or "").strip():
+                errs.append(f"{p}: figure slide needs 'caption' or 'marks' with explanatory text")
+
         if layout in ("points", "summary", "objectives"):
             pts = s.get("points", [])
             if layout == "points" and len(pts) > 6:
                 warns.append(f"{p}: {len(pts)} points on one slide; consider splitting (max ~6)")
             if any(len(str(x.get("text", "")) if isinstance(x, dict) else str(x)) > LONG_POINT for x in pts):
                 warns.append(f"{p}: a point is longer than {LONG_POINT} characters; keep the claim short and put its explanation in the point's 'detail' or the slide's 'explain'")
-        if layout == "code" and isinstance(s.get("explain"), str):
-            errs.append(f"{p}: on a code slide 'explain' is the list of per-step comments; put the overall explanation in 'about'")
-    # a lesson is read without a lecturer: content slides must carry their explanation on the page
-    mode = data.get("explain", "full")
-    need = EXPLAIN_MIN.get(data.get("depth") or "medium", 35) // (2 if mode == "short" else 1)
-    if mode != "off":
-        thin = [str(i + 1) for i, s in enumerate(data.get("slides", []))
-                if s.get("layout") not in THIN_OK and explanation_words(s) < need]
-        if thin:
-            warns.append(f"thin slides (under {need} words of explanation on the page): {', '.join(thin)}. Add 'explain' (what a lecturer would say here), "
-                         "'lead', or 'detail' on the points; these lessons are read without a presenter")
+            if layout == "points" and mode == "learn":
+                missing_detail = [
+                    str(k + 1)
+                    for k, item in enumerate(pts)
+                    if not (isinstance(item, dict) and str(item.get("detail") or "").strip())
+                ]
+                if missing_detail:
+                    errs.append(f"{p}: points item(s) {', '.join(missing_detail)} lack 'detail'; in learn mode every bullet must be {{\"text\": \"...\", \"detail\": \"...\"}}")
+
+        if layout == "steps":
+            rows = s.get("steps") or []
+            if mode == "learn":
+                missing_why = [
+                    str(k + 1)
+                    for k, row in enumerate(rows)
+                    if isinstance(row, dict) and str(row.get("math") or "").strip() and not str(row.get("why") or "").strip()
+                ]
+                if missing_why:
+                    errs.append(f"{p}: derivation step(s) {', '.join(missing_why)} have 'math' without 'why'; justify each mathematical step")
+            # Fail closed if a hidden step row shifts or breaks explicit "line N" / "step N" references at default depth
+            if level_rank(s) <= def_rank:
+                hidden_rows = [(k + 1, row.get("level")) for k, row in enumerate(rows) if isinstance(row, dict) and level_rank(row) > def_rank]
+                if hidden_rows:
+                    first_hidden, hidden_lvl = hidden_rows[0]
+                    prose_parts = [str(s.get(k) or "") for k in ("lead", "explain", "bridge", "intuition", "takeaway", "result")]
+                    for row in rows:
+                        if isinstance(row, dict) and level_rank(row) <= def_rank:
+                            prose_parts.extend([str(row.get("text") or ""), str(row.get("why") or "")])
+                    prose_blob = "\n".join(prose_parts)
+                    bad_refs: list[int] = []
+                    for m in STEP_NUM_REF.finditer(prose_blob):
+                        for raw_num in re.findall(r"\d+", m.group(1)):
+                            num = int(raw_num)
+                            if num >= first_hidden and num not in bad_refs:
+                                bad_refs.append(num)
+                    if bad_refs:
+                        refs_s = ", ".join(str(x) for x in bad_refs)
+                        errs.append(
+                            f"{p}: prose references line/step {refs_s}, which vanishes or renumbers at default depth '{def_depth}' "
+                            f"because step {first_hidden} is tagged level='{hidden_lvl}'; remove 'level' from core derivation steps or avoid hardcoded line numbers"
+                        )
+
+        # Meta-reporting ban (learn & revise modes)
+        if mode != "present":
+            for field_path, phrase in find_meta_phrases(s):
+                errs.append(
+                    f"{p}.{field_path}: banned meta-reporting phrase {phrase!r}; teach directly in second person ('you') "
+                    "instead of narrating what the PDF/slides say (use badged 'bridge'/'intuition' for undefined handout terms)"
+                )
+
+        # Standalone teaching gates for content slides
+        if layout not in STRUCTURAL_OR_CHECK and mode != "present":
+            # Warn on bare single-word topic labels (encourage Assertion-Evidence claim headlines)
+            title = str(s.get("title") or "").strip()
+            if layout not in ("definition", "quote") and title and "$" not in title and len(title.split()) == 1:
+                warns.append(f"{p}.title: {title!r} looks like a bare topic label; prefer a full-sentence claim headline (Assertion-Evidence)")
+
+            if mode == "learn":
+                if not str(s.get("lead") or "").strip():
+                    errs.append(f"{p}: teaching slide ({layout}) lacks 'lead' (1-2 sentences bridging from the previous slide)")
+                body_field = "body" if layout == "text" else ("about" if layout == "code" else "explain")
+                body_text = str(s.get(body_field) or "").strip()
+                if not body_text:
+                    errs.append(f"{p}: teaching slide ({layout}) lacks '{body_field}' (what a lecturer would say aloud here)")
+                elif _words(body_text) < LEARN_EXPLAIN_MIN:
+                    errs.append(f"{p}.{body_field}: explanation is too brief ({_words(body_text)} words, min {LEARN_EXPLAIN_MIN}); unpack the meaning, mechanism, and labels in full sentences")
+                total_words = explanation_words(s)
+                if total_words < LEARN_MIN_WORDS:
+                    errs.append(f"{p}: thin teaching slide ({total_words} explanation words, min {LEARN_MIN_WORDS}); expand 'lead', '{body_field}', details, or captions so the slide teaches without a lecturer")
+            elif mode == "revise":
+                body_field = "body" if layout == "text" else ("about" if layout == "code" else "explain")
+                if not str(s.get(body_field) or "").strip():
+                    errs.append(f"{p}: slide ({layout}) lacks '{body_field}'")
+                total_words = explanation_words(s)
+                if total_words < REVISE_MIN_WORDS:
+                    errs.append(f"{p}: thin revision slide ({total_words} explanation words, min {REVISE_MIN_WORDS})")
+
+    # Default-depth closure check: visible objectives/summary/check/recall must not depend on terms introduced only on hidden deeper slides
+    hidden_slides = [(i, s) for i, s in enumerate(slides) if level_rank(s) > def_rank]
+    if hidden_slides and mode != "present":
+        vis_teach_buf: list[str] = []
+        for s in slides:
+            if level_rank(s) <= def_rank and s.get("layout") not in STRUCTURAL_OR_CHECK:
+                _collect_strings({k: v for k, v in s.items() if k not in META_SKIP_KEYS}, vis_teach_buf)
+        vis_teach_blob = "\n".join(vis_teach_buf)
+        hidden_only: list[tuple[str, int]] = []
+        seen_terms: set[str] = set()
+        for hs_idx, hs in hidden_slides:
+            for term in _extract_hidden_terms(hs):
+                low = term.lower()
+                if low not in seen_terms and not _has_term(vis_teach_blob, term):
+                    seen_terms.add(low)
+                    hidden_only.append((term, hs_idx))
+        if hidden_only:
+            for i, s in enumerate(slides):
+                lay = s.get("layout")
+                if level_rank(s) > def_rank or lay not in ("objectives", "summary", "check", "recall"):
+                    continue
+                s_buf: list[str] = []
+                _collect_strings({k: v for k, v in s.items() if k not in META_SKIP_KEYS}, s_buf)
+                s_blob = "\n".join(s_buf)
+                for term, hs_idx in hidden_only:
+                    if _has_term(s_blob, term):
+                        errs.append(
+                            f"$.slides[{i}]: visible {lay} slide references {term!r}, which is only introduced on slide {hs_idx + 1} "
+                            f"(hidden at default depth '{def_depth}'); promote slide {hs_idx + 1} to core or remove the hidden-slide dependency"
+                        )
 
 
 def semantic(data: dict) -> tuple[list[str], list[str]]:
@@ -311,7 +605,9 @@ def validate_data(data) -> tuple[list[str], list[str]]:
     if errs:
         return errs, []
     e2, warns = semantic(data)
-    if kind != "events":
+    if kind == "lesson":
+        math_lint(data, e2)
+    elif kind != "events":
         math_lint(data, warns)
     return e2, warns
 

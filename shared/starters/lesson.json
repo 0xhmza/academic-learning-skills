@@ -1,12 +1,14 @@
 {
   "als": "1",
   "kind": "lesson",
-  "title": "Lesson title",
-  "subtitle": "One-line promise of what the learner will understand",
+  "title": "Lesson starter template",
+  "subtitle": "A valid, self-contained visual lesson exercising core layouts",
   "module": "module-id",
   "subject": "Subject name",
+  "mode": "learn",
   "grounding": "strict",
   "depth": "medium",
+  "explain": "full",
   "sources": [
     {
       "id": "L3",
@@ -21,482 +23,341 @@
   "slides": [
     {
       "layout": "title",
-      "title": "Lesson title",
-      "subtitle": "Why this matters",
+      "title": "Lesson starter template",
+      "subtitle": "Why each slide carries its own explanation",
       "kicker": "Module · Week 3"
     },
     {
       "layout": "objectives",
       "title": "After this lesson you can",
       "points": [
-        "state the definition from the material",
-        "apply the central formula to its example"
+        "state the formal definition and explain why each condition matters",
+        "apply the central formula to a concrete numerical example",
+        "interpret stepped plots, flows, grids, trees, and code traces"
       ],
       "src": "L3 s.1"
     },
     {
-      "layout": "section",
-      "number": 1,
-      "title": "First part of the lesson",
-      "lead": "One sentence on what this part covers and why it comes now."
-    },
-    {
       "layout": "points",
-      "title": "Big idea",
+      "title": "Every claim pairs a crisp headline with a full explanation",
+      "lead": "Start from a concrete question so the reader knows why the ideas below matter before seeing any notation.",
       "points": [
         {
-          "text": "First claim, revealed first",
-          "detail": "The sentence or two a lecturer would say about it: what it means and why it holds."
+          "text": "First concrete claim revealed in reasoning order",
+          "detail": "Write one or two complete sentences explaining what this claim means and why it holds in plain language."
         },
         {
-          "text": "Second claim",
-          "detail": "Its explanation, in the source's terms."
+          "text": "Second claim building directly on the first",
+          "detail": "Connect this statement back to the previous point and note what would break if it were dropped."
         },
-        "Third claim with $x^2$ (a point may stay a bare string when it needs no comment)"
+        {
+          "text": "Third claim introducing $x^2$ inside math delimiters",
+          "detail": "Always wrap expressions like $x^2$ in dollar delimiters so KaTeX typesets every symbol consistently."
+        }
       ],
-      "notes": "What the lecturer says here (key N).",
-      "more": "The fuller wording from the source, shown on demand (key E).",
-      "src": "L3 s.2",
-      "lead": "One or two sentences: what this slide is about and how it follows from the previous one.",
-      "explain": "The explanation in full sentences: how the points hang together, what follows from them, what to watch out for. Write it so that someone who missed the lecture understands the slide from the page alone.",
-      "takeaway": "The one sentence to remember from this slide."
-    },
-    {
-      "layout": "text",
-      "title": "A passage explained in prose",
-      "body": "Use this when the material argues in sentences rather than in bullet points: two or three short paragraphs that follow the source's reasoning.\n\nKeep its terms and its order. Bold the **key term** the first time it appears.",
-      "takeaway": "The conclusion of the passage in one sentence.",
+      "explain": "Treat this side panel as the lecturer speaking aloud. Connect the three claims into one coherent narrative so someone studying alone never has to guess how bullet one leads into bullet three.",
+      "takeaway": "Keep bullets short and put the full reasoning inside lead, detail, and explain.",
+      "notes": "Optional presenter cue (key N).",
+      "more": "Optional deeper special case shown on demand (key E).",
       "src": "L3 s.2"
     },
     {
       "layout": "definition",
-      "term": "Term",
+      "lead": "Now that you have seen the concrete motivation, you can give the concept its precise mathematical name.",
+      "term": "Linear map",
       "kind": "Definition",
-      "definition": "Precise definition in the source's words.",
-      "example": "The example the source gives.",
-      "src": "L3 s.3",
-      "explain": "The definition in plain words, and why each condition in it is there.",
-      "intuition": "An analogy or everyday example of your own. The page labels it as the tutor's, not the material's."
+      "definition": "A function $T : \\R^n \\to \\R^m$ is **linear** if $T(u + v) = T(u) + T(v)$ and $T(cu) = cT(u)$ for all $u, v \\in \\R^n$ and $c \\in \\R$.",
+      "example": "Multiplying a vector $x \\in \\R^2$ by a $2\\times 2$ matrix $A$ satisfies both additivity and scaling.",
+      "explain": "Read the two requirements together: additivity says transforming a sum equals summing the transforms, and homogeneity says stretching before or after gives the same vector. Together they ensure straight lines through the origin stay straight.",
+      "intuition": "Picture a uniform stretch or rotation of a rubber grid: grid lines stay parallel and evenly spaced, and the origin never moves.",
+      "takeaway": "Linearity means you can distribute $T$ across sums and pull scalar multipliers outside.",
+      "src": "L3 s.3"
     },
     {
       "layout": "formula",
-      "title": "The formula, part by part",
+      "title": "A logistic neuron maps a weighted sum into a probability",
+      "lead": "With the linear score $w^\\top x + b$ defined, one nonlinear function turns any real score into a number between zero and one.",
       "formula": "\\hat y = \\sigma(w^\\top x + b)",
       "parts": [
         {
           "sym": "x \\in \\R^d",
-          "means": "the input"
+          "means": "the $d$-dimensional input feature vector"
         },
         {
           "sym": "w,\\ b",
-          "means": "weights and bias"
+          "means": "learned feature weights $w \\in \\R^d$ and scalar bias $b$"
         },
         {
           "sym": "\\sigma",
-          "means": "squashes the score into $(0,1)$"
+          "means": "sigmoid function squashing any real score into $(0, 1)$"
         }
       ],
-      "src": "L3 s.4",
-      "explain": "What the formula computes, read aloud in words, and what happens when a part grows or shrinks."
+      "explain": "Read the equation from the inside out: first compute the dot product $w^\\top x$ and shift it by the bias $b$ to get a signed score, then pass that score through $\\sigma$ so large positive scores approach $1$ and large negative scores approach $0$.",
+      "takeaway": "Weights tilt the decision boundary, bias shifts it, and $\\sigma$ converts the margin into a probability.",
+      "src": "L3 s.4"
     },
     {
       "layout": "steps",
-      "title": "Derivation or worked example",
+      "title": "Differentiating $f(x) = x^2$ gives the exact slope at $x = 3$",
+      "lead": "Apply the power rule step by step so every algebraic transformation carries an explicit justification.",
       "given": "$f(x) = x^2$, find the slope at $x = 3$",
       "steps": [
         {
-          "text": "Differentiate",
+          "text": "Differentiate $f(x)$ with respect to $x$",
           "math": "f'(x) = 2x",
-          "why": "power rule"
+          "why": "apply the power rule $\\frac{d}{dx}x^n = n x^{n-1}$ with $n = 2$"
         },
         {
-          "text": "An intermediate step only shown at depth deep",
+          "text": "Substitute $x = 3$ into the derivative",
           "math": "f'(3) = 2 \\cdot 3",
+          "why": "replace the symbolic variable $x$ with the evaluation point $3$",
           "level": "deep"
         },
         {
-          "text": "Evaluate",
-          "math": "f'(3) = 6"
+          "text": "Compute the final slope",
+          "math": "f'(3) = 6",
+          "why": "simplify the product to obtain the instantaneous rate of change"
         }
       ],
-      "result": "The slope at $x=3$ is $6$.",
-      "src": "L3 s.5",
-      "lead": "What is being derived or solved, and the idea of the approach.",
-      "explain": "Why the derivation goes this way: the idea behind the key step and what the result means."
+      "result": "The slope of $f(x) = x^2$ at $x = 3$ is $6$.",
+      "explain": "Notice the two-stage rhythm: first find the general derivative formula $f'(x) = 2x$ valid everywhere, and only then plug in $x = 3$. Substituting $3$ before differentiating would yield a constant whose derivative is zero.",
+      "takeaway": "Differentiate symbolically first, then evaluate at the target point.",
+      "src": "L3 s.5"
     },
     {
       "layout": "plot",
-      "title": "A function, drawn from its formula",
-      "x": [
-        -6,
-        6
-      ],
-      "y": [
-        0,
-        1
-      ],
-      "xlabel": "z",
-      "ylabel": "σ(z)",
+      "title": "The sigmoid curve stays steep near zero and saturates in both tails",
+      "lead": "Plotted against the score $z$, the logistic function shows visually why extreme scores produce near-zero slopes.",
+      "x": [-6, 6],
+      "y": [0, 1],
+      "xlabel": "$z$",
+      "ylabel": "$\\sigma(z)$",
       "curves": [
         {
           "id": "sig",
           "fn": "1/(1+exp(-x))",
-          "label": "sigmoid"
+          "label": "$\\sigma(z)$"
         }
       ],
       "lines": [
         {
           "y": 0.5,
-          "label": "0.5"
+          "label": "$0.5$"
         }
       ],
       "points": [
         {
-          "at": [
-            0,
-            0.5
-          ],
-          "label": "(0, 0.5)"
+          "at": [0, 0.5],
+          "label": "$(0, 0.5)$"
         }
       ],
-      "steps": [
-        [
-          "axes"
-        ],
-        [
-          "sig"
-        ],
-        [
-          "l1",
-          "p1"
-        ]
-      ],
+      "steps": [["axes"], ["sig"], ["l1", "p1"]],
       "captions": [
-        "Axes first.",
-        "The curve rises from 0 to 1.",
-        "It crosses 0.5 at $z = 0$."
+        "Set up the horizontal score axis $z$ and the vertical probability axis $\\sigma(z)$ from $0$ to $1$.",
+        "Follow the blue $\\sigma(z)$ curve: it rises smoothly from $0$ toward $1$ and flattens out past $|z| > 4$.",
+        "Mark $(0, 0.5)$ on the dashed $0.5$ line: a zero score represents complete uncertainty between the two classes."
       ],
-      "src": "L3 s.6",
-      "explain": "How to read the picture: what the axes mean, what the shape of the curve says, which feature matters."
+      "explain": "Compare the steep middle around $(0, 0.5)$ against the flat ends of $\\sigma(z)$. Near $z = 0$, a unit change in $z$ moves the probability sharply; once $z$ passes $4$ or $-4$, the curve nearly touches $1$ or $0$, so gradients shrink.",
+      "takeaway": "Keep pre-activation scores $z$ near zero if you want strong sigmoid gradients.",
+      "src": "L3 s.6"
     },
     {
       "layout": "flow",
-      "title": "A process as boxes and arrows",
+      "title": "A two-layer network chains two matrix multiplications around ReLU",
+      "lead": "Trace how an input vector moves through weights $W_1$, a nonlinear hidden layer, and output weights $W_2$.",
       "nodes": [
-        "x: Input",
+        "x: Input $x$",
         {
           "id": "h",
-          "label": "Hidden layer",
+          "label": "Hidden $h$",
           "sub": "ReLU",
           "style": "accent"
         },
-        "y: Output"
+        "y: Output $\\hat y$"
       ],
       "edges": [
-        "x>h: W₁",
-        "h>y: W₂"
+        "x>h: $W_1$",
+        "h>y: $W_2$"
       ],
       "captions": [
-        "Start with the input.",
-        "It is transformed.",
-        "The result comes out."
+        "Start at Input $x$, holding the raw feature vector.",
+        "Multiply by $W_1$ and apply ReLU inside Hidden $h$ to zero out negative components.",
+        "Project Hidden $h$ through $W_2$ to produce the prediction Output $\\hat y$."
       ],
+      "explain": "Look closely at the node Hidden $h$ sitting between edges $W_1$ and $W_2$. Without the ReLU nonlinearity inside Hidden $h$, multiplying by $W_1$ and then $W_2$ would collapse into a single linear matrix $W_2 W_1$, losing all expressive depth.",
+      "takeaway": "The hidden nonlinearity is what stops stacked matrix layers from collapsing into one.",
       "src": "L3 s.7"
     },
     {
       "layout": "grid",
-      "title": "Cells that light up",
+      "title": "Sliding a $2\\times 2$ kernel across an input grid computes each output cell",
+      "lead": "Follow the highlighted window as it multiplies overlapping entries and sums them into a single output number.",
       "grids": [
         {
           "id": "in",
           "label": "input",
-          "cells": [
-            [
-              1,
-              2,
-              0
-            ],
-            [
-              0,
-              1,
-              3
-            ],
-            [
-              2,
-              1,
-              0
-            ]
-          ]
+          "cells": [[1, 2, 0], [0, 1, 3], [2, 1, 0]]
         },
         {
           "id": "k",
           "label": "kernel",
           "op": "∗",
-          "cells": [
-            [
-              1,
-              0
-            ],
-            [
-              0,
-              1
-            ]
-          ]
+          "cells": [[1, 0], [0, 1]]
         },
         {
           "id": "out",
           "label": "output",
           "op": "=",
-          "cells": [
-            [
-              2,
-              5
-            ],
-            [
-              1,
-              1
-            ]
-          ]
+          "cells": [[2, 5], [1, 1]]
         }
       ],
       "steps": [
-        [
-          "in",
-          "k"
-        ],
-        [
-          "out",
-          "!in.r1c1:r2c2",
-          "!out.r1c1"
-        ],
-        [
-          "!in.r1c2:r2c3",
-          "!out.r1c2"
-        ]
+        ["in", "k"],
+        ["out", "!in.r1c1:r2c2", "!out.r1c1"],
+        ["!in.r1c2:r2c3", "!out.r1c2"]
       ],
       "captions": [
-        "An input and a kernel.",
-        "The first window gives the first output cell.",
-        "Slide the window one step to the right."
+        "Pair the $3\\times 3$ input matrix with the $2\\times 2$ diagonal kernel.",
+        "Multiply the highlighted top-left $2\\times 2$ input patch by kernel: $1\\cdot 1 + 2\\cdot 0 + 0\\cdot 0 + 1\\cdot 1 = 2$ in output $(1,1)$.",
+        "Slide the window one column right: $2\\cdot 1 + 0\\cdot 0 + 1\\cdot 0 + 3\\cdot 1 = 5$ in output $(1,2)$."
       ],
+      "explain": "Because the kernel contains $1$s on its main diagonal and $0$s elsewhere, every highlighted patch of input simply sums its top-left and bottom-right entries into the matching cell of output. Repeating the shift across both rows fills the $2\\times 2$ output.",
+      "takeaway": "Each convolution output cell is one dot product between the kernel and a local input patch.",
       "src": "L3 s.8"
     },
     {
-      "layout": "layers",
-      "title": "Layers of units",
-      "layers": [
-        {
-          "n": 3,
-          "label": "Input"
-        },
-        {
-          "n": 4,
-          "label": "Hidden",
-          "style": "accent"
-        },
-        {
-          "n": 1,
-          "label": "Output"
-        }
+      "layout": "tree",
+      "title": "Recursive branching splits a problem down to its base leaves",
+      "lead": "Inspect how the top-level node divides into smaller subproblems until it reaches leaves that need no further splitting.",
+      "root": [
+        "Root",
+        ["Left", "Leaf A", "Leaf B"],
+        "Right"
       ],
+      "captions": [
+        "Start at Root, which holds the original problem instance.",
+        "Branch Root into two smaller subproblems: Left and Right.",
+        "Expand Left into its two base cases, Leaf A and Leaf B, where recursion terminates."
+      ],
+      "explain": "Trace the hierarchy from Root downward: Right stops at depth $1$, whereas Left requires one further split into Leaf A and Leaf B. The total work equals the sum across all nodes, while the stack depth equals the longest path from Root to a leaf.",
+      "takeaway": "Tree width governs total subproblems; tree depth governs peak memory.",
       "src": "L3 s.9"
     },
     {
-      "layout": "tree",
-      "title": "A hierarchy",
-      "root": [
-        "Root",
-        [
-          "Left",
-          "Leaf A",
-          "Leaf B"
-        ],
-        "Right"
+      "layout": "diagram",
+      "title": "A smooth interior maximum sits where the tangent slope reaches zero",
+      "lead": "Connect the algebraic condition $f'(x) = 0$ to the geometric peak of a concave curve.",
+      "svg": "<svg viewBox='0 0 400 200' xmlns='http://www.w3.org/2000/svg'><g id='axes'><line class='d-line' x1='40' y1='170' x2='380' y2='170'/><line class='d-line' x1='40' y1='170' x2='40' y2='20'/></g><path id='curve' class='d-accent ls-draw' stroke-width='3' d='M40 170 Q 210 -40 380 170'/><g id='label'><line class='d-muted' x1='290' y1='40' x2='222' y2='62' marker-end='url(#als-arrow-muted)'/><circle class='d-solid-accent' cx='210' cy='65' r='5'/><text class='d-text' x='296' y='40'>maximum</text></g></svg>",
+      "steps": [["axes"], ["curve"], ["label"]],
+      "captions": [
+        "Draw the coordinate axes first.",
+        "Trace the concave curve rising on the left and falling on the right.",
+        "Pinpoint the dot labelled maximum where the curve turns from rising to falling."
       ],
+      "explain": "Watch the slope along the curve from left to right. Before the dot labelled maximum, the slope is positive; after maximum, the slope turns negative. By continuity, the tangent passes through zero right at the peak.",
+      "takeaway": "At any smooth interior extremum, the first derivative must vanish.",
       "src": "L3 s.10"
     },
     {
-      "layout": "bars",
-      "title": "Numbers side by side",
-      "labels": [
-        "A",
-        "B",
-        "C"
-      ],
-      "values": [
-        12,
-        30,
-        21
-      ],
-      "unit": "%",
-      "highlight": [
-        2
-      ],
-      "src": "L3 s.11"
-    },
-    {
-      "layout": "table",
-      "title": "Row by row",
-      "columns": [
-        "Method",
-        "Cost",
-        "Use when"
-      ],
-      "rows": [
-        [
-          "A",
-          "$O(n)$",
-          "data is sorted"
-        ],
-        [
-          "B",
-          "$O(n^2)$",
-          "data is tiny"
-        ]
-      ],
-      "src": "L3 s.12"
-    },
-    {
-      "layout": "diagram",
-      "title": "Free-form picture (only when no component fits)",
-      "svg": "<svg viewBox='0 0 400 200' xmlns='http://www.w3.org/2000/svg'><g id='axes'><line class='d-line' x1='40' y1='170' x2='380' y2='170'/><line class='d-line' x1='40' y1='170' x2='40' y2='20'/></g><path id='curve' class='d-accent ls-draw' stroke-width='3' d='M40 170 Q 210 -40 380 170'/><g id='label'><line class='d-muted' x1='290' y1='40' x2='222' y2='62' marker-end='url(#als-arrow-muted)'/><circle class='d-solid-accent' cx='210' cy='65' r='5'/><text class='d-text' x='296' y='40'>maximum</text></g></svg>",
-      "steps": [
-        [
-          "axes"
-        ],
-        [
-          "curve"
-        ],
-        [
-          "label"
-        ]
-      ],
-      "captions": [
-        "Axes first.",
-        "Then the curve.",
-        "The maximum sits where the slope is zero."
-      ],
-      "src": "L3 s.13"
-    },
-    {
       "layout": "figure",
-      "title": "The lecturer's own figure",
+      "title": "Spotlighting two regions reveals how a complex architecture splits its work",
+      "lead": "When an original diagram is dense, focus on one labelled region at a time before reading the full system.",
       "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
-      "alt": "Slide 14 of lecture 3",
-      "caption": "The figure as shown in the lecture.",
+      "alt": "Diagram showing two linked stages",
+      "caption": "Overview of both stages before spotlighting each half individually.",
       "marks": [
         {
           "x": 10,
           "y": 15,
           "w": 35,
           "h": 30,
-          "text": "What the first region shows."
+          "text": "Region 1 encodes the raw input into a compact internal representation."
         },
         {
           "x": 55,
           "y": 50,
           "w": 35,
           "h": 35,
-          "text": "What the second region shows."
+          "text": "Region 2 decodes that compact representation back into the target output."
         }
       ],
-      "src": "L3 s.14"
+      "explain": "Read Region 1 and Region 2 as complementary halves of one pipeline: Region 1 strips away noise while compressing the input, and Region 2 reconstructs the structured prediction from those compressed features.",
+      "takeaway": "Decompose dense architectures into encoder and decoder roles before tracing details.",
+      "src": "L3 s.11"
     },
     {
       "layout": "code",
-      "title": "In code",
+      "title": "A four-line Python function mirrors the algebraic squaring rule",
+      "lead": "Translate the symbolic map $f(x) = x^2$ directly into executable Python code and trace each highlighted line.",
       "lang": "python",
       "code": "def f(x):\n    return x * x\n\nprint(f(3))",
-      "highlight": [
-        [
-          1,
-          2
-        ],
-        [
-          4
-        ]
-      ],
+      "highlight": [[1, 2], [4]],
       "explain": [
-        "Define the function.",
-        "Call it."
+        "Define `f(x)` so any numeric input returns its square $x \\cdot x$.",
+        "Call `f(3)` and print the evaluated result $9$."
       ],
-      "src": "L3 s.15",
-      "about": "What the program does as a whole and why it is written this way."
+      "about": "Notice the separation between defining the rule on lines 1–2 and evaluating it at $x = 3$ on line 4. That mirrors mathematical notation: $f(x) = x^2$ names the function once, and $f(3)$ applies it to a specific input.",
+      "takeaway": "Function definitions capture the general rule; function calls evaluate one concrete case.",
+      "src": "L3 s.12"
     },
     {
       "layout": "compare",
-      "title": "Compare",
+      "title": "Choose an algorithm by matching input structure to asymptotic cost",
+      "lead": "Compare two candidate methods side by side before picking one for a real dataset.",
       "columns": [
         {
-          "heading": "Option A",
+          "heading": "Method A — $O(n)$",
+          "text": "Exploits pre-existing order to scan each item once.",
           "points": [
-            "Pro",
-            "Con"
+            {
+              "text": "Scales linearly with input size $n$",
+              "detail": "Doubling the input only doubles runtime, keeping large runs fast."
+            },
+            {
+              "text": "Requires sorted or structured input",
+              "detail": "Fails or loses its speed advantage if inputs arrive unsorted."
+            }
           ]
         },
         {
-          "heading": "Option B",
+          "heading": "Method B — $O(n^2)$",
+          "text": "Compares every pair without assuming any prior ordering.",
           "points": [
-            "Pro",
-            "Con"
+            {
+              "text": "Works on arbitrary unsorted inputs",
+              "detail": "No preprocessing step is needed before running the loop."
+            },
+            {
+              "text": "Degrades rapidly as $n$ grows",
+              "detail": "Multiplying $n$ by $10$ multiplies runtime by $100$."
+            }
           ]
         }
       ],
-      "src": "L3 s.16"
-    },
-    {
-      "layout": "timeline",
-      "title": "Timeline",
-      "events": [
-        {
-          "when": "1687",
-          "what": "Newton's *Principia*"
-        },
-        {
-          "when": "1905",
-          "what": "Special relativity"
-        }
-      ],
-      "src": "L3 s.17"
-    },
-    {
-      "layout": "quote",
-      "quote": "A short quotation taken word for word from the source.",
-      "by": "Author, *Work* (year)",
-      "src": "L3 s.18"
-    },
-    {
-      "layout": "pitfall",
-      "title": "A mistake the source warns about",
-      "wrong": "The tempting but wrong statement.",
-      "why": "The reason the source gives.",
-      "right": "The correct statement.",
-      "src": "L3 s.19"
-    },
-    {
-      "layout": "recall",
-      "question": "State it from memory before you reveal the answer.",
-      "answer": "The answer, in the source's words.",
-      "src": "L3 s.4"
+      "explain": "Ask one question to decide between Method A and Method B: can you rely on sorted input? When you can, Method A's $O(n)$ scan dominates at scale; when inputs are tiny and unstructured, Method B's simplicity avoids setup overhead.",
+      "takeaway": "Structure unlocks linear time; pairwise checks stay viable only when $n$ is small.",
+      "src": "L3 s.13"
     },
     {
       "layout": "check",
-      "question": "Quick check question?",
+      "lead": "Apply the derivative rule you worked through earlier to a fresh input value.",
+      "question": "Given $f(x) = x^2$, what is the slope of the tangent line at $x = 5$?",
       "options": [
-        "Wrong",
-        "Right",
-        "Wrong"
+        "$5$",
+        "$10$",
+        "$25$"
       ],
       "answer": 1,
-      "explain": "Why the right answer is right.",
+      "explain": "Since $f'(x) = 2x$, evaluating at $x = 5$ yields $f'(5) = 2 \\cdot 5 = 10$. Option C ($25$) is the function height $f(5)$, not its slope, and Option A forgets the factor of $2$ from the power rule.",
       "src": "L3 s.5"
     },
     {
       "layout": "summary",
       "title": "Remember",
       "points": [
-        "Takeaway one",
-        "Takeaway two"
+        "Linearity distributes over sums and pulls scalars outside; adding a hidden nonlinearity prevents layers from collapsing.",
+        "Differentiate symbolically first ($f'(x) = 2x$), then evaluate at your target point.",
+        "Stepped visuals pair highlighted regions with spatially adjacent captions and label-matched explanations."
       ]
     }
   ]

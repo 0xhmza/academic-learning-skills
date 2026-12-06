@@ -2,7 +2,7 @@
 const assert = require('assert');
 const { load, show } = require('./harness');
 
-const ALS = load(['i18n.js', 'core.js']).ALS;
+const ALS = load(['i18n.js', 'core.js', 'viz.js']).ALS;
 const md = (s) => show(ALS.md(s, { inline: true }));
 
 // [input, expected]; ⟦…⟧ marks text that is typeset as maths
@@ -72,4 +72,57 @@ ALS.lang = 'en';
 assert.strictEqual(ALS.t('Card {0} of {1}', 2, 9), 'Card 2 of 9');
 
 if (failed) { console.log(failed + ' of ' + CASES.length + ' maths cases failed'); process.exit(1); }
-console.log('ok: ' + CASES.length + ' maths cases, tex(), escaping, i18n');
+
+// viz.js: foreignObject wraps mixed text+math in <span> so flex never eats spaces (e.g. "Token $x_i$")
+const flow = ALS.viz.flow({
+  nodes: [{ id: 'x', label: 'Token $x_i$' }, { id: 'q', label: 'Query $q_i$' }],
+  edges: ['x>q: $W_Q$']
+});
+assert.ok(flow.svg.indexOf('<span>Token <span class="als-math"') > -1, 'space before math must be preserved inside span');
+assert.ok(flow.svg.indexOf('ls-node-in') > -1, 'flow nodes get dedicated entrance animation');
+assert.ok(flow.svg.indexOf('ls-draw-linear') > -1, 'flow arrows draw linearly');
+
+// viz.js: plot axes draw bottom-to-top / left-to-right, curves get linear -inf..+inf sweep clipPath, points pop in
+const plot = ALS.viz.plot({
+  x: [-6, 6], y: [0, 1],
+  curves: [{ id: 'sig', fn: 'sigmoid(x)', label: 'Weight $\\alpha(x)$' }],
+  points: [{ at: [0, 0.5], label: 'Scaled $(0, 0.5)$' }]
+});
+assert.ok(plot.svg.indexOf('data-ls-sweep="als-clip-') > -1, 'plot curves get linear horizontal sweep clip');
+assert.ok(plot.svg.indexOf('class="ls-sweep-rect"') > -1, 'plot defs contain sweep clip rect');
+assert.ok(plot.svg.indexOf('ls-draw-linear') > -1, 'plot axes draw linearly');
+assert.ok(plot.svg.indexOf('ls-pop') > -1, 'plot points get pop-in animation');
+assert.ok(plot.svg.indexOf('<span>Weight <span class="als-math"') > -1, 'plot legend preserves space before math');
+
+// viz.js: bars grow upward from baseline
+const bars = ALS.viz.bars({ labels: ['A', 'B'], values: [10, 20] });
+assert.ok(bars.svg.indexOf('ls-grow-y') > -1, 'bars get grow-upward animation');
+assert.ok(bars.svg.indexOf('ls-draw-linear') > -1, 'bars baseline draws linearly');
+
+// viz.js: grid supports rowLabels, colLabels, and theme-token heat shading (accent for +, bad for -)
+const grid = ALS.viz.grid({
+  label: 'Weights $A$',
+  rowLabels: ['animal', 'it'],
+  colLabels: ['animal', 'it'],
+  heat: true,
+  cells: [[0.8, -0.2], [0.77, 0.23]]
+});
+assert.ok(grid.svg.indexOf('>animal<') > -1, 'grid renders row/col labels');
+assert.ok(grid.svg.indexOf('d-solid-accent d-heat') > -1, 'grid heat tints positive values with accent token');
+assert.ok(grid.svg.indexOf('d-solid-bad d-heat') > -1, 'grid heat tints negative values with bad token');
+assert.ok(grid.svg.indexOf('id="r2c1"') > -1, 'grid preserves cell ids when labels/heat are enabled');
+
+// viz.js: flow supports semantic node fills (good, accent2, bad) and auto-curves multi-hop skip edges around blockers
+const skipFlow = ALS.viz.flow({
+  nodes: [
+    { id: 'x', label: 'Input $X$', at: [0, 0] },
+    { id: 'm', label: 'Block', style: 'accent2', at: [1, 0] },
+    { id: 'z', label: 'Output $Z$', style: 'good', at: [2, 0] }
+  ],
+  edges: ['x>m', 'm>z', 'x>z: residual']
+});
+assert.ok(skipFlow.svg.indexOf('d-fill-accent2') > -1, 'flow renders accent2 node fill');
+assert.ok(skipFlow.svg.indexOf('d-fill-good') > -1, 'flow renders good node fill');
+assert.ok(skipFlow.svg.indexOf('Q') > -1, 'flow auto-curves multi-hop skip edge past intermediate blocker');
+
+console.log('ok: ' + CASES.length + ' maths cases, tex(), escaping, i18n, viz.js spacing, grid labels/heat & flow styles');

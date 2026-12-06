@@ -10,10 +10,11 @@ Study material is most useful when it matches what the lecturer actually taught 
    `"src": "<source id> <locator>"`, e.g. `"L3 s.12"` (slide), `"T ch.4 p.88"` (textbook page),
    `"N 2026-11-03"` (student note). Source ids are listed in the data file's `sources` array and in
    `module.md`.
-3. **Flag additions.** Content Claude adds from general knowledge gets `"grounded": false`. Use it for
-   helpful context, never to override the lecturer. Lessons are strict by default (`lesson_grounding`):
-   in a strict lesson nothing is added at all, and the build rejects `grounded: false`.
-   When the material is unclear, ask the student; do not fill the gap.
+3. **Flag additions.** Content Claude adds from general knowledge gets `"grounded": false` (or `bridge` /
+   `intuition` on a lesson slide). Use it to bridge undefined handout terms or add helpful context, never
+   to override the lecturer. Visual lessons default to `bridged` grounding (`lesson_strict_only: off`:
+   source slides still cite `src`, while badged `bridge`/`intuition` fills gaps); setting
+   `lesson_strict_only: on` (`grounding: "strict"`) rejects both `bridge` and `grounded: false`.
 4. **Terminology and notation follow the course.** Use the lecturer's symbols (e.g. `T` vs `A` for a
    linear map), language and naming, even when another convention is more common. Mention the common
    alternative once if it helps the student read other texts.

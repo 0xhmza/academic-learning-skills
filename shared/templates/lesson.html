@@ -35,7 +35,8 @@
     .ls-side-in { top: 0; max-height: 100vh; }
   }
 
-  .ls-stage { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; padding: 1.75rem 0 1.25rem; }
+  .ls-stage { flex: 1 0 auto; display: flex; align-items: flex-start; justify-content: center; padding: 1.75rem 0 2rem; }
+  .ls-stage.is-centered { align-items: center; }
   .ls-slide { width: 100%; }
   .ls-inner { width: 100%; max-width: 60rem; margin: 0 auto; }
   .ls-inner.is-wide { max-width: 78rem; }
@@ -73,9 +74,8 @@
   .ls-step.is-hidden { opacity: 0; transform: translateY(14px); pointer-events: none; }
   .ls-step.is-past { opacity: .6; }
   .ls-step.is-current { opacity: 1; }
-  /* a freshly inserted slide takes its starting state without animating into it (no flash of later steps) */
-  .ls-init, .ls-init * { transition: none !important; }
-  .ls-init .ls-svg-el { animation: none !important; }
+  /* a freshly inserted slide hides later steps immediately (no flash) while step 0 can animate in cleanly */
+  .ls-init .ls-step.is-hidden, .ls-init [data-ls-hidden="1"] { transition: none !important; animation: none !important; }
 
   /* title */
   .ls-title .als-h1 { font-size: clamp(2.2rem, 6.4vw, 4.5rem); max-width: 20ch; }
@@ -91,6 +91,9 @@
   /* derivation steps */
   .ls-deriv { display: grid; gap: .5rem; }
   .ls-deriv-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: .2rem; padding: .65rem 1rem; border-radius: var(--radius-sm); border: 1px solid transparent; }
+  .ls-deriv-row.has-num { grid-template-columns: 1.75rem minmax(0, 1fr); column-gap: .6rem; align-items: start; }
+  .ls-deriv-row .n { font-family: var(--font-mono); font-size: .78rem; color: var(--accent-text, var(--accent)); padding-top: .2rem; }
+  .ls-deriv-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: .2rem; min-width: 0; }
   .ls-deriv-row.is-current { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
   .ls-deriv-row .t { font-size: 1.02rem; }
   .ls-deriv-row .m { font-size: 1.2rem; min-width: 0; }
@@ -104,9 +107,13 @@
   .ls-svg { background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; display: flex; justify-content: center; }
   .ls-svg svg { width: 100%; height: auto; max-height: 56vh; color: var(--text); font-family: var(--font-body); direction: ltr; overflow: visible; }
   .ls-svg [data-ls-hidden="1"] { opacity: 0; }
-  .ls-svg .ls-svg-el.is-current { animation: ls-pulse 1.1s ease 1; }
-  @keyframes ls-pulse { 0% { opacity: .15; } 100% { opacity: 1; } }
-  .ls-caption { min-height: 3.2rem; font-size: 1.06rem; line-height: 1.6; }
+  .ls-cap-stack { display: grid; }
+  .ls-cap-stack > * { grid-area: 1 / 1; align-self: stretch; }
+  .ls-cap-sizer { visibility: hidden; pointer-events: none; user-select: none; }
+  .is-all .ls-cap-sizer { display: none; }
+  .ls-caption { min-height: 2.8rem; font-size: 1.02rem; line-height: 1.6; background: var(--bg-elev); border: 1px solid var(--border); border-inline-start: 3px solid var(--accent); border-radius: var(--radius-sm); padding: .65rem .95rem; }
+  .ls-caption:empty { display: none; }
+  .ls-caption-step { display: inline-block; font-family: var(--font-mono); font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--accent-text, var(--accent)); margin-inline-end: .55rem; }
   /* diagram colour classes that follow the theme */
   .ls-svg .d-line { stroke: var(--text); fill: none; }
   .ls-svg .d-muted { stroke: var(--text-faint); fill: none; }
@@ -116,15 +123,22 @@
   .ls-svg .d-bad { stroke: var(--bad); fill: none; }
   .ls-svg .d-fill { fill: var(--bg-sunken); stroke: var(--border-strong); }
   .ls-svg .d-fill-accent { fill: var(--accent-soft); stroke: var(--accent); }
+  .ls-svg .d-fill-accent2 { fill: color-mix(in srgb, var(--accent-2) 13%, transparent); stroke: var(--accent-2); }
+  .ls-svg .d-fill-good { fill: var(--good-soft); stroke: var(--good); }
+  .ls-svg .d-fill-bad { fill: var(--bad-soft); stroke: var(--bad); }
   .ls-svg .d-solid-accent { fill: var(--accent); stroke: none; }
   .ls-svg .d-solid-accent2 { fill: var(--accent-2); stroke: none; }
   .ls-svg .d-solid-muted { fill: var(--text-faint); stroke: none; }
   .ls-svg .d-solid-line { fill: var(--text); stroke: none; }
   .ls-svg .d-solid-good { fill: var(--good); stroke: none; }
   .ls-svg .d-solid-bad { fill: var(--bad); stroke: none; }
+  .ls-svg .d-heat { pointer-events: none; }
   .ls-svg .d-text { fill: var(--text); stroke: none; font-size: 14px; }
   .ls-svg .d-text-muted { fill: var(--text-muted); stroke: none; font-size: 12px; }
   .ls-svg .d-text-accent { fill: var(--accent); stroke: none; font-size: 14px; font-weight: 600; }
+  .ls-svg .d-text-accent2 { fill: var(--accent-2); stroke: none; font-size: 14px; font-weight: 600; }
+  .ls-svg .d-text-good { fill: var(--good-text, var(--good)); stroke: none; font-size: 14px; font-weight: 600; }
+  .ls-svg .d-text-bad { fill: var(--bad-text, var(--bad)); stroke: none; font-size: 14px; font-weight: 600; }
   /* numbers inside drawings use the maths font, so they match the formulas around them */
   .ls-svg .d-num { font-family: KaTeX_Main, "Latin Modern Roman", "CMU Serif", "STIX Two Text", "Cambria Math", "Times New Roman", serif; font-size: 15px; }
   .ls-svg .d-text-muted.d-num { font-size: 13px; }
@@ -134,6 +148,9 @@
   .d-fo.a-middle { justify-content: center; } .d-fo.a-end { justify-content: flex-end; } .d-fo.a-start { justify-content: flex-start; }
   .d-fo.d-text-muted { color: var(--text-muted); font-size: 12px; }
   .d-fo.d-text-accent { color: var(--accent); font-weight: 600; }
+  .d-fo.d-text-accent2 { color: var(--accent-2); font-weight: 600; }
+  .d-fo.d-text-good { color: var(--good-text, var(--good)); font-weight: 600; }
+  .d-fo.d-text-bad { color: var(--bad-text, var(--bad)); font-weight: 600; }
   .is-mark .d-fo { color: var(--accent); }
   .d-fo .katex { font-size: 1.1em; }
 
@@ -190,15 +207,33 @@
   @keyframes ls-in { from { opacity: 0; transform: translateX(calc(28px * var(--als-dir))); } to { opacity: 1; transform: none; } }
   @keyframes ls-back { from { opacity: 0; transform: translateX(calc(-28px * var(--als-dir))); } to { opacity: 1; transform: none; } }
 
-  /* diagram engine: emphasis, focus, line drawing */
+  /* diagram engine: emphasis, focus, linear curve/axis sweep, and dedicated graph animations */
   .ls-svg .d-halo { paint-order: stroke; stroke: var(--bg-elev); stroke-width: 4px; stroke-linejoin: round; }
-  .ls-svg .ls-svg-el, .ls-svg .ls-svg-el * { transition: opacity .55s ease, fill .35s ease, stroke .35s ease; }
+  .ls-svg .ls-svg-el { transition: opacity .45s ease; }
+  .ls-svg .ls-svg-el * { transition: fill .35s ease, stroke .35s ease; }
   .ls-svg.has-focus .ls-svg-el.is-past { opacity: .38; }
-  .ls-svg .is-mark.d-fill, .ls-svg .is-mark .d-fill, .ls-svg .is-mark.d-fill-accent, .ls-svg .is-mark .d-fill-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.4; }
+  .ls-svg .is-mark.d-fill, .ls-svg .is-mark .d-fill, .ls-svg .is-mark.d-fill-accent, .ls-svg .is-mark .d-fill-accent, .ls-svg .is-mark .d-fill-accent2, .ls-svg .is-mark .d-fill-good, .ls-svg .is-mark .d-fill-bad { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.4; }
+  .ls-svg .is-mark .d-heat { opacity: 0 !important; }
   .ls-svg .is-mark.d-text, .ls-svg .is-mark .d-text, .ls-svg .is-mark.d-text-muted, .ls-svg .is-mark .d-text-muted { fill: var(--accent); font-weight: 700; }
   .ls-svg .is-mark.d-line, .ls-svg .is-mark .d-line, .ls-svg .is-mark.d-muted, .ls-svg .is-mark .d-muted { stroke: var(--accent); }
-  .ls-svg .is-current .ls-drawable, .ls-svg .ls-drawable.is-current { stroke-dasharray: var(--len, 2000); stroke-dashoffset: var(--len, 2000); animation: ls-draw .9s ease forwards; }
+  .ls-svg .is-mark { animation: ls-mark-pop .55s ease-out 1; }
+  .ls-svg .is-current .ls-drawable, .ls-svg .ls-drawable.is-current { stroke-dasharray: var(--len, 2000); stroke-dashoffset: var(--len, 2000); animation: ls-draw .85s linear forwards; }
+  .ls-svg .ls-sweep-rect.is-sweeping { animation: ls-sweep-x 1.05s linear forwards; }
+  .ls-svg .is-current .ls-grow-y, .ls-svg .ls-grow-y.is-current { transform-box: fill-box; transform-origin: 50% 100%; animation: ls-grow-y .65s cubic-bezier(.2,.8,.2,1) both; }
+  .ls-svg .is-current .ls-pop, .ls-svg .ls-pop.is-current { transform-box: fill-box; transform-origin: 50% 50%; animation: ls-pop .5s cubic-bezier(.2,.8,.3,1.2) both; }
+  .ls-svg .ls-node-in.is-current { transform-box: fill-box; transform-origin: 50% 50%; animation: ls-node-in .45s cubic-bezier(.2,.8,.2,1) both; }
+  .ls-svg .is-current .ls-fade-in, .ls-svg .ls-fade-in.is-current { animation: ls-fade-in .48s ease .14s both; }
   @keyframes ls-draw { to { stroke-dashoffset: 0; } }
+  @keyframes ls-sweep-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes ls-grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  @keyframes ls-pop { 0% { opacity: 0; transform: scale(.25); } 70% { opacity: 1; transform: scale(1.18); } 100% { opacity: 1; transform: scale(1); } }
+  @keyframes ls-node-in { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: scale(1); } }
+  @keyframes ls-fade-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes ls-mark-pop { 0% { filter: drop-shadow(0 0 0 transparent); } 45% { filter: drop-shadow(0 0 7px color-mix(in srgb, var(--accent) 55%, transparent)); } 100% { filter: drop-shadow(0 0 0 transparent); } }
+  .ls-part.is-current .sym { animation: ls-sym-pop .45s cubic-bezier(.2,.8,.3,1.15) 1; }
+  @keyframes ls-sym-pop { 0% { transform: scale(.86); } 65% { transform: scale(1.06); } 100% { transform: scale(1); } }
+  .ls-pitfall .als-callout--bad.is-current { animation: ls-pitfall-nudge .45s ease 1; }
+  @keyframes ls-pitfall-nudge { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(3px); } }
 
   /* formula with named parts */
   .ls-formula { font-size: clamp(1.25rem, 2.9vw, 2rem); padding: 1.1rem 1rem; background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
@@ -246,6 +281,8 @@
     .ls-body.has-aside { grid-template-columns: minmax(0, 1fr) !important; }
     .ls-aside, .ls-detail, .ls-lead, .ls-takeaway { display: revert !important; }
     .ls-aside { display: grid !important; }
+    .ls-cap-sizer { display: none !important; }
+    .ls-svg, .ls-option.is-right, .als-callout, .ls-takeaway { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
 </style>
 </head>
@@ -333,7 +370,7 @@ ALS.boot(function (lesson) {
     if (src.indexOf('url(#als-arrow') > -1) src = src.replace(/<svg\b[^>]*>/, function (m) { return m + ARROWS; });
     var svg = ALS.safeSvg(src, trusted);
     if (!svg) return null;
-    $$('.ls-draw', svg).forEach(function (el) { if (!el.getAttribute('stroke-dasharray')) el.classList.add('ls-drawable'); });
+    $$('.ls-draw, .ls-draw-linear', svg).forEach(function (el) { if (!el.getAttribute('stroke-dasharray')) el.classList.add('ls-drawable'); });
     return svg;
   }
   function byId(svg, id) { return svg.querySelector('[id="' + String(id).replace(/["\\]/g, '') + '"]'); }
@@ -398,11 +435,15 @@ ALS.boot(function (lesson) {
     steps: function (s) {
       var wrap = E('div', { class: 'ls-deriv' });
       if (s.given) wrap.appendChild(stepEl(rich('div', '**' + T('Given') + '.** ' + s.given, 'als-callout ls-given')));
-      rows(s).forEach(function (row) {
-        var r = E('div', { class: 'ls-deriv-row' });
-        if (row.text) r.appendChild(inlineRich('div', row.text, 't'));
-        if (row.math) { var m = E('div', { class: 'm' }); ALS.rich(m, '$$' + ALS.tex(row.math) + '$$'); r.appendChild(m); }
-        if (row.why) r.appendChild(inlineRich('div', row.why, 'w'));
+      var rlist = rows(s);
+      var numbered = rlist.length > 1 && !rlist.some(function (row) { return /^\s*(?:\*\*|\*)?\d+[.)]/.test(row.text || ''); });
+      rlist.forEach(function (row, k) {
+        var body = E('div', { class: 'ls-deriv-body' });
+        if (row.text) body.appendChild(inlineRich('div', row.text, 't'));
+        if (row.math) { var m = E('div', { class: 'm' }); ALS.rich(m, '$$' + ALS.tex(row.math) + '$$'); body.appendChild(m); }
+        if (row.why) body.appendChild(inlineRich('div', row.why, 'w'));
+        var r = E('div', { class: 'ls-deriv-row' + (numbered ? ' has-num' : '') },
+          numbered ? [E('span', { class: 'n', text: String(k + 1).padStart(2, '0') }), body] : [body]);
         wrap.appendChild(stepEl(r));
       });
       if (s.result) wrap.appendChild(stepEl(rich('div', '**' + T('Result') + '.** ' + s.result, 'als-callout als-callout--good ls-result')));
@@ -412,15 +453,35 @@ ALS.boot(function (lesson) {
       var box = E('div', { class: 'ls-svg' + (s.focus ? ' has-focus' : '') });
       var svg = s.layout === 'diagram' ? prepSvg(s.svg, false) : prepSvg(viz(s).svg, true);
       if (svg) box.appendChild(svg); else box.appendChild(E('p', { class: 'als-muted', text: T('Diagram could not be displayed.') }));
-      return E('div', { class: 'ls-diagram' }, [box, E('div', { class: 'ls-caption als-rich' })]);
+      var stack = E('div', { class: 'ls-cap-stack' }), caps = s.captions || [], groups = dsteps(s);
+      if (caps.length > 1) {
+        caps.forEach(function (c, j) {
+          var sz = E('div', { class: 'ls-caption ls-cap-sizer als-rich', 'aria-hidden': 'true' });
+          paintCap(sz, c, j, groups.length, true);
+          stack.appendChild(sz);
+        });
+      }
+      stack.appendChild(E('div', { class: 'ls-caption als-rich' }));
+      return E('div', { class: 'ls-diagram' }, [box, stack]);
     },
     figure: function (s) {
       var frame = E('div', { class: 'ls-fig-frame' }, [E('img', { src: s.image, alt: s.alt || s.title || '' })]);
-      (s.marks || []).forEach(function (m, k) {
+      var marks = s.marks || [];
+      marks.forEach(function (m, k) {
         frame.appendChild(E('div', { class: 'ls-fig-mark', style: 'left:' + (+m.x) + '%;top:' + (+m.y) + '%;width:' + (+m.w) + '%;height:' + (+m.h) + '%' },
           [E('span', { class: 'n', text: m.label || String(k + 1) })]));
       });
-      return E('div', { class: 'ls-diagram' }, [E('div', { class: 'ls-fig' }, [frame]), E('div', { class: 'ls-caption als-rich' })]);
+      var stack = E('div', { class: 'ls-cap-stack' });
+      if (marks.length) {
+        [s.caption || ''].concat(marks.map(function (m, j) { return '**' + (m.label || j + 1) + '.** ' + (m.text || ''); })).forEach(function (txt) {
+          if (!txt) return;
+          var sz = E('div', { class: 'ls-caption ls-cap-sizer als-rich', 'aria-hidden': 'true' });
+          ALS.rich(sz, txt);
+          stack.appendChild(sz);
+        });
+      }
+      stack.appendChild(E('div', { class: 'ls-caption als-rich' }));
+      return E('div', { class: 'ls-diagram' }, [E('div', { class: 'ls-fig' }, [frame]), stack]);
     },
     formula: function (s) {
       var f = E('div', { class: 'ls-formula' });
@@ -460,8 +521,19 @@ ALS.boot(function (lesson) {
       var pre = E('pre', { class: 'als-code' });
       lines.forEach(function (l, k) { pre.appendChild(E('span', { class: 'ln', 'data-line': String(k + 1), html: l })); });
       var kids = [E('div', {}, [s.lang ? E('div', { class: 'als-kicker', style: 'margin-bottom:.5rem', text: s.lang }) : null, pre])];
-      var hasExplain = codeExplain(s).length;
-      if (hasExplain) kids.push(E('div', { class: 'ls-explain als-rich' }));
+      var ce = codeExplain(s), hasExplain = ce.length;
+      if (hasExplain) {
+        var stack = E('div', { class: 'ls-cap-stack' });
+        if (ce.length > 1) {
+          ce.forEach(function (txt) {
+            var sz = E('div', { class: 'ls-explain ls-cap-sizer als-rich', 'aria-hidden': 'true' });
+            ALS.rich(sz, txt);
+            stack.appendChild(sz);
+          });
+        }
+        stack.appendChild(E('div', { class: 'ls-explain als-rich' }));
+        kids.push(stack);
+      }
       return E('div', { class: 'ls-code' + (hasExplain ? ' has-explain' : '') }, kids);
     },
     compare: function (s) {
@@ -514,13 +586,45 @@ ALS.boot(function (lesson) {
       b.classList.toggle('is-wrong', bk === k && k !== s.answer);
       b.disabled = true;
     });
-    st.step = 1; applySteps();
+    st.step = 1; applySteps(true);
+  }
+
+  function paintCap(el, txt, stepIdx, total, hasSteps) {
+    if (txt && total > 1 && hasSteps) {
+      el.innerHTML = '<span class="ls-caption-step">' + ALS.esc(T('Step') + ' ' + (stepIdx + 1) + ' / ' + total) + '</span>' + ALS.md(txt, { inline: true });
+      el.classList.add('als-rich');
+      ALS.renderMath(el);
+    } else {
+      ALS.rich(el, txt || '');
+    }
+  }
+
+  function ensureVisible(el) {
+    if (!el || !el.getBoundingClientRect || st.all) return;
+    var topBar = $('.als-topbar'), dock = $('.als-dock');
+    var topSafe = (topBar && topBar.offsetHeight ? topBar.getBoundingClientRect().bottom : 0) + 16;
+    var botSafe = (dock && dock.offsetHeight ? dock.getBoundingClientRect().top : window.innerHeight) - 20;
+    if (botSafe <= topSafe + 40) { topSafe = 16; botSafe = window.innerHeight - 20; }
+    var r = el.getBoundingClientRect();
+    if (r.height === 0 && r.width === 0) return;
+    var delta = 0;
+    if (r.bottom > botSafe) {
+      delta = r.height <= (botSafe - topSafe) ? (r.bottom - botSafe + 24) : (r.top - topSafe);
+    } else if (r.top < topSafe) {
+      delta = r.top - topSafe;
+    }
+    if (Math.abs(delta) > 4) {
+      try { window.scrollBy({ top: delta, behavior: 'smooth' }); } catch (e) { window.scrollBy(0, delta); }
+    }
   }
 
   /* the tutor's explanation: what a lecturer would say about this slide, in full sentences, on the page */
   function aside(s) {
     var kids = [], text = s.layout === 'check' ? '' : tutorText(s);
     if (text) kids.push(E('div', { class: 'ls-tutor' }, [E('div', { class: 'als-kicker', text: T('Explanation') }), rich('div', text)]));
+    if (s.bridge) kids.push(E('div', { class: 'ls-intuition als-callout' }, [
+      E('div', { class: 'ls-intuition-head' }, [E('span', { class: 'als-kicker', text: T('Background') }), E('span', { class: 'als-beyond', title: T('Brief context added beyond your course material'), text: T('beyond your notes') })]),
+      rich('div', s.bridge)]));
     if (s.intuition) kids.push(E('div', { class: 'ls-intuition als-callout' }, [
       E('div', { class: 'ls-intuition-head' }, [E('span', { class: 'als-kicker', text: T('Intuition') }), E('span', { class: 'als-beyond', title: T('An analogy or example from the tutor, not from your material'), text: T("tutor's own") })]),
       rich('div', s.intuition)]));
@@ -532,10 +636,12 @@ ALS.boot(function (lesson) {
     var side = s.layout === 'title' || s.layout === 'section' ? null : aside(s);
     var inner = E('div', { class: 'ls-inner' + (side ? ' is-wide' : '') });
     if (!OWN_HEAD[s.layout]) {
-      inner.appendChild(E('div', { class: 'als-kicker', style: 'margin-bottom:.5rem', text: (lesson.module ? lesson.module + ' · ' : '') + String(idx + 1).padStart(2, '0') }));
+      var kick = (lesson.module ? lesson.module + ' · ' : '') + String(idx + 1).padStart(2, '0');
+      if (s.level && s.level !== 'core') kick += ' · ' + T(depthName(s.level));
+      inner.appendChild(E('div', { class: 'als-kicker', style: 'margin-bottom:.5rem', text: kick }));
       if (s.title) inner.appendChild(E('h2', { class: 'als-h2', html: ALS.md(s.title, { inline: true }) }));
-      if (s.lead) inner.appendChild(rich('div', s.lead, 'ls-lead'));
     }
+    if (s.lead && s.layout !== 'title' && s.layout !== 'section') inner.appendChild(rich('div', s.lead, 'ls-lead'));
     var b = build[s.layout] || build.points;
     inner.appendChild(E('div', { class: 'ls-body' + (side ? ' has-aside' : '') }, [E('div', { class: 'ls-primary' }, [b(s)]), side]));
     if (s.takeaway) inner.appendChild(E('div', { class: 'ls-takeaway' }, [E('span', { class: 'als-kicker', text: T('Key point') }), inlineRich('div', s.takeaway)]));
@@ -561,35 +667,56 @@ ALS.boot(function (lesson) {
           });
         });
       });
+      $$('.ls-drawable', svg).forEach(function (el) { // measure exact path length before triggering .is-current draw animation
+        if (el.style.getPropertyValue('--len')) return;
+        try { el.style.setProperty('--len', String(Math.ceil(el.getTotalLength()) + 1)); } catch (e) { el.classList.remove('ls-drawable'); }
+      });
       Object.keys(first).forEach(function (id) {
         var el = byId(svg, id);
         if (!el) return;
         var vis = id in state ? state[id] : first[id] !== 'show';
+        var isCur = !!cur[id] && !st.all;
         el.classList.add('ls-svg-el');
         el.setAttribute('data-ls-hidden', vis ? '0' : '1');
-        el.classList.toggle('is-current', !!cur[id]);
-        el.classList.toggle('is-past', vis && !cur[id]);
+        el.classList.toggle('is-current', isCur);
+        el.classList.toggle('is-past', vis && !isCur);
+        var sweepId = el.getAttribute('data-ls-sweep');
+        if (sweepId) {
+          var rect = svg.querySelector('#' + sweepId + ' rect');
+          if (rect) {
+            rect.style.transformOrigin = (rect.getAttribute('x') || 0) + 'px ' + (rect.getAttribute('y') || 0) + 'px';
+            rect.classList.remove('is-sweeping');
+            if (isCur) { void rect.getBoundingClientRect(); rect.classList.add('is-sweeping'); }
+          }
+        }
       });
       $$('.is-mark', svg).forEach(function (el) { el.classList.remove('is-mark'); });
-      Object.keys(mark).forEach(function (id) { var el = byId(svg, id); if (el) el.classList.add('is-mark'); });
-      $$('.ls-drawable', svg).forEach(function (el) { // measured after the visibility state is set
-        if (el.style.getPropertyValue('--len')) return;
-        try { el.style.setProperty('--len', String(Math.ceil(el.getTotalLength()) + 1)); } catch (e) { el.classList.remove('ls-drawable'); }
-      });
+      Object.keys(mark).forEach(function (id) { var el = byId(svg, id); if (el) { void el.getBoundingClientRect(); el.classList.add('is-mark'); } });
     }
-    var cap = $('.ls-caption', node);
-    if (cap) ALS.rich(cap, st.all && s.captions ? s.captions.join(' ') : ((s.captions || [])[st.step] || s.caption || ''));
+    var cap = $('.ls-caption:not(.ls-cap-sizer)', node);
+    if (cap) {
+      var caps = s.captions || [];
+      if (st.all && caps.length) {
+        ALS.rich(cap, caps.map(function (c, j) { return '**' + T('Step') + ' ' + (j + 1) + '.** ' + c; }).join('\n\n'));
+      } else {
+        paintCap(cap, caps[st.step] || s.caption || '', st.step, groups.length, caps.length > 0);
+      }
+    }
   }
 
-  function applySteps() {
+  function applySteps(shouldScroll) {
     var node = $('#ls-current'); if (!node) return;
     var s = slides[st.i];
+    node.classList.toggle('is-all', !!st.all);
     var steps = $$('.ls-step', node);
     var showUpTo = s.layout === 'check' ? (st.step >= 1 ? steps.length : 0) : st.step + 1 - lead(s);
+    var activeStep = null;
     steps.forEach(function (el, k) {
+      var isCur = k === showUpTo - 1 && !st.all;
       el.classList.toggle('is-hidden', k >= showUpTo);
-      el.classList.toggle('is-current', k === showUpTo - 1 && !st.all);
+      el.classList.toggle('is-current', isCur);
       el.classList.toggle('is-past', s.layout === 'steps' && k < showUpTo - 1 && !st.all);
+      if (isCur) activeStep = el;
     });
     if (s.layout === 'check' && st.step >= 1) {
       $$('.ls-option', node).forEach(function (b) { b.disabled = true; if (+b.getAttribute('data-k') === s.answer) b.classList.add('is-right'); });
@@ -602,7 +729,7 @@ ALS.boot(function (lesson) {
         m.classList.toggle('is-current', k === st.step - 1 && !st.all);
         m.classList.toggle('is-past', k < st.step - 1);
       });
-      var fc = $('.ls-caption', node), mk = marks[st.step - 1];
+      var fc = $('.ls-caption:not(.ls-cap-sizer)', node), mk = marks[st.step - 1];
       if (fc) {
         if (st.all) ALS.rich(fc, [s.caption || ''].concat(marks.map(function (m, j) { return '**' + (m.label || j + 1) + '.** ' + (m.text || ''); })).join('\n\n'));
         else ALS.rich(fc, mk ? '**' + (mk.label || st.step) + '.** ' + (mk.text || '') : (s.caption || ''));
@@ -613,12 +740,18 @@ ALS.boot(function (lesson) {
       var hl = (s.highlight || [])[st.step];
       $$('.ln', pre).forEach(function (ln) { ln.classList.toggle('is-focus', !st.all && !!hl && hl.indexOf(+ln.getAttribute('data-line')) > -1); });
       pre.classList.toggle('has-focus', !st.all && !!(hl && hl.length));
-      var ex = $('.ls-explain', node);
+      var ex = $('.ls-explain:not(.ls-cap-sizer)', node);
       if (ex) ALS.rich(ex, st.all ? ce.map(function (x, k) { return (k + 1) + '. ' + x; }).join('\n') : (ce[st.step] || ''));
     }
     st.seen[all.indexOf(s)] = 1;
     paintChrome();
     ALS.renderMath(node);
+    if (shouldScroll && !st.all) {
+      var target = activeStep;
+      if (!target && s.layout === 'code') target = $('.ln.is-focus', node) || $('.ls-explain:not(.ls-cap-sizer)', node);
+      if (!target && (isDiagram(s) || s.layout === 'figure')) target = $('.ls-caption:not(.ls-cap-sizer)', node) || $('.ls-svg, .ls-fig', node);
+      if (target) ensureVisible(target);
+    }
   }
 
   /* progress bar, counter, outline highlight and status bar */
@@ -654,20 +787,20 @@ ALS.boot(function (lesson) {
     st.i = i; st.dir = dir || 1;
     st.step = st.all ? stepCount(slides[i]) - 1 : (step == null ? 0 : step);
     try { history.replaceState(null, '', '#' + (i + 1)); } catch (e) { /* file:// in some browsers */ }
-    if (changed || st.overview) { st.overview = false; renderStage(true); } else applySteps();
+    if (changed || st.overview) { st.overview = false; if (changed && window.scrollY > 0) window.scrollTo(0, 0); renderStage(true); } else applySteps(true);
     ALS.store.set('pos', i);
     if (window.innerWidth <= 900 && !ALS.panelHidden('sidebar')) ALS.togglePanel('sidebar', false);
   }
   function next() {
     var s = slides[st.i];
     if (st.overview) return toggleOverview();
-    if (st.step < stepCount(s) - 1) { st.step++; applySteps(); }
+    if (st.step < stepCount(s) - 1) { st.step++; applySteps(true); }
     else if (st.i < slides.length - 1) go(st.i + 1, 0, 1);
     else stopPlay();
   }
   function prev() {
     if (st.overview) return toggleOverview();
-    if (st.step > 0 && !st.all) { st.step--; applySteps(); }
+    if (st.step > 0 && !st.all) { st.step--; applySteps(true); }
     else if (st.i > 0) go(st.i - 1, stepCount(slides[st.i - 1]) - 1, -1);
   }
   function stopPlay() { st.playing = false; clearInterval(st.timer); var b = $('#ls-play'); if (b) b.innerHTML = ALS.icon('play'); }
@@ -683,6 +816,7 @@ ALS.boot(function (lesson) {
     stage.innerHTML = '';
     var notes = $('#ls-notes'), more = $('#ls-more'), moreBtn = $('#ls-more-btn');
     if (st.overview) {
+      stage.classList.remove('is-centered');
       if (notes) notes.hidden = true;
       if (more) more.hidden = true;
       var grid = E('div', { class: 'ls-overview' });
@@ -698,6 +832,7 @@ ALS.boot(function (lesson) {
       return;
     }
     var cur = slides[st.i];
+    stage.classList.toggle('is-centered', cur.layout === 'title' || cur.layout === 'section');
     var node = slideNode(cur, st.i);
     node.id = 'ls-current';
     node.classList.add('ls-init');
@@ -812,8 +947,8 @@ ALS.boot(function (lesson) {
     renderStage(false);
   }
 
-  function toggleNotes() { st.notes = !st.notes; ALS.store.set('notes', st.notes); var keep = st.step; renderStage(false); st.step = keep; applySteps(); if (st.notes && !slides[st.i].notes) ALS.toast(T('No notes on this slide')); }
-  function toggleMore() { st.more = !st.more; ALS.store.set('more', st.more); var keep = st.step; renderStage(false); st.step = keep; applySteps(); if (st.more && !slides[st.i].more) ALS.toast(T('No extra detail on this slide')); }
+  function toggleNotes() { st.notes = !st.notes; ALS.store.set('notes', st.notes); var keep = st.step; renderStage(false); st.step = keep; applySteps(false); if (st.notes) { if (!slides[st.i].notes) ALS.toast(T('No notes on this slide')); else ensureVisible($('#ls-notes')); } }
+  function toggleMore() { st.more = !st.more; ALS.store.set('more', st.more); var keep = st.step; renderStage(false); st.step = keep; applySteps(false); if (st.more) { if (!slides[st.i].more) ALS.toast(T('No extra detail on this slide')); else ensureVisible($('#ls-more')); } }
   function toggleOverview() { st.overview = !st.overview; renderStage(true); }
   function fullscreen() {
     try { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
@@ -821,24 +956,35 @@ ALS.boot(function (lesson) {
   }
   function printAll() {
     var stage = $('#ls-stage');
-    var withMore = st.more || new URLSearchParams(location.search).get('more') === '1';
-    var keepAll = st.all; st.all = true;
+    var q = new URLSearchParams(location.search);
+    var withMore = st.more || q.get('more') === '1';
+    var keepAll = st.all, keepDepth = st.depth;
+    st.all = true;
+    // Unless the caller explicitly requested a filtered depth in the URL, print every depth level so PDF handouts never silently drop deep slides or steps.
+    if (!q.get('depth') && depths.indexOf('deep') > -1) { st.depth = 'deep'; refilter(); }
     stage.innerHTML = '';
     slides.forEach(function (s, k) {
       var n = slideNode(s, k, true);
       stage.appendChild(n);
-      var cap = $('.ls-caption', n);
-      if (cap && isDiagram(s)) ALS.rich(cap, (s.captions || [s.caption || '']).join(' '));
+      if (s.layout === 'check') {
+        var opt = $('.ls-option[data-k="' + s.answer + '"]', n);
+        if (opt) opt.classList.add('is-right');
+      }
+      var cap = $('.ls-caption:not(.ls-cap-sizer)', n);
+      if (cap && isDiagram(s)) {
+        var pcaps = s.captions || [];
+        ALS.rich(cap, pcaps.length ? pcaps.map(function (c, j) { return '**' + T('Step') + ' ' + (j + 1) + '.** ' + c; }).join('\n\n') : (s.caption || ''));
+      }
       if (cap && s.layout === 'figure') {
         ALS.rich(cap, [s.caption || ''].concat((s.marks || []).map(function (m, j) { return '**' + (m.label || j + 1) + '.** ' + (m.text || ''); })).join('\n\n'));
       }
-      if (s.layout === 'code' && codeExplain(s).length) { var ex = $('.ls-explain', n); if (ex) ALS.rich(ex, codeExplain(s).join('\n\n')); }
+      if (s.layout === 'code' && codeExplain(s).length) { var ex = $('.ls-explain:not(.ls-cap-sizer)', n); if (ex) ALS.rich(ex, codeExplain(s).join('\n\n')); }
       if (withMore && s.more) $('.ls-inner', n).appendChild(rich('div', '**' + T('More detail') + '.** ' + s.more, 'als-callout als-callout--info ls-more'));
     });
     st.all = keepAll;
     ALS.renderMath(stage);
-    if (new URLSearchParams(location.search).get('print') === '1') return; // headless PDF: leave everything revealed
-    setTimeout(function () { window.print(); renderStage(false); }, 250);
+    if (q.get('print') === '1') return; // headless PDF: leave everything revealed
+    setTimeout(function () { window.print(); st.depth = keepDepth; refilter(); renderStage(false); }, 250);
   }
 
   var keys = {

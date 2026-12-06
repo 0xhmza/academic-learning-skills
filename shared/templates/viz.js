@@ -34,7 +34,7 @@
     var w = 360, px = cls.indexOf('muted') > -1 ? 12 : 14;
     var fx = anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w : x;
     return '<foreignObject x="' + r1(fx) + '" y="' + r1(y - px * 0.32 - 12) + '" width="' + w + '" height="24">' +
-      '<div xmlns="http://www.w3.org/1999/xhtml" class="d-fo ' + cls + ' a-' + anchor + '">' + html.replace(/<br>/g, '<br/>') + '</div></foreignObject>';
+      '<div xmlns="http://www.w3.org/1999/xhtml" class="d-fo ' + cls + ' a-' + anchor + '"><span>' + html.replace(/<br>/g, '<br/>') + '</span></div></foreignObject>';
   }
   function group(id, body, cls) { return '<g id="' + esc(id) + '"' + (cls ? ' class="' + cls + '"' : '') + '>' + body + '</g>'; }
 
@@ -125,26 +125,38 @@
     var x0 = xr[0] <= 0 && xr[1] >= 0 ? sx(0) : L, y0 = yr[0] <= 0 && yr[1] >= 0 ? sy(0) : H - B;
     var tx = (s.ticks && s.ticks.x) || niceTicks(xr[0], xr[1], 6), ty = (s.ticks && s.ticks.y) || niceTicks(yr[0], yr[1], 5);
     var clip = 'als-clip-' + (++clipN);
-    var out = svgOpen(W, H) + '<defs><clipPath id="' + clip + '"><rect x="' + L + '" y="' + T + '" width="' + (W - L - R) + '" height="' + (H - T - B) + '"/></clipPath></defs>';
+    var pw = r1(W - L - R), ph = r1(H - T - B);
+    var defs = '<clipPath id="' + clip + '"><rect x="' + L + '" y="' + T + '" width="' + pw + '" height="' + ph + '"/></clipPath>';
+    var curveClips = [];
+    (s.curves || []).forEach(function (_, k) {
+      var cid = clip + '-c' + (k + 1);
+      curveClips.push(cid);
+      defs += '<clipPath id="' + cid + '"><rect class="ls-sweep-rect" x="' + L + '" y="' + T + '" width="' + pw + '" height="' + ph + '"/></clipPath>';
+    });
+    var out = svgOpen(W, H) + '<defs>' + defs + '</defs>';
     var auto = [['axes']];
 
     var ax = '';
     if (s.grid) {
-      tx.forEach(function (v) { ax += '<line class="d-muted" stroke-width="1" opacity=".35" x1="' + r1(sx(v)) + '" y1="' + T + '" x2="' + r1(sx(v)) + '" y2="' + (H - B) + '"/>'; });
-      ty.forEach(function (v) { ax += '<line class="d-muted" stroke-width="1" opacity=".35" x1="' + L + '" y1="' + r1(sy(v)) + '" x2="' + (W - R) + '" y2="' + r1(sy(v)) + '"/>'; });
+      var gr = '';
+      tx.forEach(function (v) { gr += '<line class="d-muted" stroke-width="1" opacity=".35" x1="' + r1(sx(v)) + '" y1="' + T + '" x2="' + r1(sx(v)) + '" y2="' + (H - B) + '"/>'; });
+      ty.forEach(function (v) { gr += '<line class="d-muted" stroke-width="1" opacity=".35" x1="' + L + '" y1="' + r1(sy(v)) + '" x2="' + (W - R) + '" y2="' + r1(sy(v)) + '"/>'; });
+      ax += '<g class="ls-fade-in">' + gr + '</g>';
     }
-    ax += '<line class="d-line" stroke-width="1.5" x1="' + L + '" y1="' + r1(y0) + '" x2="' + (W - R) + '" y2="' + r1(y0) + '"/>';
-    ax += '<line class="d-line" stroke-width="1.5" x1="' + r1(x0) + '" y1="' + T + '" x2="' + r1(x0) + '" y2="' + (H - B) + '"/>';
+    ax += '<line class="d-line ls-draw-linear" stroke-width="1.5" x1="' + L + '" y1="' + r1(y0) + '" x2="' + (W - R) + '" y2="' + r1(y0) + '"/>';
+    ax += '<line class="d-line ls-draw-linear" stroke-width="1.5" x1="' + r1(x0) + '" y1="' + (H - B) + '" x2="' + r1(x0) + '" y2="' + T + '"/>';
+    var ticksOut = '';
     tx.forEach(function (v) {
-      ax += '<line class="d-line" stroke-width="1" x1="' + r1(sx(v)) + '" y1="' + r1(y0) + '" x2="' + r1(sx(v)) + '" y2="' + r1(y0 + 5) + '"/>';
-      if (!(v === 0 && x0 !== L)) ax += text(sx(v), y0 + 19, fmt(v), 'd-text-muted');
+      ticksOut += '<line class="d-line" stroke-width="1" x1="' + r1(sx(v)) + '" y1="' + r1(y0) + '" x2="' + r1(sx(v)) + '" y2="' + r1(y0 + 5) + '"/>';
+      if (!(v === 0 && x0 !== L)) ticksOut += text(sx(v), y0 + 19, fmt(v), 'd-text-muted');
     });
     ty.forEach(function (v) {
-      ax += '<line class="d-line" stroke-width="1" x1="' + r1(x0 - 5) + '" y1="' + r1(sy(v)) + '" x2="' + r1(x0) + '" y2="' + r1(sy(v)) + '"/>';
-      if (!(v === 0 && y0 !== H - B)) ax += text(x0 - 9, sy(v) + 4, fmt(v), 'd-text-muted', 'end');
+      ticksOut += '<line class="d-line" stroke-width="1" x1="' + r1(x0 - 5) + '" y1="' + r1(sy(v)) + '" x2="' + r1(x0) + '" y2="' + r1(sy(v)) + '"/>';
+      if (!(v === 0 && y0 !== H - B)) ticksOut += text(x0 - 9, sy(v) + 4, fmt(v), 'd-text-muted', 'end');
     });
-    if (s.xlabel) ax += text(W - R, H - 8, s.xlabel, 'd-text-muted', 'end');
-    if (s.ylabel) ax += text(L - 44, T - 4, s.ylabel, 'd-text-muted', 'start');
+    if (s.xlabel) ticksOut += text(W - R, H - 8, s.xlabel, 'd-text-muted', 'end');
+    if (s.ylabel) ticksOut += text(L - 44, T - 4, s.ylabel, 'd-text-muted', 'start');
+    ax += '<g class="ls-fade-in">' + ticksOut + '</g>';
     out += group('axes', ax);
 
     var legendY = T + 14, legendN = 0;
@@ -171,8 +183,10 @@
         d += (pen ? 'L' : 'M') + r1(sx(p[0])) + ' ' + r1(sy(p[1])) + ' ';
         pen = true;
       });
-      var body = '<path class="' + strokeCls(style) + ' ls-draw" stroke-width="3" stroke-linejoin="round" clip-path="url(#' + clip + ')"' + (c.dash ? ' stroke-dasharray="7 5"' : '') + ' d="' + d.trim() + '"/>' + legend(c.label, style, c.dash);
-      out += group(id, body);
+      var leg = legend(c.label, style, c.dash);
+      var body = '<path class="' + strokeCls(style) + '" stroke-width="3" stroke-linejoin="round" clip-path="url(#' + curveClips[k] + ')"' + (c.dash ? ' stroke-dasharray="7 5"' : '') + ' d="' + d.trim() + '"/>' +
+        (leg ? '<g class="ls-fade-in">' + leg + '</g>' : '');
+      out += '<g id="' + esc(id) + '" data-ls-sweep="' + esc(curveClips[k]) + '">' + body + '</g>';
       auto.push([id]);
     });
 
@@ -180,12 +194,12 @@
       var id = sc.id || 's' + (k + 1), style = sc.style || CYCLE[k % CYCLE.length], body = '';
       (sc.data || []).forEach(function (p) {
         var px = sx(p[0]), py = sy(p[1]);
-        if (sc.shape === 'x') body += '<path class="' + strokeCls(style) + '" stroke-width="2.5" d="M' + r1(px - 4.5) + ' ' + r1(py - 4.5) + 'l9 9M' + r1(px + 4.5) + ' ' + r1(py - 4.5) + 'l-9 9"/>';
-        else body += '<circle class="' + solidCls(style) + '" cx="' + r1(px) + '" cy="' + r1(py) + '" r="4.5"/>';
+        if (sc.shape === 'x') body += '<path class="' + strokeCls(style) + ' ls-pop" stroke-width="2.5" d="M' + r1(px - 4.5) + ' ' + r1(py - 4.5) + 'l9 9M' + r1(px + 4.5) + ' ' + r1(py - 4.5) + 'l-9 9"/>';
+        else body += '<circle class="' + solidCls(style) + ' ls-pop" cx="' + r1(px) + '" cy="' + r1(py) + '" r="4.5"/>';
       });
       if (sc.label) {
         var lx = s.legend === 'left' ? L + 14 : W - R - 14 - textW(sc.label) - 30, y = legendY + legendN * 20; legendN++;
-        body += (sc.shape === 'x' ? '<path class="' + strokeCls(style) + '" stroke-width="2.5" d="M' + r1(lx + 6) + ' ' + (y - 9) + 'l9 9M' + r1(lx + 15) + ' ' + (y - 9) + 'l-9 9"/>' : '<circle class="' + solidCls(style) + '" cx="' + r1(lx + 11) + '" cy="' + (y - 4) + '" r="4.5"/>') + text(lx + 30, y, sc.label, 'd-text d-halo', 'start');
+        body += '<g class="ls-fade-in">' + (sc.shape === 'x' ? '<path class="' + strokeCls(style) + '" stroke-width="2.5" d="M' + r1(lx + 6) + ' ' + (y - 9) + 'l9 9M' + r1(lx + 15) + ' ' + (y - 9) + 'l-9 9"/>' : '<circle class="' + solidCls(style) + '" cx="' + r1(lx + 11) + '" cy="' + (y - 4) + '" r="4.5"/>') + text(lx + 30, y, sc.label, 'd-text d-halo', 'start') + '</g>';
       }
       out += group(id, body);
       auto.push([id]);
@@ -195,23 +209,23 @@
     (s.lines || []).forEach(function (ln, k) {
       var id = ln.id || 'l' + (k + 1), style = ln.style || 'muted', body;
       if (ln.x != null) {
-        body = '<line class="' + strokeCls(style, 'muted') + '" stroke-width="1.5" stroke-dasharray="6 4" x1="' + r1(sx(ln.x)) + '" y1="' + T + '" x2="' + r1(sx(ln.x)) + '" y2="' + (H - B) + '"/>' +
-          (ln.label ? text(sx(ln.x) + 6, T + 12, ln.label, 'd-text-muted d-halo', 'start') : '');
+        body = '<line class="' + strokeCls(style, 'muted') + ' ls-fade-in" stroke-width="1.5" stroke-dasharray="6 4" x1="' + r1(sx(ln.x)) + '" y1="' + (H - B) + '" x2="' + r1(sx(ln.x)) + '" y2="' + T + '"/>' +
+          (ln.label ? '<g class="ls-fade-in">' + text(sx(ln.x) + 6, T + 12, ln.label, 'd-text-muted d-halo', 'start') + '</g>' : '');
       } else {
-        body = '<line class="' + strokeCls(style, 'muted') + '" stroke-width="1.5" stroke-dasharray="6 4" x1="' + L + '" y1="' + r1(sy(ln.y)) + '" x2="' + (W - R) + '" y2="' + r1(sy(ln.y)) + '"/>' +
-          (ln.label ? text(L + 8, sy(ln.y) - 6, ln.label, 'd-text-muted d-halo', 'start') : '');
+        body = '<line class="' + strokeCls(style, 'muted') + ' ls-fade-in" stroke-width="1.5" stroke-dasharray="6 4" x1="' + L + '" y1="' + r1(sy(ln.y)) + '" x2="' + (W - R) + '" y2="' + r1(sy(ln.y)) + '"/>' +
+          (ln.label ? '<g class="ls-fade-in">' + text(L + 8, sy(ln.y) - 6, ln.label, 'd-text-muted d-halo', 'start') + '</g>' : '');
       }
       out += group(id, body); last.push(id);
     });
     (s.points || []).forEach(function (p, k) {
       var id = p.id || 'p' + (k + 1), px = sx(p.at[0]), py = sy(p.at[1]), left = px > W - R - 110;
-      var body = '<circle class="' + solidCls(p.style) + '" cx="' + r1(px) + '" cy="' + r1(py) + '" r="5"/>' +
-        (p.label ? text(px + (left ? -9 : 9), py - 9, p.label, 'd-text-accent d-halo', left ? 'end' : 'start') : '');
+      var body = '<circle class="' + solidCls(p.style) + ' ls-pop" cx="' + r1(px) + '" cy="' + r1(py) + '" r="5"/>' +
+        (p.label ? '<g class="ls-fade-in">' + text(px + (left ? -9 : 9), py - 9, p.label, 'd-text-accent d-halo', left ? 'end' : 'start') + '</g>' : '');
       out += group(id, body); last.push(id);
     });
     (s.notes || []).forEach(function (n, k) {
       var id = n.id || 't' + (k + 1);
-      out += group(id, text(sx(n.at[0]), sy(n.at[1]), n.text, 'd-text d-halo', n.anchor || 'start')); last.push(id);
+      out += group(id, '<g class="ls-fade-in">' + text(sx(n.at[0]), sy(n.at[1]), n.text, 'd-text d-halo', n.anchor || 'start') + '</g>'); last.push(id);
     });
     if (last.length) auto.push(last);
     return { svg: out + '</svg>', auto: auto };
@@ -244,14 +258,16 @@
   }
   function nodeBox(n) {
     var shape = n.shape || 'box';
-    if (shape === 'circle') { var rad = Math.max(24, Math.max(textW(n.label), textW(n.sub, 6.4)) / 2 + 10); return { w: rad * 2, h: rad * 2 }; }
-    return { w: Math.max(88, Math.max(textW(n.label), textW(n.sub, 6.4)) + 28), h: n.sub ? 58 : 44 };
+    if (shape === 'circle') { var rad = Math.max(24, Math.max(textW(n.label), textW(n.sub, 6.4)) / 2 + 12); return { w: rad * 2, h: rad * 2 }; }
+    return { w: Math.max(92, Math.max(textW(n.label), textW(n.sub, 6.4)) + 34), h: n.sub ? 58 : 44 };
   }
+  var NODE_STYLES = { accent: 1, accent2: 1, good: 1, bad: 1 };
   function drawNode(n, cx, cy, b) {
-    var cls = n.style === 'accent' ? 'd-fill-accent' : 'd-fill', shape = n.shape || 'box', body;
+    var st = NODE_STYLES[n.style] ? n.style : '';
+    var cls = st ? 'd-fill-' + st : 'd-fill', tcls = st ? 'd-text-' + st : 'd-text', shape = n.shape || 'box', body;
     if (shape === 'circle') body = '<circle class="' + cls + '" stroke-width="1.5" cx="' + r1(cx) + '" cy="' + r1(cy) + '" r="' + r1(b.w / 2) + '"/>';
     else body = '<rect class="' + cls + '" stroke-width="1.5" x="' + r1(cx - b.w / 2) + '" y="' + r1(cy - b.h / 2) + '" width="' + r1(b.w) + '" height="' + r1(b.h) + '" rx="' + (shape === 'pill' ? r1(b.h / 2) : 8) + '"/>';
-    body += text(cx, cy + (n.sub ? -3 : 5), n.label, n.style === 'accent' ? 'd-text-accent' : 'd-text');
+    body += text(cx, cy + (n.sub ? -3 : 5), n.label, tcls);
     if (n.sub) body += text(cx, cy + 15, n.sub, 'd-text-muted');
     return body;
   }
@@ -260,10 +276,10 @@
     var body, mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
     if (curve) {
       var dx = x2 - x1, dy = y2 - y1, len = Math.sqrt(dx * dx + dy * dy) || 1, qx = mx - dy / len * curve, qy = my + dx / len * curve;
-      body = '<path class="' + cls + ' ls-draw" stroke-width="1.8" marker-end="url(#' + mk + ')" d="M' + r1(x1) + ' ' + r1(y1) + ' Q' + r1(qx) + ' ' + r1(qy) + ' ' + r1(x2) + ' ' + r1(y2) + '"/>';
+      body = '<path class="' + cls + ' ls-draw-linear" stroke-width="1.8" marker-end="url(#' + mk + ')" d="M' + r1(x1) + ' ' + r1(y1) + ' Q' + r1(qx) + ' ' + r1(qy) + ' ' + r1(x2) + ' ' + r1(y2) + '"/>';
       mx = (mx + qx) / 2; my = (my + qy) / 2;
-    } else body = '<line class="' + cls + ' ls-draw" stroke-width="1.8" marker-end="url(#' + mk + ')" x1="' + r1(x1) + '" y1="' + r1(y1) + '" x2="' + r1(x2) + '" y2="' + r1(y2) + '"/>';
-    if (label) body += text(mx, my - 6, label, 'd-text-muted d-halo');
+    } else body = '<line class="' + cls + ' ls-draw-linear" stroke-width="1.8" marker-end="url(#' + mk + ')" x1="' + r1(x1) + '" y1="' + r1(y1) + '" x2="' + r1(x2) + '" y2="' + r1(y2) + '"/>';
+    if (label) body += '<g class="ls-fade-in">' + text(mx, my - 6, label, 'd-text-muted d-halo') + '</g>';
     return body;
   }
 
@@ -298,20 +314,49 @@
     cols.forEach(function (col) { maxN = Math.max(maxN, col.length); });
     var hasLabels = edges.some(function (e) { return e.label; });
     var gapMain = down ? 46 : (hasLabels ? 78 : 56), gapCross = down ? 28 : 22, pad = 18;
-    var cellMain = (down ? maxH : maxW) + gapMain, cellCross = (down ? maxW : maxH) + gapCross;
-    var mainLen = cols.length * cellMain - gapMain + pad * 2, crossLen = maxN * cellCross - gapCross + pad * 2;
+    var cellCross = (down ? maxW : maxH) + gapCross;
+    var colMain = cols.map(function (col) {
+      var m = down ? 44 : 92;
+      col.forEach(function (n) { m = Math.max(m, down ? n._b.h : n._b.w); });
+      return m;
+    });
+    var colPos = [], pos = pad;
+    colMain.forEach(function (m, ci) { colPos[ci] = pos + m / 2; pos += m + gapMain; });
+    var mainLen = cols.length ? pos - gapMain + pad : pad * 2;
+    var crossLen = maxN * cellCross - gapCross + pad * 2;
     cols.forEach(function (col, ci) {
       col.forEach(function (n, ri) {
-        var m = pad + ci * cellMain + (down ? maxH : maxW) / 2;
+        var m = colPos[ci];
         var x = pad + (crossLen - pad * 2 - (col.length * cellCross - gapCross)) / 2 + ri * cellCross + (down ? maxW : maxH) / 2;
         n._x = down ? x : m; n._y = down ? m : x;
       });
     });
     var W = down ? crossLen : mainLen, H = down ? mainLen : crossLen, out = svgOpen(W, H), order = [];
     var pairSeen = {};
+    function hitsBox(x1, y1, x2, y2, m) {
+      var dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy;
+      if (!l2) return false;
+      var t = Math.max(0, Math.min(1, ((m._x - x1) * dx + (m._y - y1) * dy) / l2));
+      if (t <= 0.05 || t >= 0.95) return false;
+      var px = x1 + t * dx, py = y1 + t * dy;
+      return Math.abs(px - m._x) < m._b.w / 2 + 10 && Math.abs(py - m._y) < m._b.h / 2 + 10;
+    }
     edges.forEach(function (e) {
       var a = byId[e.from], b = byId[e.to], rev = e.to + '>' + e.from;
-      var curve = e.back || pairSeen[rev] ? 34 : 0;
+      var curve = e.curve != null ? +e.curve : (e.back || pairSeen[rev] ? 34 : 0);
+      if (!curve && Math.abs(layer[e.to] - layer[e.from]) > 1) {
+        var blocker = null;
+        nodes.forEach(function (m) {
+          if (blocker || m.id === a.id || m.id === b.id) return;
+          if (hitsBox(a._x, a._y, b._x, b._y, m)) blocker = m;
+        });
+        if (blocker) {
+          var side = down ? (a._x + b._x) / 2 - blocker._x : (a._y + b._y) / 2 - blocker._y;
+          var halfBox = (down ? blocker._b.w : blocker._b.h) / 2;
+          var mag = Math.max(48, Math.ceil((halfBox + 14 - Math.abs(side)) * 2));
+          curve = (side >= 0 ? 1 : -1) * (down ? -mag : mag);
+        }
+      }
       pairSeen[e.from + '>' + e.to] = 1;
       var p1 = clipToBox(a._x, a._y, a._b.w / 2, a._b.h / 2, b._x, b._y, a.shape), p2 = clipToBox(b._x, b._y, b._b.w / 2 + 3, b._b.h / 2 + 3, a._x, a._y, b.shape);
       e._svg = group(e.from + '>' + e.to, arrow(p1[0], p1[1], p2[0], p2[1], e.style, e.label, curve));
@@ -320,7 +365,7 @@
     var shown = {}, auto = [];
     cols.forEach(function (col) {
       col.forEach(function (n) {
-        out += group(n.id, drawNode(n, n._x, n._y, n._b));
+        out += group(n.id, drawNode(n, n._x, n._y, n._b), 'ls-node-in');
         shown[n.id] = 1;
         var st = [n.id];
         edges.forEach(function (e) { if (!e._done && shown[e.from] && shown[e.to]) { st.push(e.from + '>' + e.to); e._done = 1; } });
@@ -359,10 +404,10 @@
     list.forEach(function (n) {
       if (!n.parent) return;
       var p = n.parent, p1 = clipToBox(p._cx, p._cy, p._b.w / 2, p._b.h / 2, n._cx, n._cy, s.shape), p2 = clipToBox(n._cx, n._cy, n._b.w / 2, n._b.h / 2, p._cx, p._cy, s.shape);
-      out += group(p.id + '>' + n.id, '<line class="d-line ls-draw" stroke-width="1.6" x1="' + r1(p1[0]) + '" y1="' + r1(p1[1]) + '" x2="' + r1(p2[0]) + '" y2="' + r1(p2[1]) + '"/>');
+      out += group(p.id + '>' + n.id, '<line class="d-line ls-draw-linear" stroke-width="1.6" x1="' + r1(p1[0]) + '" y1="' + r1(p1[1]) + '" x2="' + r1(p2[0]) + '" y2="' + r1(p2[1]) + '"/>');
     });
     list.forEach(function (n) {
-      out += group(n.id, drawNode({ label: n.label, sub: n.sub, style: n.style, shape: s.shape }, n._cx, n._cy, n._b));
+      out += group(n.id, drawNode({ label: n.label, sub: n.sub, style: n.style, shape: s.shape }, n._cx, n._cy, n._b), 'ls-node-in');
       (auto[n.depth] = auto[n.depth] || []).push(n.id);
       if (n.parent) auto[n.depth].push(n.parent.id + '>' + n.id);
     });
@@ -377,16 +422,18 @@
     var sy = function (v) { return H - B - Math.max(0, v) / top * (H - T - B); };
     var slot = (W - L - R) / Math.max(1, n), bw = Math.min(72, slot * 0.62), hi = {};
     (s.highlight || []).forEach(function (k) { hi[k] = 1; });
-    var ax = '<line class="d-line" stroke-width="1.5" x1="' + L + '" y1="' + (H - B) + '" x2="' + (W - R) + '" y2="' + (H - B) + '"/>';
+    var ax = '<line class="d-line ls-draw-linear" stroke-width="1.5" x1="' + L + '" y1="' + (H - B) + '" x2="' + (W - R) + '" y2="' + (H - B) + '"/>';
+    var bTicks = '';
     ticks.forEach(function (v) {
-      ax += '<line class="d-muted" stroke-width="1" opacity=".35" x1="' + L + '" y1="' + r1(sy(v)) + '" x2="' + (W - R) + '" y2="' + r1(sy(v)) + '"/>' + text(L - 8, sy(v) + 4, fmt(v), 'd-text-muted', 'end');
+      bTicks += '<line class="d-muted" stroke-width="1" opacity=".35" x1="' + L + '" y1="' + r1(sy(v)) + '" x2="' + (W - R) + '" y2="' + r1(sy(v)) + '"/>' + text(L - 8, sy(v) + 4, fmt(v), 'd-text-muted', 'end');
     });
-    if (s.ylabel) ax += text(L - 40, T - 10, s.ylabel, 'd-text-muted', 'start');
+    if (s.ylabel) bTicks += text(L - 40, T - 10, s.ylabel, 'd-text-muted', 'start');
+    ax += '<g class="ls-fade-in">' + bTicks + '</g>';
     var out = svgOpen(W, H) + group('axes', ax), auto = [['axes']];
     vals.forEach(function (v, k) {
       var cx = L + slot * (k + 0.5), y = sy(v), id = 'b' + (k + 1);
-      var body = '<rect class="' + (hi[k + 1] || !s.highlight ? 'd-fill-accent' : 'd-fill') + '" stroke-width="1.5" x="' + r1(cx - bw / 2) + '" y="' + r1(y) + '" width="' + r1(bw) + '" height="' + r1(H - B - y) + '" rx="3"/>' +
-        text(cx, y - 7, fmt(v) + (s.unit || ''), hi[k + 1] ? 'd-text-accent' : 'd-text') + text(cx, H - B + 19, labels[k] == null ? '' : labels[k], 'd-text-muted');
+      var body = '<rect class="' + (hi[k + 1] || !s.highlight ? 'd-fill-accent' : 'd-fill') + ' ls-grow-y" stroke-width="1.5" x="' + r1(cx - bw / 2) + '" y="' + r1(y) + '" width="' + r1(bw) + '" height="' + r1(H - B - y) + '" rx="3"/>' +
+        '<g class="ls-fade-in">' + text(cx, y - 7, fmt(v) + (s.unit || ''), hi[k + 1] ? 'd-text-accent' : 'd-text') + text(cx, H - B + 19, labels[k] == null ? '' : labels[k], 'd-text-muted') + '</g>';
       out += group(id, body); auto.push([id]);
     });
     return { svg: out + '</svg>', auto: auto };
@@ -407,7 +454,7 @@
     for (var i = 0; i + 1 < layers.length; i++) {
       var a = layers[i], b = layers[i + 1], body = '';
       a._ys.forEach(function (ya, ka) { if (a._cut && ka === a._k - 2) return; b._ys.forEach(function (yb, kb) { if (b._cut && kb === b._k - 2) return;
-        body += '<line class="d-muted" stroke-width="1" opacity=".7" x1="' + r1(a._x + rad) + '" y1="' + r1(ya) + '" x2="' + r1(b._x - rad) + '" y2="' + r1(yb) + '"/>'; }); });
+        body += '<line class="d-muted ls-draw-linear" stroke-width="1" opacity=".7" x1="' + r1(a._x + rad) + '" y1="' + r1(ya) + '" x2="' + r1(b._x - rad) + '" y2="' + r1(yb) + '"/>'; }); });
       out += group('E' + (i + 1), body);
     }
     layers.forEach(function (l, i) {
@@ -420,34 +467,70 @@
       });
       if (l.label) body += text(l._x, H - 22, l.label, 'd-text');
       if (l.sub || l._cut) body += text(l._x, H - 6, l.sub || (l.n + ' units'), 'd-text-muted');
-      out += group('L' + (i + 1), body);
+      out += group('L' + (i + 1), body, 'ls-node-in');
       auto.push(i ? ['E' + i, 'L' + (i + 1)] : ['L1']);
     });
     return { svg: out + '</svg>', auto: auto };
   };
 
-  /* ---------------- grid: matrices, arrays, tables of cells, with highlightable cells ---------------- */
-  V.gridList = function (s) { return s.grids || [{ id: '', cells: s.cells || [], label: s.label, style: s.style, op: s.op }]; };
+  /* ---------------- grid: matrices, arrays, tables of cells, with optional row/col labels and heat shading ---------------- */
+  V.gridList = function (s) {
+    return s.grids || [{ id: '', cells: s.cells || [], label: s.label, style: s.style, op: s.op, rowLabels: s.rowLabels, colLabels: s.colLabels, heat: s.heat }];
+  };
   V.grid = function (s) {
-    var grids = V.gridList(s), size = s.cell || 40, pad = 16, x = pad, maxRows = 0, hasLabel = false;
-    grids.forEach(function (g) { maxRows = Math.max(maxRows, (g.cells || []).length); if (g.label) hasLabel = true; });
-    var top = pad + (hasLabel ? 24 : 0), H = top + maxRows * size + pad, out = '', auto = [];
+    var grids = V.gridList(s), size = s.cell || 40, pad = 16, x = pad, maxRows = 0, hasLabel = false, hasColLabels = false;
     grids.forEach(function (g) {
-      var rows = g.cells || [], cols = 0, wide = size;
-      rows.forEach(function (r) { cols = Math.max(cols, r.length); r.forEach(function (v) { wide = Math.max(wide, textW(v == null ? '' : v) + 14); }); });
+      maxRows = Math.max(maxRows, (g.cells || []).length);
+      if (g.label) hasLabel = true;
+      if (g.colLabels && g.colLabels.length) hasColLabels = true;
+    });
+    var top = pad + (hasLabel ? 22 : 0) + (hasColLabels ? 20 : 0), H = top + maxRows * size + pad, out = '', auto = [];
+    grids.forEach(function (g) {
+      var rows = g.cells || [], rLabs = g.rowLabels || [], cLabs = g.colLabels || [], cols = cLabs.length, wide = size;
+      var maxAbs = 0, allUnit = true;
+      rows.forEach(function (r) {
+        cols = Math.max(cols, r.length);
+        r.forEach(function (v) {
+          wide = Math.max(wide, textW(v == null ? '' : v) + 14);
+          if (typeof v === 'number' && isFinite(v)) {
+            maxAbs = Math.max(maxAbs, Math.abs(v));
+            if (v < 0 || v > 1) allUnit = false;
+          }
+        });
+      });
+      cLabs.forEach(function (lbl) { wide = Math.max(wide, textW(lbl == null ? '' : lbl, 6.8) + 12); });
+      var rlw = 0;
+      if (rLabs.length) {
+        rLabs.forEach(function (lbl) { rlw = Math.max(rlw, textW(lbl == null ? '' : lbl, 6.8)); });
+        rlw += 12;
+      }
       if (g.op) { out += text(x + 14, top + maxRows * size / 2 + 7, g.op, 'd-text', 'middle', ' font-size="22"'); x += 34; }
-      var y0 = top + (maxRows - rows.length) * size / 2, pre = g.id ? g.id + '.' : '', body = '';
-      if (g.label) body += text(x + cols * wide / 2, y0 - 9, g.label, 'd-text-muted');
+      var gx = x + rlw, y0 = top + (maxRows - rows.length) * size / 2, pre = g.id ? g.id + '.' : '', body = '';
+      if (g.label) body += text(gx + cols * wide / 2, y0 - (cLabs.length ? 27 : 9), g.label, 'd-text-muted');
+      cLabs.forEach(function (lbl, j) {
+        if (lbl != null && String(lbl).trim()) body += text(gx + j * wide + wide / 2, y0 - 8, lbl, 'd-text-muted');
+      });
+      rLabs.forEach(function (lbl, i) {
+        if (lbl != null && String(lbl).trim()) body += text(gx - 8, y0 + i * size + size / 2 + 4, lbl, 'd-text-muted', 'end');
+      });
+      var heatScale = allUnit ? 1 : (maxAbs || 1);
       rows.forEach(function (r, i) {
         r.forEach(function (v, j) {
           if (v === null) return;
+          var cx = gx + j * wide, cy = y0 + i * size, heatRect = '';
+          if (g.heat && typeof v === 'number' && isFinite(v) && v !== 0) {
+            var frac = Math.min(1, Math.abs(v) / heatScale);
+            var alpha = Math.round((0.06 + frac * 0.34) * 100) / 100;
+            heatRect = '<rect class="' + (v < 0 ? 'd-solid-bad' : 'd-solid-accent') + ' d-heat" opacity="' + alpha + '" x="' + r1(cx + 1) + '" y="' + r1(cy + 1) + '" width="' + r1(wide - 2) + '" height="' + (size - 2) + '"/>';
+          }
           body += group(pre + 'r' + (i + 1) + 'c' + (j + 1),
-            '<rect class="' + (g.style === 'accent' ? 'd-fill-accent' : 'd-fill') + '" stroke-width="1.2" x="' + r1(x + j * wide) + '" y="' + r1(y0 + i * size) + '" width="' + r1(wide) + '" height="' + size + '"/>' +
-            text(x + j * wide + wide / 2, y0 + i * size + size / 2 + 5, v, 'd-text'));
+            '<rect class="' + (g.style === 'accent' ? 'd-fill-accent' : 'd-fill') + '" stroke-width="1.2" x="' + r1(cx) + '" y="' + r1(cy) + '" width="' + r1(wide) + '" height="' + size + '"/>' +
+            heatRect +
+            text(cx + wide / 2, cy + size / 2 + 5, v, 'd-text'));
         });
       });
-      out += group(g.id || 'grid', body);
-      x += cols * wide + 18;
+      out += group(g.id || 'grid', body, 'ls-node-in');
+      x = gx + cols * wide + 18;
     });
     return { svg: svgOpen(x - 18 + pad, H) + out + '</svg>', auto: auto };
   };

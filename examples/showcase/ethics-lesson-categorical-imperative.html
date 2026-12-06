@@ -710,7 +710,8 @@ code, pre, kbd, .als-mono, .als-src, .als-kbd { direction: ltr; unicode-bidi: is
     .ls-side-in { top: 0; max-height: 100vh; }
   }
 
-  .ls-stage { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; padding: 1.75rem 0 1.25rem; }
+  .ls-stage { flex: 1 0 auto; display: flex; align-items: flex-start; justify-content: center; padding: 1.75rem 0 2rem; }
+  .ls-stage.is-centered { align-items: center; }
   .ls-slide { width: 100%; }
   .ls-inner { width: 100%; max-width: 60rem; margin: 0 auto; }
   .ls-inner.is-wide { max-width: 78rem; }
@@ -748,9 +749,8 @@ code, pre, kbd, .als-mono, .als-src, .als-kbd { direction: ltr; unicode-bidi: is
   .ls-step.is-hidden { opacity: 0; transform: translateY(14px); pointer-events: none; }
   .ls-step.is-past { opacity: .6; }
   .ls-step.is-current { opacity: 1; }
-  /* a freshly inserted slide takes its starting state without animating into it (no flash of later steps) */
-  .ls-init, .ls-init * { transition: none !important; }
-  .ls-init .ls-svg-el { animation: none !important; }
+  /* a freshly inserted slide hides later steps immediately (no flash) while step 0 can animate in cleanly */
+  .ls-init .ls-step.is-hidden, .ls-init [data-ls-hidden="1"] { transition: none !important; animation: none !important; }
 
   /* title */
   .ls-title .als-h1 { font-size: clamp(2.2rem, 6.4vw, 4.5rem); max-width: 20ch; }
@@ -766,6 +766,9 @@ code, pre, kbd, .als-mono, .als-src, .als-kbd { direction: ltr; unicode-bidi: is
   /* derivation steps */
   .ls-deriv { display: grid; gap: .5rem; }
   .ls-deriv-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: .2rem; padding: .65rem 1rem; border-radius: var(--radius-sm); border: 1px solid transparent; }
+  .ls-deriv-row.has-num { grid-template-columns: 1.75rem minmax(0, 1fr); column-gap: .6rem; align-items: start; }
+  .ls-deriv-row .n { font-family: var(--font-mono); font-size: .78rem; color: var(--accent-text, var(--accent)); padding-top: .2rem; }
+  .ls-deriv-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: .2rem; min-width: 0; }
   .ls-deriv-row.is-current { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
   .ls-deriv-row .t { font-size: 1.02rem; }
   .ls-deriv-row .m { font-size: 1.2rem; min-width: 0; }
@@ -779,9 +782,13 @@ code, pre, kbd, .als-mono, .als-src, .als-kbd { direction: ltr; unicode-bidi: is
   .ls-svg { background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; display: flex; justify-content: center; }
   .ls-svg svg { width: 100%; height: auto; max-height: 56vh; color: var(--text); font-family: var(--font-body); direction: ltr; overflow: visible; }
   .ls-svg [data-ls-hidden="1"] { opacity: 0; }
-  .ls-svg .ls-svg-el.is-current { animation: ls-pulse 1.1s ease 1; }
-  @keyframes ls-pulse { 0% { opacity: .15; } 100% { opacity: 1; } }
-  .ls-caption { min-height: 3.2rem; font-size: 1.06rem; line-height: 1.6; }
+  .ls-cap-stack { display: grid; }
+  .ls-cap-stack > * { grid-area: 1 / 1; align-self: stretch; }
+  .ls-cap-sizer { visibility: hidden; pointer-events: none; user-select: none; }
+  .is-all .ls-cap-sizer { display: none; }
+  .ls-caption { min-height: 2.8rem; font-size: 1.02rem; line-height: 1.6; background: var(--bg-elev); border: 1px solid var(--border); border-inline-start: 3px solid var(--accent); border-radius: var(--radius-sm); padding: .65rem .95rem; }
+  .ls-caption:empty { display: none; }
+  .ls-caption-step { display: inline-block; font-family: var(--font-mono); font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--accent-text, var(--accent)); margin-inline-end: .55rem; }
   /* diagram colour classes that follow the theme */
   .ls-svg .d-line { stroke: var(--text); fill: none; }
   .ls-svg .d-muted { stroke: var(--text-faint); fill: none; }
@@ -791,15 +798,22 @@ code, pre, kbd, .als-mono, .als-src, .als-kbd { direction: ltr; unicode-bidi: is
   .ls-svg .d-bad { stroke: var(--bad); fill: none; }
   .ls-svg .d-fill { fill: var(--bg-sunken); stroke: var(--border-strong); }
   .ls-svg .d-fill-accent { fill: var(--accent-soft); stroke: var(--accent); }
+  .ls-svg .d-fill-accent2 { fill: color-mix(in srgb, var(--accent-2) 13%, transparent); stroke: var(--accent-2); }
+  .ls-svg .d-fill-good { fill: var(--good-soft); stroke: var(--good); }
+  .ls-svg .d-fill-bad { fill: var(--bad-soft); stroke: var(--bad); }
   .ls-svg .d-solid-accent { fill: var(--accent); stroke: none; }
   .ls-svg .d-solid-accent2 { fill: var(--accent-2); stroke: none; }
   .ls-svg .d-solid-muted { fill: var(--text-faint); stroke: none; }
   .ls-svg .d-solid-line { fill: var(--text); stroke: none; }
   .ls-svg .d-solid-good { fill: var(--good); stroke: none; }
   .ls-svg .d-solid-bad { fill: var(--bad); stroke: none; }
+  .ls-svg .d-heat { pointer-events: none; }
   .ls-svg .d-text { fill: var(--text); stroke: none; font-size: 14px; }
   .ls-svg .d-text-muted { fill: var(--text-muted); stroke: none; font-size: 12px; }
   .ls-svg .d-text-accent { fill: var(--accent); stroke: none; font-size: 14px; font-weight: 600; }
+  .ls-svg .d-text-accent2 { fill: var(--accent-2); stroke: none; font-size: 14px; font-weight: 600; }
+  .ls-svg .d-text-good { fill: var(--good-text, var(--good)); stroke: none; font-size: 14px; font-weight: 600; }
+  .ls-svg .d-text-bad { fill: var(--bad-text, var(--bad)); stroke: none; font-size: 14px; font-weight: 600; }
   /* numbers inside drawings use the maths font, so they match the formulas around them */
   .ls-svg .d-num { font-family: KaTeX_Main, "Latin Modern Roman", "CMU Serif", "STIX Two Text", "Cambria Math", "Times New Roman", serif; font-size: 15px; }
   .ls-svg .d-text-muted.d-num { font-size: 13px; }
@@ -809,6 +823,9 @@ code, pre, kbd, .als-mono, .als-src, .als-kbd { direction: ltr; unicode-bidi: is
   .d-fo.a-middle { justify-content: center; } .d-fo.a-end { justify-content: flex-end; } .d-fo.a-start { justify-content: flex-start; }
   .d-fo.d-text-muted { color: var(--text-muted); font-size: 12px; }
   .d-fo.d-text-accent { color: var(--accent); font-weight: 600; }
+  .d-fo.d-text-accent2 { color: var(--accent-2); font-weight: 600; }
+  .d-fo.d-text-good { color: var(--good-text, var(--good)); font-weight: 600; }
+  .d-fo.d-text-bad { color: var(--bad-text, var(--bad)); font-weight: 600; }
   .is-mark .d-fo { color: var(--accent); }
   .d-fo .katex { font-size: 1.1em; }
 
@@ -865,15 +882,33 @@ code, pre, kbd, .als-mono, .als-src, .als-kbd { direction: ltr; unicode-bidi: is
   @keyframes ls-in { from { opacity: 0; transform: translateX(calc(28px * var(--als-dir))); } to { opacity: 1; transform: none; } }
   @keyframes ls-back { from { opacity: 0; transform: translateX(calc(-28px * var(--als-dir))); } to { opacity: 1; transform: none; } }
 
-  /* diagram engine: emphasis, focus, line drawing */
+  /* diagram engine: emphasis, focus, linear curve/axis sweep, and dedicated graph animations */
   .ls-svg .d-halo { paint-order: stroke; stroke: var(--bg-elev); stroke-width: 4px; stroke-linejoin: round; }
-  .ls-svg .ls-svg-el, .ls-svg .ls-svg-el * { transition: opacity .55s ease, fill .35s ease, stroke .35s ease; }
+  .ls-svg .ls-svg-el { transition: opacity .45s ease; }
+  .ls-svg .ls-svg-el * { transition: fill .35s ease, stroke .35s ease; }
   .ls-svg.has-focus .ls-svg-el.is-past { opacity: .38; }
-  .ls-svg .is-mark.d-fill, .ls-svg .is-mark .d-fill, .ls-svg .is-mark.d-fill-accent, .ls-svg .is-mark .d-fill-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.4; }
+  .ls-svg .is-mark.d-fill, .ls-svg .is-mark .d-fill, .ls-svg .is-mark.d-fill-accent, .ls-svg .is-mark .d-fill-accent, .ls-svg .is-mark .d-fill-accent2, .ls-svg .is-mark .d-fill-good, .ls-svg .is-mark .d-fill-bad { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.4; }
+  .ls-svg .is-mark .d-heat { opacity: 0 !important; }
   .ls-svg .is-mark.d-text, .ls-svg .is-mark .d-text, .ls-svg .is-mark.d-text-muted, .ls-svg .is-mark .d-text-muted { fill: var(--accent); font-weight: 700; }
   .ls-svg .is-mark.d-line, .ls-svg .is-mark .d-line, .ls-svg .is-mark.d-muted, .ls-svg .is-mark .d-muted { stroke: var(--accent); }
-  .ls-svg .is-current .ls-drawable, .ls-svg .ls-drawable.is-current { stroke-dasharray: var(--len, 2000); stroke-dashoffset: var(--len, 2000); animation: ls-draw .9s ease forwards; }
+  .ls-svg .is-mark { animation: ls-mark-pop .55s ease-out 1; }
+  .ls-svg .is-current .ls-drawable, .ls-svg .ls-drawable.is-current { stroke-dasharray: var(--len, 2000); stroke-dashoffset: var(--len, 2000); animation: ls-draw .85s linear forwards; }
+  .ls-svg .ls-sweep-rect.is-sweeping { animation: ls-sweep-x 1.05s linear forwards; }
+  .ls-svg .is-current .ls-grow-y, .ls-svg .ls-grow-y.is-current { transform-box: fill-box; transform-origin: 50% 100%; animation: ls-grow-y .65s cubic-bezier(.2,.8,.2,1) both; }
+  .ls-svg .is-current .ls-pop, .ls-svg .ls-pop.is-current { transform-box: fill-box; transform-origin: 50% 50%; animation: ls-pop .5s cubic-bezier(.2,.8,.3,1.2) both; }
+  .ls-svg .ls-node-in.is-current { transform-box: fill-box; transform-origin: 50% 50%; animation: ls-node-in .45s cubic-bezier(.2,.8,.2,1) both; }
+  .ls-svg .is-current .ls-fade-in, .ls-svg .ls-fade-in.is-current { animation: ls-fade-in .48s ease .14s both; }
   @keyframes ls-draw { to { stroke-dashoffset: 0; } }
+  @keyframes ls-sweep-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes ls-grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  @keyframes ls-pop { 0% { opacity: 0; transform: scale(.25); } 70% { opacity: 1; transform: scale(1.18); } 100% { opacity: 1; transform: scale(1); } }
+  @keyframes ls-node-in { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: scale(1); } }
+  @keyframes ls-fade-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes ls-mark-pop { 0% { filter: drop-shadow(0 0 0 transparent); } 45% { filter: drop-shadow(0 0 7px color-mix(in srgb, var(--accent) 55%, transparent)); } 100% { filter: drop-shadow(0 0 0 transparent); } }
+  .ls-part.is-current .sym { animation: ls-sym-pop .45s cubic-bezier(.2,.8,.3,1.15) 1; }
+  @keyframes ls-sym-pop { 0% { transform: scale(.86); } 65% { transform: scale(1.06); } 100% { transform: scale(1); } }
+  .ls-pitfall .als-callout--bad.is-current { animation: ls-pitfall-nudge .45s ease 1; }
+  @keyframes ls-pitfall-nudge { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(3px); } }
 
   /* formula with named parts */
   .ls-formula { font-size: clamp(1.25rem, 2.9vw, 2rem); padding: 1.1rem 1rem; background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
@@ -921,12 +956,14 @@ code, pre, kbd, .als-mono, .als-src, .als-kbd { direction: ltr; unicode-bidi: is
     .ls-body.has-aside { grid-template-columns: minmax(0, 1fr) !important; }
     .ls-aside, .ls-detail, .ls-lead, .ls-takeaway { display: revert !important; }
     .ls-aside { display: grid !important; }
+    .ls-cap-sizer { display: none !important; }
+    .ls-svg, .ls-option.is-right, .als-callout, .ls-takeaway { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
 </style>
 </head>
 <body>
 <div id="app"></div>
-<script type="application/json" id="als-data">{"als":"1","kind":"lesson","title":"Kant's categorical imperative","subtitle":"Why some maxims cannot be willed as universal law","module":"ethics","subject":"Philosophy: ethics","sources":[{"id":"G","title":"Kant, Groundwork of the Metaphysic of Morals (1785), tr. T. K. Abbott (1895)","locator":"Academy pagination 4:389-445"},{"id":"L4","title":"Lecture 4: Kantian ethics","locator":"slides 1-28"}],"slides":[{"layout":"title","title":"Kant's *categorical* imperative","subtitle":"A test for maxims that does not appeal to consequences","kicker":"Ethics · Lecture 4"},{"layout":"objectives","title":"After this lesson you can","points":["explain the difference between hypothetical and categorical imperatives","state a maxim and apply the Formula of Universal Law to it","distinguish contradiction in conception from contradiction in the will","give the Formula of Humanity and one objection to Kant's view"],"src":"L4 s.2"},{"layout":"compare","title":"Two kinds of *ought*: conditional and unconditional","columns":[{"heading":"Hypothetical imperative","points":["*If you want X, do Y.*","Binds only those who want X","Instrumental: about means to ends","\"If you want to pass, revise.\""],"text":"Advice about the means to an end you may or may not have."},{"heading":"Categorical imperative","points":["*Do Y.* Full stop.","Binds every rational agent","Unconditional: about the form of the will","\"Do not make false promises.\""],"text":"A demand that holds for every rational agent, whatever they want."}],"src":"G 4:414-416","lead":"Kant begins by separating commands that depend on what you want from commands that bind you whatever you want.","explain":"A hypothetical imperative gives advice: if you want to pass, revise. Drop the goal and the command lapses. A categorical imperative has no *if*. Kant argues that moral duties must be of this second kind: if keeping a promise mattered only when you happened to want something, it would be prudence, not morality.","takeaway":"Moral duties, for Kant, are categorical: they do not depend on your wishes."},{"layout":"definition","kind":"Key term","term":"Maxim","definition":"The subjective principle on which a person acts: *in situation S, I will do A in order to achieve E*.","example":"\"When I need money, I will borrow it and promise to repay, although I know I never can.\"","src":"G 4:421n","explain":"The test that follows is not applied to an action but to the principle behind it. Two people can do the same thing for different reasons; only the reason, the maxim, is judged. So the first task in any application is to state the maxim honestly, including the situation and the purpose.","intuition":"Think of a maxim as the sentence you would give if someone asked: what rule are you following here, and why?"},{"layout":"quote","quote":"Act only on that maxim whereby thou canst at the same time will that it should become a universal law.","by":"Kant, *Groundwork* 4:421 (Abbott tr.)","comment":"The **Formula of Universal Law** (FUL). It tests a maxim, not an outcome.","src":"G 4:421","explain":"The sentence has two halves. First, imagine your maxim as a law that everyone follows. Second, ask whether you could still will it, that is, want it, in that situation. The test fails when the universalised maxim contradicts itself or contradicts what any rational agent wills."},{"layout":"steps","title":"The false promise, step by step","steps":[{"text":"**1. Formulate the maxim.** When in need of money, I will promise to repay a loan I know I cannot repay."},{"text":"**2. Universalise it.** Imagine a world where *everyone* in need makes such promises, as a law of nature."},{"text":"**3. Follow it through.** In that world no one would believe a promise of repayment."},{"text":"**4. Find the contradiction.** Then my promise could not work as a promise: the maxim undermines itself."},{"text":"**5. Conclude.** The maxim cannot even be *conceived* as universal law, so acting on it is forbidden: a **perfect duty**."}],"notes":"Stress that the problem is not bad consequences but self-defeat: the universalised practice destroys the institution the maxim relies on.","src":"G 4:422","lead":"Kant's standard example runs the test on a promise made without any intention of keeping it.","explain":"Notice where the argument breaks. It does not say the result would be bad. It says the practice of promising would disappear if everyone broke promises when convenient, and then the false promiser's own maxim could not work, because it relies on others believing promises. The maxim defeats itself.","result":"The maxim fails the test, so acting on it is forbidden."},{"layout":"compare","title":"Two ways a maxim can fail","columns":[{"heading":"Contradiction in conception","points":["The universalised maxim cannot even be thought consistently","Grounds **perfect** duties (no exceptions for inclination)","Kant's examples: false promising, suicide from self-love"],"text":"The maxim cannot be thought as a universal law without contradiction."},{"heading":"Contradiction in the will","points":["Conceivable, but a rational agent cannot *will* it","Grounds **imperfect** duties (latitude in how and when)","Kant's examples: neglecting one's talents, refusing to help others"],"text":"The maxim can be thought, but could not consistently be willed."}],"src":"G 4:424; L4 s.14","lead":"Kant distinguishes two ways a universalised maxim can fail, and links each to a kind of duty.","explain":"The first kind of failure is logical: the universalised maxim cannot even be conceived. The second is practical: it can be conceived, but no rational agent could want to live in that world, for instance because they would sometimes need help from others. The first yields strict duties without exceptions, the second duties with room for judgement."},{"layout":"check","question":"Which of these is a **hypothetical** imperative?","options":["Do not lie.","If you want to be trusted, keep your promises.","Treat humanity never merely as a means.","Act only on maxims you could will as universal law."],"answer":1,"explain":"It binds only on the condition that you want to be trusted. The others claim to bind unconditionally."},{"layout":"definition","kind":"Second formulation","term":"Formula of Humanity","definition":"\"So act as to treat humanity, whether in thine own person or in that of any other, in every case as an end withal, never as means only.\" (4:429)","example":"The false promiser uses the lender **merely** as a means: the lender cannot consent to a deal whose real terms are hidden from them.","src":"G 4:429","explain":"This second formulation turns attention from the form of the law to the people affected. The key word is *merely*: using someone as a means, as when you buy bread, is fine. What is forbidden is treating a person only as a tool, in a way they could not agree to if they knew your plan.","intuition":"A white lie to get someone to a surprise party and a lie to cheat them of money both use deception. Ask in each case whether the person could consent if they knew the whole story."},{"layout":"timeline","title":"Where this sits in Kant's work","events":[{"when":"1781","what":"*Critique of Pure Reason*: the limits of theoretical knowledge"},{"when":"1785","what":"*Groundwork of the Metaphysics of Morals*: the categorical imperative"},{"when":"1788","what":"*Critique of Practical Reason*: freedom and the moral law"},{"when":"1797","what":"*Metaphysics of Morals*; the essay *On a Supposed Right to Lie*"}],"grounded":false,"lead":"The categorical imperative belongs to a middle period of Kant's work, after the first Critique and before the later moral writings.","explain":"The dates show a development: the first Critique limits what theoretical reason can know, the Groundwork then builds morality on practical reason, and the later works apply and defend it. Reading the Groundwork against this background explains why Kant insists that duty cannot rest on experience or inclination."},{"layout":"compare","title":"Two classic objections","columns":[{"heading":"Rigorism: the murderer at the door","points":["Lying to save a friend seems right, yet the FUL appears to forbid it","Constant raised it; Kant (1797) bit the bullet","Reply: refine the maxim's description, or give the Formula of Humanity priority"]},{"heading":"Empty formalism","points":["Any maxim can be redescribed so that it universalises","Hegel: the test yields no content by itself","Reply: maxims must state the agent's *actual* reasons, not gerrymandered ones"]}],"src":"L4 s.22-26","lead":"Any serious theory must face its hardest cases. Two objections recur in the lecture.","explain":"Both objections target the same worry from different sides. Rigorism says the theory is too strict, because it forbids lying even to save a life. Formalism says it is too weak, because a clever description of the maxim can make almost anything pass. Each reply refines how maxims must be stated rather than abandoning the test."},{"layout":"check","question":"Why, for Kant, is the false promise wrong?","options":["Because if everyone did it, the results would be bad.","Because the universalised maxim defeats itself.","Because God forbids lying.","Because it makes the promiser unhappy."],"answer":1,"explain":"The test is about consistency, not consequences: universal false promising makes promising impossible, so the maxim cannot be willed as law. Answer A is the most common misreading."},{"layout":"summary","title":"Remember","points":["Categorical imperatives bind unconditionally; hypothetical ones depend on what you want.","FUL tests **maxims** for self-defeat when universalised, not outcomes.","Conception → perfect duties; will → imperfect duties.","Formula of Humanity: never treat persons **merely** as means."]}],"explain":"full"}</script>
+<script type="application/json" id="als-data">{"als":"1","kind":"lesson","title":"Kant's categorical imperative","subtitle":"Why some maxims cannot be willed as universal law","module":"ethics","subject":"Philosophy: ethics","mode":"learn","grounding":"bridged","depth":"medium","sources":[{"id":"G","title":"Kant, Groundwork of the Metaphysic of Morals (1785), tr. T. K. Abbott (1895)","locator":"Academy pagination 4:389-445"},{"id":"L4","title":"Lecture 4: Kantian ethics","locator":"slides 1-28"}],"slides":[{"layout":"title","title":"Kant's *categorical* imperative","subtitle":"A test for maxims that does not appeal to consequences","kicker":"Ethics · Lecture 4"},{"layout":"objectives","title":"After this lesson you can","points":["explain the difference between hypothetical and categorical imperatives","state a maxim and apply the Formula of Universal Law to it","distinguish contradiction in conception from contradiction in the will","give the Formula of Humanity and one objection to Kant's view"],"src":"L4 s.2"},{"layout":"compare","title":"Two kinds of *ought*: conditional and unconditional","columns":[{"heading":"Hypothetical imperative","points":["*If you want X, do Y.*","Binds only those who want X","Instrumental: about means to ends","\"If you want to pass, revise.\""],"text":"Advice about the means to an end you may or may not have."},{"heading":"Categorical imperative","points":["*Do Y.* Full stop.","Binds every rational agent","Unconditional: about the form of the will","\"Do not make false promises.\""],"text":"A demand that holds for every rational agent, whatever they want."}],"src":"G 4:414-416","lead":"Kant begins by separating commands that depend on what you want from commands that bind you whatever you want.","explain":"A hypothetical imperative gives advice: if you want to pass, revise. Drop the goal and the command lapses. A categorical imperative has no *if*. Kant argues that moral duties must be of this second kind: if keeping a promise mattered only when you happened to want something, it would be prudence, not morality.","takeaway":"Moral duties, for Kant, are categorical: they do not depend on your wishes."},{"layout":"definition","lead":"Before applying Kant's moral test, you need a precise name for the personal rule behind any action.","kind":"Key term","term":"Maxim","definition":"The subjective principle on which a person acts: *in situation S, I will do A in order to achieve E*.","example":"\"When I need money, I will borrow it and promise to repay, although I know I never can.\"","src":"G 4:421n","explain":"The test that follows is not applied to an action but to the principle behind it. Two people can do the same thing for different reasons; only the reason, the maxim, is judged. So the first task in any application is to state the maxim honestly, including the situation and the purpose.","intuition":"Think of a maxim as the sentence you would give if someone asked: what rule are you following here, and why?"},{"layout":"quote","lead":"With the idea of a maxim clear, read Kant's exact statement of the test every moral maxim must pass.","quote":"Act only on that maxim whereby thou canst at the same time will that it should become a universal law.","by":"Kant, *Groundwork* 4:421 (Abbott tr.)","comment":"The **Formula of Universal Law** (FUL). It tests a maxim, not an outcome.","src":"G 4:421","explain":"The sentence has two halves. First, imagine your maxim as a law that everyone follows. Second, ask whether you could still will it, that is, want it, in that situation. The test fails when the universalised maxim contradicts itself or contradicts what any rational agent wills."},{"layout":"steps","title":"The false promise, step by step","steps":[{"text":"**1. Formulate the maxim.** When in need of money, I will promise to repay a loan I know I cannot repay."},{"text":"**2. Universalise it.** Imagine a world where *everyone* in need makes such promises, as a law of nature."},{"text":"**3. Follow it through.** In that world no one would believe a promise of repayment."},{"text":"**4. Find the contradiction.** Then my promise could not work as a promise: the maxim undermines itself."},{"text":"**5. Conclude.** The maxim cannot even be *conceived* as universal law, so acting on it is forbidden: a **perfect duty**."}],"notes":"Stress that the problem is not bad consequences but self-defeat: the universalised practice destroys the institution the maxim relies on.","src":"G 4:422","lead":"Kant's standard example runs the test on a promise made without any intention of keeping it.","explain":"Notice where the argument breaks. It does not say the result would be bad. It says the practice of promising would disappear if everyone broke promises when convenient, and then the false promiser's own maxim could not work, because it relies on others believing promises. The maxim defeats itself.","result":"The maxim fails the test, so acting on it is forbidden."},{"layout":"compare","title":"Two ways a maxim can fail","columns":[{"heading":"Contradiction in conception","points":["The universalised maxim cannot even be thought consistently","Grounds **perfect** duties (no exceptions for inclination)","Kant's examples: false promising, suicide from self-love"],"text":"The maxim cannot be thought as a universal law without contradiction."},{"heading":"Contradiction in the will","points":["Conceivable, but a rational agent cannot *will* it","Grounds **imperfect** duties (latitude in how and when)","Kant's examples: neglecting one's talents, refusing to help others"],"text":"The maxim can be thought, but could not consistently be willed."}],"src":"G 4:424; L4 s.14","lead":"Kant distinguishes two ways a universalised maxim can fail, and links each to a kind of duty.","explain":"The first kind of failure is logical: the universalised maxim cannot even be conceived. The second is practical: it can be conceived, but no rational agent could want to live in that world, for instance because they would sometimes need help from others. The first yields strict duties without exceptions, the second duties with room for judgement."},{"layout":"check","question":"Which of these is a **hypothetical** imperative?","options":["Do not lie.","If you want to be trusted, keep your promises.","Treat humanity never merely as a means.","Act only on maxims you could will as universal law."],"answer":1,"explain":"It binds only on the condition that you want to be trusted. The others claim to bind unconditionally.","src":"G 4:416"},{"layout":"definition","lead":"Kant offers a second way to express the same moral law, focusing directly on how you treat the people involved.","kind":"Second formulation","term":"Formula of Humanity","definition":"\"So act as to treat humanity, whether in thine own person or in that of any other, in every case as an end withal, never as means only.\" (4:429)","example":"The false promiser uses the lender **merely** as a means: the lender cannot consent to a deal whose real terms are hidden from them.","src":"G 4:429","explain":"This second formulation turns attention from the form of the law to the people affected. The key word is *merely*: using someone as a means, as when you buy bread, is fine. What is forbidden is treating a person only as a tool, in a way they could not agree to if they knew your plan.","intuition":"A white lie to get someone to a surprise party and a lie to cheat them of money both use deception. Ask in each case whether the person could consent if they knew the whole story."},{"layout":"timeline","title":"Where this sits in Kant's work","events":[{"when":"1781","what":"*Critique of Pure Reason*: the limits of theoretical knowledge"},{"when":"1785","what":"*Groundwork of the Metaphysics of Morals*: the categorical imperative"},{"when":"1788","what":"*Critique of Practical Reason*: freedom and the moral law"},{"when":"1797","what":"*Metaphysics of Morals*; the essay *On a Supposed Right to Lie*"}],"grounded":false,"lead":"The categorical imperative belongs to a middle period of Kant's work, after the first Critique and before the later moral writings.","explain":"The dates show a development: the first Critique limits what theoretical reason can know, the Groundwork then builds morality on practical reason, and the later works apply and defend it. Reading the Groundwork against this background explains why Kant insists that duty cannot rest on experience or inclination."},{"layout":"compare","title":"Two classic objections","columns":[{"heading":"Rigorism: the murderer at the door","points":["Lying to save a friend seems right, yet the FUL appears to forbid it","Constant raised it; Kant (1797) bit the bullet","Reply: refine the maxim's description, or give the Formula of Humanity priority"]},{"heading":"Empty formalism","points":["Any maxim can be redescribed so that it universalises","Hegel: the test yields no content by itself","Reply: maxims must state the agent's *actual* reasons, not gerrymandered ones"]}],"src":"L4 s.22-26","lead":"Any serious ethical theory must face its hardest counterexamples. Two classic objections challenge Kant's test from opposite directions.","explain":"Both objections target the same worry from different sides. Rigorism says the theory is too strict, because it forbids lying even to save a life. Formalism says it is too weak, because a clever description of the maxim can make almost anything pass. Each reply refines how maxims must be stated rather than abandoning the test."},{"layout":"check","question":"Why, for Kant, is the false promise wrong?","options":["Because if everyone did it, the results would be bad.","Because the universalised maxim defeats itself.","Because God forbids lying.","Because it makes the promiser unhappy."],"answer":1,"explain":"The test is about consistency, not consequences: universal false promising makes promising impossible, so the maxim cannot be willed as law. Answer A is the most common misreading.","src":"G 4:422"},{"layout":"summary","title":"Remember","points":["Categorical imperatives bind unconditionally; hypothetical ones depend on what you want.","FUL tests **maxims** for self-defeat when universalised, not outcomes.","Conception → perfect duties; will → imperfect duties.","Formula of Humanity: never treat persons **merely** as means."]}],"explain":"full"}</script>
 <script>window.ALS_THEMES={"blueprint": {"label": "Blueprint", "short": "Maths, physics, CS, engineering", "description": "Precise and technical, in the spirit of tailwindcss.com. Maths, physics, CS, engineering.", "fonts": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap", "fontsRtl": "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap", "swatch": ["#030712", "#38bdf8"]}, "folio": {"label": "Folio", "short": "Philosophy, literature, history, arts", "description": "A modern literary quarterly: Fraunces headlines, Newsreader text, warm paper, plum ink. Philosophy, literature, history, languages, arts.", "fonts": "https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,400..700,50;1,9..144,400..700,50&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&family=IBM+Plex+Mono:wght@400;500&display=swap", "fontsRtl": "https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Noto+Naskh+Arabic:wght@400..700&display=swap", "swatch": ["#fbf8f2", "#7a3e6f"]}, "clinic": {"label": "Clinic", "short": "Biology, medicine, chemistry, health", "description": "Clean, calm and diagram-first, teal accents. Biology, medicine, chemistry, health, environment.", "fonts": "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap", "fontsRtl": "https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap", "swatch": ["#f6f9f9", "#0f766e"]}, "ledger": {"label": "Ledger", "short": "Economics, business, law, social science", "description": "The financial pages: DM Serif Display over DM Sans, salmon newsprint, Oxford-blue ink, tabular figures. Business, economics, law, politics, social science.", "fonts": "https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=DM+Mono:wght@400;500&display=swap", "fontsRtl": "https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500..800&family=Noto+Sans+Arabic:wght@400..700&display=swap", "swatch": ["#fbf0e6", "#17406f"]}};
 /* Interface translations. English strings are the keys (templates call T('Show answer')); a language that
    lacks a key falls back to English. `python tools/i18n_keys.py` lists missing and unused keys.
@@ -1055,6 +1092,8 @@ window.ALS_I18N = {
     "Definition": "تعريف",
     "Example": "مثال",
     "Explanation": "الشرح",
+    "Background": "خلفية مساعدة",
+    "Brief context added beyond your course material": "سياق مختصر مُضاف من خارج موادك الدراسية",
     "Intuition": "للتقريب",
     "An analogy or example from the tutor, not from your material": "تشبيه أو مثال من المعلّم، ليس من موادك الدراسية",
     "tutor's own": "من المعلّم",
@@ -1302,6 +1341,8 @@ window.ALS_I18N = {
     "Definition": "Definition",
     "Example": "Beispiel",
     "Explanation": "Erklärung",
+    "Background": "Hintergrund",
+    "Brief context added beyond your course material": "Kurzer Hintergrund außerhalb deiner Unterlagen",
     "Intuition": "Anschaulich",
     "An analogy or example from the tutor, not from your material": "Ein Vergleich oder Beispiel des Tutors, nicht aus deinen Unterlagen",
     "tutor's own": "vom Tutor",
@@ -2249,7 +2290,7 @@ window.ALS_I18N = {
     var w = 360, px = cls.indexOf('muted') > -1 ? 12 : 14;
     var fx = anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w : x;
     return '<foreignObject x="' + r1(fx) + '" y="' + r1(y - px * 0.32 - 12) + '" width="' + w + '" height="24">' +
-      '<div xmlns="http://www.w3.org/1999/xhtml" class="d-fo ' + cls + ' a-' + anchor + '">' + html.replace(/<br>/g, '<br/>') + '</div></foreignObject>';
+      '<div xmlns="http://www.w3.org/1999/xhtml" class="d-fo ' + cls + ' a-' + anchor + '"><span>' + html.replace(/<br>/g, '<br/>') + '</span></div></foreignObject>';
   }
   function group(id, body, cls) { return '<g id="' + esc(id) + '"' + (cls ? ' class="' + cls + '"' : '') + '>' + body + '</g>'; }
 
@@ -2340,26 +2381,38 @@ window.ALS_I18N = {
     var x0 = xr[0] <= 0 && xr[1] >= 0 ? sx(0) : L, y0 = yr[0] <= 0 && yr[1] >= 0 ? sy(0) : H - B;
     var tx = (s.ticks && s.ticks.x) || niceTicks(xr[0], xr[1], 6), ty = (s.ticks && s.ticks.y) || niceTicks(yr[0], yr[1], 5);
     var clip = 'als-clip-' + (++clipN);
-    var out = svgOpen(W, H) + '<defs><clipPath id="' + clip + '"><rect x="' + L + '" y="' + T + '" width="' + (W - L - R) + '" height="' + (H - T - B) + '"/></clipPath></defs>';
+    var pw = r1(W - L - R), ph = r1(H - T - B);
+    var defs = '<clipPath id="' + clip + '"><rect x="' + L + '" y="' + T + '" width="' + pw + '" height="' + ph + '"/></clipPath>';
+    var curveClips = [];
+    (s.curves || []).forEach(function (_, k) {
+      var cid = clip + '-c' + (k + 1);
+      curveClips.push(cid);
+      defs += '<clipPath id="' + cid + '"><rect class="ls-sweep-rect" x="' + L + '" y="' + T + '" width="' + pw + '" height="' + ph + '"/></clipPath>';
+    });
+    var out = svgOpen(W, H) + '<defs>' + defs + '</defs>';
     var auto = [['axes']];
 
     var ax = '';
     if (s.grid) {
-      tx.forEach(function (v) { ax += '<line class="d-muted" stroke-width="1" opacity=".35" x1="' + r1(sx(v)) + '" y1="' + T + '" x2="' + r1(sx(v)) + '" y2="' + (H - B) + '"/>'; });
-      ty.forEach(function (v) { ax += '<line class="d-muted" stroke-width="1" opacity=".35" x1="' + L + '" y1="' + r1(sy(v)) + '" x2="' + (W - R) + '" y2="' + r1(sy(v)) + '"/>'; });
+      var gr = '';
+      tx.forEach(function (v) { gr += '<line class="d-muted" stroke-width="1" opacity=".35" x1="' + r1(sx(v)) + '" y1="' + T + '" x2="' + r1(sx(v)) + '" y2="' + (H - B) + '"/>'; });
+      ty.forEach(function (v) { gr += '<line class="d-muted" stroke-width="1" opacity=".35" x1="' + L + '" y1="' + r1(sy(v)) + '" x2="' + (W - R) + '" y2="' + r1(sy(v)) + '"/>'; });
+      ax += '<g class="ls-fade-in">' + gr + '</g>';
     }
-    ax += '<line class="d-line" stroke-width="1.5" x1="' + L + '" y1="' + r1(y0) + '" x2="' + (W - R) + '" y2="' + r1(y0) + '"/>';
-    ax += '<line class="d-line" stroke-width="1.5" x1="' + r1(x0) + '" y1="' + T + '" x2="' + r1(x0) + '" y2="' + (H - B) + '"/>';
+    ax += '<line class="d-line ls-draw-linear" stroke-width="1.5" x1="' + L + '" y1="' + r1(y0) + '" x2="' + (W - R) + '" y2="' + r1(y0) + '"/>';
+    ax += '<line class="d-line ls-draw-linear" stroke-width="1.5" x1="' + r1(x0) + '" y1="' + (H - B) + '" x2="' + r1(x0) + '" y2="' + T + '"/>';
+    var ticksOut = '';
     tx.forEach(function (v) {
-      ax += '<line class="d-line" stroke-width="1" x1="' + r1(sx(v)) + '" y1="' + r1(y0) + '" x2="' + r1(sx(v)) + '" y2="' + r1(y0 + 5) + '"/>';
-      if (!(v === 0 && x0 !== L)) ax += text(sx(v), y0 + 19, fmt(v), 'd-text-muted');
+      ticksOut += '<line class="d-line" stroke-width="1" x1="' + r1(sx(v)) + '" y1="' + r1(y0) + '" x2="' + r1(sx(v)) + '" y2="' + r1(y0 + 5) + '"/>';
+      if (!(v === 0 && x0 !== L)) ticksOut += text(sx(v), y0 + 19, fmt(v), 'd-text-muted');
     });
     ty.forEach(function (v) {
-      ax += '<line class="d-line" stroke-width="1" x1="' + r1(x0 - 5) + '" y1="' + r1(sy(v)) + '" x2="' + r1(x0) + '" y2="' + r1(sy(v)) + '"/>';
-      if (!(v === 0 && y0 !== H - B)) ax += text(x0 - 9, sy(v) + 4, fmt(v), 'd-text-muted', 'end');
+      ticksOut += '<line class="d-line" stroke-width="1" x1="' + r1(x0 - 5) + '" y1="' + r1(sy(v)) + '" x2="' + r1(x0) + '" y2="' + r1(sy(v)) + '"/>';
+      if (!(v === 0 && y0 !== H - B)) ticksOut += text(x0 - 9, sy(v) + 4, fmt(v), 'd-text-muted', 'end');
     });
-    if (s.xlabel) ax += text(W - R, H - 8, s.xlabel, 'd-text-muted', 'end');
-    if (s.ylabel) ax += text(L - 44, T - 4, s.ylabel, 'd-text-muted', 'start');
+    if (s.xlabel) ticksOut += text(W - R, H - 8, s.xlabel, 'd-text-muted', 'end');
+    if (s.ylabel) ticksOut += text(L - 44, T - 4, s.ylabel, 'd-text-muted', 'start');
+    ax += '<g class="ls-fade-in">' + ticksOut + '</g>';
     out += group('axes', ax);
 
     var legendY = T + 14, legendN = 0;
@@ -2386,8 +2439,10 @@ window.ALS_I18N = {
         d += (pen ? 'L' : 'M') + r1(sx(p[0])) + ' ' + r1(sy(p[1])) + ' ';
         pen = true;
       });
-      var body = '<path class="' + strokeCls(style) + ' ls-draw" stroke-width="3" stroke-linejoin="round" clip-path="url(#' + clip + ')"' + (c.dash ? ' stroke-dasharray="7 5"' : '') + ' d="' + d.trim() + '"/>' + legend(c.label, style, c.dash);
-      out += group(id, body);
+      var leg = legend(c.label, style, c.dash);
+      var body = '<path class="' + strokeCls(style) + '" stroke-width="3" stroke-linejoin="round" clip-path="url(#' + curveClips[k] + ')"' + (c.dash ? ' stroke-dasharray="7 5"' : '') + ' d="' + d.trim() + '"/>' +
+        (leg ? '<g class="ls-fade-in">' + leg + '</g>' : '');
+      out += '<g id="' + esc(id) + '" data-ls-sweep="' + esc(curveClips[k]) + '">' + body + '</g>';
       auto.push([id]);
     });
 
@@ -2395,12 +2450,12 @@ window.ALS_I18N = {
       var id = sc.id || 's' + (k + 1), style = sc.style || CYCLE[k % CYCLE.length], body = '';
       (sc.data || []).forEach(function (p) {
         var px = sx(p[0]), py = sy(p[1]);
-        if (sc.shape === 'x') body += '<path class="' + strokeCls(style) + '" stroke-width="2.5" d="M' + r1(px - 4.5) + ' ' + r1(py - 4.5) + 'l9 9M' + r1(px + 4.5) + ' ' + r1(py - 4.5) + 'l-9 9"/>';
-        else body += '<circle class="' + solidCls(style) + '" cx="' + r1(px) + '" cy="' + r1(py) + '" r="4.5"/>';
+        if (sc.shape === 'x') body += '<path class="' + strokeCls(style) + ' ls-pop" stroke-width="2.5" d="M' + r1(px - 4.5) + ' ' + r1(py - 4.5) + 'l9 9M' + r1(px + 4.5) + ' ' + r1(py - 4.5) + 'l-9 9"/>';
+        else body += '<circle class="' + solidCls(style) + ' ls-pop" cx="' + r1(px) + '" cy="' + r1(py) + '" r="4.5"/>';
       });
       if (sc.label) {
         var lx = s.legend === 'left' ? L + 14 : W - R - 14 - textW(sc.label) - 30, y = legendY + legendN * 20; legendN++;
-        body += (sc.shape === 'x' ? '<path class="' + strokeCls(style) + '" stroke-width="2.5" d="M' + r1(lx + 6) + ' ' + (y - 9) + 'l9 9M' + r1(lx + 15) + ' ' + (y - 9) + 'l-9 9"/>' : '<circle class="' + solidCls(style) + '" cx="' + r1(lx + 11) + '" cy="' + (y - 4) + '" r="4.5"/>') + text(lx + 30, y, sc.label, 'd-text d-halo', 'start');
+        body += '<g class="ls-fade-in">' + (sc.shape === 'x' ? '<path class="' + strokeCls(style) + '" stroke-width="2.5" d="M' + r1(lx + 6) + ' ' + (y - 9) + 'l9 9M' + r1(lx + 15) + ' ' + (y - 9) + 'l-9 9"/>' : '<circle class="' + solidCls(style) + '" cx="' + r1(lx + 11) + '" cy="' + (y - 4) + '" r="4.5"/>') + text(lx + 30, y, sc.label, 'd-text d-halo', 'start') + '</g>';
       }
       out += group(id, body);
       auto.push([id]);
@@ -2410,23 +2465,23 @@ window.ALS_I18N = {
     (s.lines || []).forEach(function (ln, k) {
       var id = ln.id || 'l' + (k + 1), style = ln.style || 'muted', body;
       if (ln.x != null) {
-        body = '<line class="' + strokeCls(style, 'muted') + '" stroke-width="1.5" stroke-dasharray="6 4" x1="' + r1(sx(ln.x)) + '" y1="' + T + '" x2="' + r1(sx(ln.x)) + '" y2="' + (H - B) + '"/>' +
-          (ln.label ? text(sx(ln.x) + 6, T + 12, ln.label, 'd-text-muted d-halo', 'start') : '');
+        body = '<line class="' + strokeCls(style, 'muted') + ' ls-fade-in" stroke-width="1.5" stroke-dasharray="6 4" x1="' + r1(sx(ln.x)) + '" y1="' + (H - B) + '" x2="' + r1(sx(ln.x)) + '" y2="' + T + '"/>' +
+          (ln.label ? '<g class="ls-fade-in">' + text(sx(ln.x) + 6, T + 12, ln.label, 'd-text-muted d-halo', 'start') + '</g>' : '');
       } else {
-        body = '<line class="' + strokeCls(style, 'muted') + '" stroke-width="1.5" stroke-dasharray="6 4" x1="' + L + '" y1="' + r1(sy(ln.y)) + '" x2="' + (W - R) + '" y2="' + r1(sy(ln.y)) + '"/>' +
-          (ln.label ? text(L + 8, sy(ln.y) - 6, ln.label, 'd-text-muted d-halo', 'start') : '');
+        body = '<line class="' + strokeCls(style, 'muted') + ' ls-fade-in" stroke-width="1.5" stroke-dasharray="6 4" x1="' + L + '" y1="' + r1(sy(ln.y)) + '" x2="' + (W - R) + '" y2="' + r1(sy(ln.y)) + '"/>' +
+          (ln.label ? '<g class="ls-fade-in">' + text(L + 8, sy(ln.y) - 6, ln.label, 'd-text-muted d-halo', 'start') + '</g>' : '');
       }
       out += group(id, body); last.push(id);
     });
     (s.points || []).forEach(function (p, k) {
       var id = p.id || 'p' + (k + 1), px = sx(p.at[0]), py = sy(p.at[1]), left = px > W - R - 110;
-      var body = '<circle class="' + solidCls(p.style) + '" cx="' + r1(px) + '" cy="' + r1(py) + '" r="5"/>' +
-        (p.label ? text(px + (left ? -9 : 9), py - 9, p.label, 'd-text-accent d-halo', left ? 'end' : 'start') : '');
+      var body = '<circle class="' + solidCls(p.style) + ' ls-pop" cx="' + r1(px) + '" cy="' + r1(py) + '" r="5"/>' +
+        (p.label ? '<g class="ls-fade-in">' + text(px + (left ? -9 : 9), py - 9, p.label, 'd-text-accent d-halo', left ? 'end' : 'start') + '</g>' : '');
       out += group(id, body); last.push(id);
     });
     (s.notes || []).forEach(function (n, k) {
       var id = n.id || 't' + (k + 1);
-      out += group(id, text(sx(n.at[0]), sy(n.at[1]), n.text, 'd-text d-halo', n.anchor || 'start')); last.push(id);
+      out += group(id, '<g class="ls-fade-in">' + text(sx(n.at[0]), sy(n.at[1]), n.text, 'd-text d-halo', n.anchor || 'start') + '</g>'); last.push(id);
     });
     if (last.length) auto.push(last);
     return { svg: out + '</svg>', auto: auto };
@@ -2459,14 +2514,16 @@ window.ALS_I18N = {
   }
   function nodeBox(n) {
     var shape = n.shape || 'box';
-    if (shape === 'circle') { var rad = Math.max(24, Math.max(textW(n.label), textW(n.sub, 6.4)) / 2 + 10); return { w: rad * 2, h: rad * 2 }; }
-    return { w: Math.max(88, Math.max(textW(n.label), textW(n.sub, 6.4)) + 28), h: n.sub ? 58 : 44 };
+    if (shape === 'circle') { var rad = Math.max(24, Math.max(textW(n.label), textW(n.sub, 6.4)) / 2 + 12); return { w: rad * 2, h: rad * 2 }; }
+    return { w: Math.max(92, Math.max(textW(n.label), textW(n.sub, 6.4)) + 34), h: n.sub ? 58 : 44 };
   }
+  var NODE_STYLES = { accent: 1, accent2: 1, good: 1, bad: 1 };
   function drawNode(n, cx, cy, b) {
-    var cls = n.style === 'accent' ? 'd-fill-accent' : 'd-fill', shape = n.shape || 'box', body;
+    var st = NODE_STYLES[n.style] ? n.style : '';
+    var cls = st ? 'd-fill-' + st : 'd-fill', tcls = st ? 'd-text-' + st : 'd-text', shape = n.shape || 'box', body;
     if (shape === 'circle') body = '<circle class="' + cls + '" stroke-width="1.5" cx="' + r1(cx) + '" cy="' + r1(cy) + '" r="' + r1(b.w / 2) + '"/>';
     else body = '<rect class="' + cls + '" stroke-width="1.5" x="' + r1(cx - b.w / 2) + '" y="' + r1(cy - b.h / 2) + '" width="' + r1(b.w) + '" height="' + r1(b.h) + '" rx="' + (shape === 'pill' ? r1(b.h / 2) : 8) + '"/>';
-    body += text(cx, cy + (n.sub ? -3 : 5), n.label, n.style === 'accent' ? 'd-text-accent' : 'd-text');
+    body += text(cx, cy + (n.sub ? -3 : 5), n.label, tcls);
     if (n.sub) body += text(cx, cy + 15, n.sub, 'd-text-muted');
     return body;
   }
@@ -2475,10 +2532,10 @@ window.ALS_I18N = {
     var body, mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
     if (curve) {
       var dx = x2 - x1, dy = y2 - y1, len = Math.sqrt(dx * dx + dy * dy) || 1, qx = mx - dy / len * curve, qy = my + dx / len * curve;
-      body = '<path class="' + cls + ' ls-draw" stroke-width="1.8" marker-end="url(#' + mk + ')" d="M' + r1(x1) + ' ' + r1(y1) + ' Q' + r1(qx) + ' ' + r1(qy) + ' ' + r1(x2) + ' ' + r1(y2) + '"/>';
+      body = '<path class="' + cls + ' ls-draw-linear" stroke-width="1.8" marker-end="url(#' + mk + ')" d="M' + r1(x1) + ' ' + r1(y1) + ' Q' + r1(qx) + ' ' + r1(qy) + ' ' + r1(x2) + ' ' + r1(y2) + '"/>';
       mx = (mx + qx) / 2; my = (my + qy) / 2;
-    } else body = '<line class="' + cls + ' ls-draw" stroke-width="1.8" marker-end="url(#' + mk + ')" x1="' + r1(x1) + '" y1="' + r1(y1) + '" x2="' + r1(x2) + '" y2="' + r1(y2) + '"/>';
-    if (label) body += text(mx, my - 6, label, 'd-text-muted d-halo');
+    } else body = '<line class="' + cls + ' ls-draw-linear" stroke-width="1.8" marker-end="url(#' + mk + ')" x1="' + r1(x1) + '" y1="' + r1(y1) + '" x2="' + r1(x2) + '" y2="' + r1(y2) + '"/>';
+    if (label) body += '<g class="ls-fade-in">' + text(mx, my - 6, label, 'd-text-muted d-halo') + '</g>';
     return body;
   }
 
@@ -2513,20 +2570,49 @@ window.ALS_I18N = {
     cols.forEach(function (col) { maxN = Math.max(maxN, col.length); });
     var hasLabels = edges.some(function (e) { return e.label; });
     var gapMain = down ? 46 : (hasLabels ? 78 : 56), gapCross = down ? 28 : 22, pad = 18;
-    var cellMain = (down ? maxH : maxW) + gapMain, cellCross = (down ? maxW : maxH) + gapCross;
-    var mainLen = cols.length * cellMain - gapMain + pad * 2, crossLen = maxN * cellCross - gapCross + pad * 2;
+    var cellCross = (down ? maxW : maxH) + gapCross;
+    var colMain = cols.map(function (col) {
+      var m = down ? 44 : 92;
+      col.forEach(function (n) { m = Math.max(m, down ? n._b.h : n._b.w); });
+      return m;
+    });
+    var colPos = [], pos = pad;
+    colMain.forEach(function (m, ci) { colPos[ci] = pos + m / 2; pos += m + gapMain; });
+    var mainLen = cols.length ? pos - gapMain + pad : pad * 2;
+    var crossLen = maxN * cellCross - gapCross + pad * 2;
     cols.forEach(function (col, ci) {
       col.forEach(function (n, ri) {
-        var m = pad + ci * cellMain + (down ? maxH : maxW) / 2;
+        var m = colPos[ci];
         var x = pad + (crossLen - pad * 2 - (col.length * cellCross - gapCross)) / 2 + ri * cellCross + (down ? maxW : maxH) / 2;
         n._x = down ? x : m; n._y = down ? m : x;
       });
     });
     var W = down ? crossLen : mainLen, H = down ? mainLen : crossLen, out = svgOpen(W, H), order = [];
     var pairSeen = {};
+    function hitsBox(x1, y1, x2, y2, m) {
+      var dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy;
+      if (!l2) return false;
+      var t = Math.max(0, Math.min(1, ((m._x - x1) * dx + (m._y - y1) * dy) / l2));
+      if (t <= 0.05 || t >= 0.95) return false;
+      var px = x1 + t * dx, py = y1 + t * dy;
+      return Math.abs(px - m._x) < m._b.w / 2 + 10 && Math.abs(py - m._y) < m._b.h / 2 + 10;
+    }
     edges.forEach(function (e) {
       var a = byId[e.from], b = byId[e.to], rev = e.to + '>' + e.from;
-      var curve = e.back || pairSeen[rev] ? 34 : 0;
+      var curve = e.curve != null ? +e.curve : (e.back || pairSeen[rev] ? 34 : 0);
+      if (!curve && Math.abs(layer[e.to] - layer[e.from]) > 1) {
+        var blocker = null;
+        nodes.forEach(function (m) {
+          if (blocker || m.id === a.id || m.id === b.id) return;
+          if (hitsBox(a._x, a._y, b._x, b._y, m)) blocker = m;
+        });
+        if (blocker) {
+          var side = down ? (a._x + b._x) / 2 - blocker._x : (a._y + b._y) / 2 - blocker._y;
+          var halfBox = (down ? blocker._b.w : blocker._b.h) / 2;
+          var mag = Math.max(48, Math.ceil((halfBox + 14 - Math.abs(side)) * 2));
+          curve = (side >= 0 ? 1 : -1) * (down ? -mag : mag);
+        }
+      }
       pairSeen[e.from + '>' + e.to] = 1;
       var p1 = clipToBox(a._x, a._y, a._b.w / 2, a._b.h / 2, b._x, b._y, a.shape), p2 = clipToBox(b._x, b._y, b._b.w / 2 + 3, b._b.h / 2 + 3, a._x, a._y, b.shape);
       e._svg = group(e.from + '>' + e.to, arrow(p1[0], p1[1], p2[0], p2[1], e.style, e.label, curve));
@@ -2535,7 +2621,7 @@ window.ALS_I18N = {
     var shown = {}, auto = [];
     cols.forEach(function (col) {
       col.forEach(function (n) {
-        out += group(n.id, drawNode(n, n._x, n._y, n._b));
+        out += group(n.id, drawNode(n, n._x, n._y, n._b), 'ls-node-in');
         shown[n.id] = 1;
         var st = [n.id];
         edges.forEach(function (e) { if (!e._done && shown[e.from] && shown[e.to]) { st.push(e.from + '>' + e.to); e._done = 1; } });
@@ -2574,10 +2660,10 @@ window.ALS_I18N = {
     list.forEach(function (n) {
       if (!n.parent) return;
       var p = n.parent, p1 = clipToBox(p._cx, p._cy, p._b.w / 2, p._b.h / 2, n._cx, n._cy, s.shape), p2 = clipToBox(n._cx, n._cy, n._b.w / 2, n._b.h / 2, p._cx, p._cy, s.shape);
-      out += group(p.id + '>' + n.id, '<line class="d-line ls-draw" stroke-width="1.6" x1="' + r1(p1[0]) + '" y1="' + r1(p1[1]) + '" x2="' + r1(p2[0]) + '" y2="' + r1(p2[1]) + '"/>');
+      out += group(p.id + '>' + n.id, '<line class="d-line ls-draw-linear" stroke-width="1.6" x1="' + r1(p1[0]) + '" y1="' + r1(p1[1]) + '" x2="' + r1(p2[0]) + '" y2="' + r1(p2[1]) + '"/>');
     });
     list.forEach(function (n) {
-      out += group(n.id, drawNode({ label: n.label, sub: n.sub, style: n.style, shape: s.shape }, n._cx, n._cy, n._b));
+      out += group(n.id, drawNode({ label: n.label, sub: n.sub, style: n.style, shape: s.shape }, n._cx, n._cy, n._b), 'ls-node-in');
       (auto[n.depth] = auto[n.depth] || []).push(n.id);
       if (n.parent) auto[n.depth].push(n.parent.id + '>' + n.id);
     });
@@ -2592,16 +2678,18 @@ window.ALS_I18N = {
     var sy = function (v) { return H - B - Math.max(0, v) / top * (H - T - B); };
     var slot = (W - L - R) / Math.max(1, n), bw = Math.min(72, slot * 0.62), hi = {};
     (s.highlight || []).forEach(function (k) { hi[k] = 1; });
-    var ax = '<line class="d-line" stroke-width="1.5" x1="' + L + '" y1="' + (H - B) + '" x2="' + (W - R) + '" y2="' + (H - B) + '"/>';
+    var ax = '<line class="d-line ls-draw-linear" stroke-width="1.5" x1="' + L + '" y1="' + (H - B) + '" x2="' + (W - R) + '" y2="' + (H - B) + '"/>';
+    var bTicks = '';
     ticks.forEach(function (v) {
-      ax += '<line class="d-muted" stroke-width="1" opacity=".35" x1="' + L + '" y1="' + r1(sy(v)) + '" x2="' + (W - R) + '" y2="' + r1(sy(v)) + '"/>' + text(L - 8, sy(v) + 4, fmt(v), 'd-text-muted', 'end');
+      bTicks += '<line class="d-muted" stroke-width="1" opacity=".35" x1="' + L + '" y1="' + r1(sy(v)) + '" x2="' + (W - R) + '" y2="' + r1(sy(v)) + '"/>' + text(L - 8, sy(v) + 4, fmt(v), 'd-text-muted', 'end');
     });
-    if (s.ylabel) ax += text(L - 40, T - 10, s.ylabel, 'd-text-muted', 'start');
+    if (s.ylabel) bTicks += text(L - 40, T - 10, s.ylabel, 'd-text-muted', 'start');
+    ax += '<g class="ls-fade-in">' + bTicks + '</g>';
     var out = svgOpen(W, H) + group('axes', ax), auto = [['axes']];
     vals.forEach(function (v, k) {
       var cx = L + slot * (k + 0.5), y = sy(v), id = 'b' + (k + 1);
-      var body = '<rect class="' + (hi[k + 1] || !s.highlight ? 'd-fill-accent' : 'd-fill') + '" stroke-width="1.5" x="' + r1(cx - bw / 2) + '" y="' + r1(y) + '" width="' + r1(bw) + '" height="' + r1(H - B - y) + '" rx="3"/>' +
-        text(cx, y - 7, fmt(v) + (s.unit || ''), hi[k + 1] ? 'd-text-accent' : 'd-text') + text(cx, H - B + 19, labels[k] == null ? '' : labels[k], 'd-text-muted');
+      var body = '<rect class="' + (hi[k + 1] || !s.highlight ? 'd-fill-accent' : 'd-fill') + ' ls-grow-y" stroke-width="1.5" x="' + r1(cx - bw / 2) + '" y="' + r1(y) + '" width="' + r1(bw) + '" height="' + r1(H - B - y) + '" rx="3"/>' +
+        '<g class="ls-fade-in">' + text(cx, y - 7, fmt(v) + (s.unit || ''), hi[k + 1] ? 'd-text-accent' : 'd-text') + text(cx, H - B + 19, labels[k] == null ? '' : labels[k], 'd-text-muted') + '</g>';
       out += group(id, body); auto.push([id]);
     });
     return { svg: out + '</svg>', auto: auto };
@@ -2622,7 +2710,7 @@ window.ALS_I18N = {
     for (var i = 0; i + 1 < layers.length; i++) {
       var a = layers[i], b = layers[i + 1], body = '';
       a._ys.forEach(function (ya, ka) { if (a._cut && ka === a._k - 2) return; b._ys.forEach(function (yb, kb) { if (b._cut && kb === b._k - 2) return;
-        body += '<line class="d-muted" stroke-width="1" opacity=".7" x1="' + r1(a._x + rad) + '" y1="' + r1(ya) + '" x2="' + r1(b._x - rad) + '" y2="' + r1(yb) + '"/>'; }); });
+        body += '<line class="d-muted ls-draw-linear" stroke-width="1" opacity=".7" x1="' + r1(a._x + rad) + '" y1="' + r1(ya) + '" x2="' + r1(b._x - rad) + '" y2="' + r1(yb) + '"/>'; }); });
       out += group('E' + (i + 1), body);
     }
     layers.forEach(function (l, i) {
@@ -2635,34 +2723,70 @@ window.ALS_I18N = {
       });
       if (l.label) body += text(l._x, H - 22, l.label, 'd-text');
       if (l.sub || l._cut) body += text(l._x, H - 6, l.sub || (l.n + ' units'), 'd-text-muted');
-      out += group('L' + (i + 1), body);
+      out += group('L' + (i + 1), body, 'ls-node-in');
       auto.push(i ? ['E' + i, 'L' + (i + 1)] : ['L1']);
     });
     return { svg: out + '</svg>', auto: auto };
   };
 
-  /* ---------------- grid: matrices, arrays, tables of cells, with highlightable cells ---------------- */
-  V.gridList = function (s) { return s.grids || [{ id: '', cells: s.cells || [], label: s.label, style: s.style, op: s.op }]; };
+  /* ---------------- grid: matrices, arrays, tables of cells, with optional row/col labels and heat shading ---------------- */
+  V.gridList = function (s) {
+    return s.grids || [{ id: '', cells: s.cells || [], label: s.label, style: s.style, op: s.op, rowLabels: s.rowLabels, colLabels: s.colLabels, heat: s.heat }];
+  };
   V.grid = function (s) {
-    var grids = V.gridList(s), size = s.cell || 40, pad = 16, x = pad, maxRows = 0, hasLabel = false;
-    grids.forEach(function (g) { maxRows = Math.max(maxRows, (g.cells || []).length); if (g.label) hasLabel = true; });
-    var top = pad + (hasLabel ? 24 : 0), H = top + maxRows * size + pad, out = '', auto = [];
+    var grids = V.gridList(s), size = s.cell || 40, pad = 16, x = pad, maxRows = 0, hasLabel = false, hasColLabels = false;
     grids.forEach(function (g) {
-      var rows = g.cells || [], cols = 0, wide = size;
-      rows.forEach(function (r) { cols = Math.max(cols, r.length); r.forEach(function (v) { wide = Math.max(wide, textW(v == null ? '' : v) + 14); }); });
+      maxRows = Math.max(maxRows, (g.cells || []).length);
+      if (g.label) hasLabel = true;
+      if (g.colLabels && g.colLabels.length) hasColLabels = true;
+    });
+    var top = pad + (hasLabel ? 22 : 0) + (hasColLabels ? 20 : 0), H = top + maxRows * size + pad, out = '', auto = [];
+    grids.forEach(function (g) {
+      var rows = g.cells || [], rLabs = g.rowLabels || [], cLabs = g.colLabels || [], cols = cLabs.length, wide = size;
+      var maxAbs = 0, allUnit = true;
+      rows.forEach(function (r) {
+        cols = Math.max(cols, r.length);
+        r.forEach(function (v) {
+          wide = Math.max(wide, textW(v == null ? '' : v) + 14);
+          if (typeof v === 'number' && isFinite(v)) {
+            maxAbs = Math.max(maxAbs, Math.abs(v));
+            if (v < 0 || v > 1) allUnit = false;
+          }
+        });
+      });
+      cLabs.forEach(function (lbl) { wide = Math.max(wide, textW(lbl == null ? '' : lbl, 6.8) + 12); });
+      var rlw = 0;
+      if (rLabs.length) {
+        rLabs.forEach(function (lbl) { rlw = Math.max(rlw, textW(lbl == null ? '' : lbl, 6.8)); });
+        rlw += 12;
+      }
       if (g.op) { out += text(x + 14, top + maxRows * size / 2 + 7, g.op, 'd-text', 'middle', ' font-size="22"'); x += 34; }
-      var y0 = top + (maxRows - rows.length) * size / 2, pre = g.id ? g.id + '.' : '', body = '';
-      if (g.label) body += text(x + cols * wide / 2, y0 - 9, g.label, 'd-text-muted');
+      var gx = x + rlw, y0 = top + (maxRows - rows.length) * size / 2, pre = g.id ? g.id + '.' : '', body = '';
+      if (g.label) body += text(gx + cols * wide / 2, y0 - (cLabs.length ? 27 : 9), g.label, 'd-text-muted');
+      cLabs.forEach(function (lbl, j) {
+        if (lbl != null && String(lbl).trim()) body += text(gx + j * wide + wide / 2, y0 - 8, lbl, 'd-text-muted');
+      });
+      rLabs.forEach(function (lbl, i) {
+        if (lbl != null && String(lbl).trim()) body += text(gx - 8, y0 + i * size + size / 2 + 4, lbl, 'd-text-muted', 'end');
+      });
+      var heatScale = allUnit ? 1 : (maxAbs || 1);
       rows.forEach(function (r, i) {
         r.forEach(function (v, j) {
           if (v === null) return;
+          var cx = gx + j * wide, cy = y0 + i * size, heatRect = '';
+          if (g.heat && typeof v === 'number' && isFinite(v) && v !== 0) {
+            var frac = Math.min(1, Math.abs(v) / heatScale);
+            var alpha = Math.round((0.06 + frac * 0.34) * 100) / 100;
+            heatRect = '<rect class="' + (v < 0 ? 'd-solid-bad' : 'd-solid-accent') + ' d-heat" opacity="' + alpha + '" x="' + r1(cx + 1) + '" y="' + r1(cy + 1) + '" width="' + r1(wide - 2) + '" height="' + (size - 2) + '"/>';
+          }
           body += group(pre + 'r' + (i + 1) + 'c' + (j + 1),
-            '<rect class="' + (g.style === 'accent' ? 'd-fill-accent' : 'd-fill') + '" stroke-width="1.2" x="' + r1(x + j * wide) + '" y="' + r1(y0 + i * size) + '" width="' + r1(wide) + '" height="' + size + '"/>' +
-            text(x + j * wide + wide / 2, y0 + i * size + size / 2 + 5, v, 'd-text'));
+            '<rect class="' + (g.style === 'accent' ? 'd-fill-accent' : 'd-fill') + '" stroke-width="1.2" x="' + r1(cx) + '" y="' + r1(cy) + '" width="' + r1(wide) + '" height="' + size + '"/>' +
+            heatRect +
+            text(cx + wide / 2, cy + size / 2 + 5, v, 'd-text'));
         });
       });
-      out += group(g.id || 'grid', body);
-      x += cols * wide + 18;
+      out += group(g.id || 'grid', body, 'ls-node-in');
+      x = gx + cols * wide + 18;
     });
     return { svg: svgOpen(x - 18 + pad, H) + out + '</svg>', auto: auto };
   };
@@ -2762,7 +2886,7 @@ ALS.boot(function (lesson) {
     if (src.indexOf('url(#als-arrow') > -1) src = src.replace(/<svg\b[^>]*>/, function (m) { return m + ARROWS; });
     var svg = ALS.safeSvg(src, trusted);
     if (!svg) return null;
-    $$('.ls-draw', svg).forEach(function (el) { if (!el.getAttribute('stroke-dasharray')) el.classList.add('ls-drawable'); });
+    $$('.ls-draw, .ls-draw-linear', svg).forEach(function (el) { if (!el.getAttribute('stroke-dasharray')) el.classList.add('ls-drawable'); });
     return svg;
   }
   function byId(svg, id) { return svg.querySelector('[id="' + String(id).replace(/["\\]/g, '') + '"]'); }
@@ -2827,11 +2951,15 @@ ALS.boot(function (lesson) {
     steps: function (s) {
       var wrap = E('div', { class: 'ls-deriv' });
       if (s.given) wrap.appendChild(stepEl(rich('div', '**' + T('Given') + '.** ' + s.given, 'als-callout ls-given')));
-      rows(s).forEach(function (row) {
-        var r = E('div', { class: 'ls-deriv-row' });
-        if (row.text) r.appendChild(inlineRich('div', row.text, 't'));
-        if (row.math) { var m = E('div', { class: 'm' }); ALS.rich(m, '$$' + ALS.tex(row.math) + '$$'); r.appendChild(m); }
-        if (row.why) r.appendChild(inlineRich('div', row.why, 'w'));
+      var rlist = rows(s);
+      var numbered = rlist.length > 1 && !rlist.some(function (row) { return /^\s*(?:\*\*|\*)?\d+[.)]/.test(row.text || ''); });
+      rlist.forEach(function (row, k) {
+        var body = E('div', { class: 'ls-deriv-body' });
+        if (row.text) body.appendChild(inlineRich('div', row.text, 't'));
+        if (row.math) { var m = E('div', { class: 'm' }); ALS.rich(m, '$$' + ALS.tex(row.math) + '$$'); body.appendChild(m); }
+        if (row.why) body.appendChild(inlineRich('div', row.why, 'w'));
+        var r = E('div', { class: 'ls-deriv-row' + (numbered ? ' has-num' : '') },
+          numbered ? [E('span', { class: 'n', text: String(k + 1).padStart(2, '0') }), body] : [body]);
         wrap.appendChild(stepEl(r));
       });
       if (s.result) wrap.appendChild(stepEl(rich('div', '**' + T('Result') + '.** ' + s.result, 'als-callout als-callout--good ls-result')));
@@ -2841,15 +2969,35 @@ ALS.boot(function (lesson) {
       var box = E('div', { class: 'ls-svg' + (s.focus ? ' has-focus' : '') });
       var svg = s.layout === 'diagram' ? prepSvg(s.svg, false) : prepSvg(viz(s).svg, true);
       if (svg) box.appendChild(svg); else box.appendChild(E('p', { class: 'als-muted', text: T('Diagram could not be displayed.') }));
-      return E('div', { class: 'ls-diagram' }, [box, E('div', { class: 'ls-caption als-rich' })]);
+      var stack = E('div', { class: 'ls-cap-stack' }), caps = s.captions || [], groups = dsteps(s);
+      if (caps.length > 1) {
+        caps.forEach(function (c, j) {
+          var sz = E('div', { class: 'ls-caption ls-cap-sizer als-rich', 'aria-hidden': 'true' });
+          paintCap(sz, c, j, groups.length, true);
+          stack.appendChild(sz);
+        });
+      }
+      stack.appendChild(E('div', { class: 'ls-caption als-rich' }));
+      return E('div', { class: 'ls-diagram' }, [box, stack]);
     },
     figure: function (s) {
       var frame = E('div', { class: 'ls-fig-frame' }, [E('img', { src: s.image, alt: s.alt || s.title || '' })]);
-      (s.marks || []).forEach(function (m, k) {
+      var marks = s.marks || [];
+      marks.forEach(function (m, k) {
         frame.appendChild(E('div', { class: 'ls-fig-mark', style: 'left:' + (+m.x) + '%;top:' + (+m.y) + '%;width:' + (+m.w) + '%;height:' + (+m.h) + '%' },
           [E('span', { class: 'n', text: m.label || String(k + 1) })]));
       });
-      return E('div', { class: 'ls-diagram' }, [E('div', { class: 'ls-fig' }, [frame]), E('div', { class: 'ls-caption als-rich' })]);
+      var stack = E('div', { class: 'ls-cap-stack' });
+      if (marks.length) {
+        [s.caption || ''].concat(marks.map(function (m, j) { return '**' + (m.label || j + 1) + '.** ' + (m.text || ''); })).forEach(function (txt) {
+          if (!txt) return;
+          var sz = E('div', { class: 'ls-caption ls-cap-sizer als-rich', 'aria-hidden': 'true' });
+          ALS.rich(sz, txt);
+          stack.appendChild(sz);
+        });
+      }
+      stack.appendChild(E('div', { class: 'ls-caption als-rich' }));
+      return E('div', { class: 'ls-diagram' }, [E('div', { class: 'ls-fig' }, [frame]), stack]);
     },
     formula: function (s) {
       var f = E('div', { class: 'ls-formula' });
@@ -2889,8 +3037,19 @@ ALS.boot(function (lesson) {
       var pre = E('pre', { class: 'als-code' });
       lines.forEach(function (l, k) { pre.appendChild(E('span', { class: 'ln', 'data-line': String(k + 1), html: l })); });
       var kids = [E('div', {}, [s.lang ? E('div', { class: 'als-kicker', style: 'margin-bottom:.5rem', text: s.lang }) : null, pre])];
-      var hasExplain = codeExplain(s).length;
-      if (hasExplain) kids.push(E('div', { class: 'ls-explain als-rich' }));
+      var ce = codeExplain(s), hasExplain = ce.length;
+      if (hasExplain) {
+        var stack = E('div', { class: 'ls-cap-stack' });
+        if (ce.length > 1) {
+          ce.forEach(function (txt) {
+            var sz = E('div', { class: 'ls-explain ls-cap-sizer als-rich', 'aria-hidden': 'true' });
+            ALS.rich(sz, txt);
+            stack.appendChild(sz);
+          });
+        }
+        stack.appendChild(E('div', { class: 'ls-explain als-rich' }));
+        kids.push(stack);
+      }
       return E('div', { class: 'ls-code' + (hasExplain ? ' has-explain' : '') }, kids);
     },
     compare: function (s) {
@@ -2943,13 +3102,45 @@ ALS.boot(function (lesson) {
       b.classList.toggle('is-wrong', bk === k && k !== s.answer);
       b.disabled = true;
     });
-    st.step = 1; applySteps();
+    st.step = 1; applySteps(true);
+  }
+
+  function paintCap(el, txt, stepIdx, total, hasSteps) {
+    if (txt && total > 1 && hasSteps) {
+      el.innerHTML = '<span class="ls-caption-step">' + ALS.esc(T('Step') + ' ' + (stepIdx + 1) + ' / ' + total) + '</span>' + ALS.md(txt, { inline: true });
+      el.classList.add('als-rich');
+      ALS.renderMath(el);
+    } else {
+      ALS.rich(el, txt || '');
+    }
+  }
+
+  function ensureVisible(el) {
+    if (!el || !el.getBoundingClientRect || st.all) return;
+    var topBar = $('.als-topbar'), dock = $('.als-dock');
+    var topSafe = (topBar && topBar.offsetHeight ? topBar.getBoundingClientRect().bottom : 0) + 16;
+    var botSafe = (dock && dock.offsetHeight ? dock.getBoundingClientRect().top : window.innerHeight) - 20;
+    if (botSafe <= topSafe + 40) { topSafe = 16; botSafe = window.innerHeight - 20; }
+    var r = el.getBoundingClientRect();
+    if (r.height === 0 && r.width === 0) return;
+    var delta = 0;
+    if (r.bottom > botSafe) {
+      delta = r.height <= (botSafe - topSafe) ? (r.bottom - botSafe + 24) : (r.top - topSafe);
+    } else if (r.top < topSafe) {
+      delta = r.top - topSafe;
+    }
+    if (Math.abs(delta) > 4) {
+      try { window.scrollBy({ top: delta, behavior: 'smooth' }); } catch (e) { window.scrollBy(0, delta); }
+    }
   }
 
   /* the tutor's explanation: what a lecturer would say about this slide, in full sentences, on the page */
   function aside(s) {
     var kids = [], text = s.layout === 'check' ? '' : tutorText(s);
     if (text) kids.push(E('div', { class: 'ls-tutor' }, [E('div', { class: 'als-kicker', text: T('Explanation') }), rich('div', text)]));
+    if (s.bridge) kids.push(E('div', { class: 'ls-intuition als-callout' }, [
+      E('div', { class: 'ls-intuition-head' }, [E('span', { class: 'als-kicker', text: T('Background') }), E('span', { class: 'als-beyond', title: T('Brief context added beyond your course material'), text: T('beyond your notes') })]),
+      rich('div', s.bridge)]));
     if (s.intuition) kids.push(E('div', { class: 'ls-intuition als-callout' }, [
       E('div', { class: 'ls-intuition-head' }, [E('span', { class: 'als-kicker', text: T('Intuition') }), E('span', { class: 'als-beyond', title: T('An analogy or example from the tutor, not from your material'), text: T("tutor's own") })]),
       rich('div', s.intuition)]));
@@ -2961,10 +3152,12 @@ ALS.boot(function (lesson) {
     var side = s.layout === 'title' || s.layout === 'section' ? null : aside(s);
     var inner = E('div', { class: 'ls-inner' + (side ? ' is-wide' : '') });
     if (!OWN_HEAD[s.layout]) {
-      inner.appendChild(E('div', { class: 'als-kicker', style: 'margin-bottom:.5rem', text: (lesson.module ? lesson.module + ' · ' : '') + String(idx + 1).padStart(2, '0') }));
+      var kick = (lesson.module ? lesson.module + ' · ' : '') + String(idx + 1).padStart(2, '0');
+      if (s.level && s.level !== 'core') kick += ' · ' + T(depthName(s.level));
+      inner.appendChild(E('div', { class: 'als-kicker', style: 'margin-bottom:.5rem', text: kick }));
       if (s.title) inner.appendChild(E('h2', { class: 'als-h2', html: ALS.md(s.title, { inline: true }) }));
-      if (s.lead) inner.appendChild(rich('div', s.lead, 'ls-lead'));
     }
+    if (s.lead && s.layout !== 'title' && s.layout !== 'section') inner.appendChild(rich('div', s.lead, 'ls-lead'));
     var b = build[s.layout] || build.points;
     inner.appendChild(E('div', { class: 'ls-body' + (side ? ' has-aside' : '') }, [E('div', { class: 'ls-primary' }, [b(s)]), side]));
     if (s.takeaway) inner.appendChild(E('div', { class: 'ls-takeaway' }, [E('span', { class: 'als-kicker', text: T('Key point') }), inlineRich('div', s.takeaway)]));
@@ -2990,35 +3183,56 @@ ALS.boot(function (lesson) {
           });
         });
       });
+      $$('.ls-drawable', svg).forEach(function (el) { // measure exact path length before triggering .is-current draw animation
+        if (el.style.getPropertyValue('--len')) return;
+        try { el.style.setProperty('--len', String(Math.ceil(el.getTotalLength()) + 1)); } catch (e) { el.classList.remove('ls-drawable'); }
+      });
       Object.keys(first).forEach(function (id) {
         var el = byId(svg, id);
         if (!el) return;
         var vis = id in state ? state[id] : first[id] !== 'show';
+        var isCur = !!cur[id] && !st.all;
         el.classList.add('ls-svg-el');
         el.setAttribute('data-ls-hidden', vis ? '0' : '1');
-        el.classList.toggle('is-current', !!cur[id]);
-        el.classList.toggle('is-past', vis && !cur[id]);
+        el.classList.toggle('is-current', isCur);
+        el.classList.toggle('is-past', vis && !isCur);
+        var sweepId = el.getAttribute('data-ls-sweep');
+        if (sweepId) {
+          var rect = svg.querySelector('#' + sweepId + ' rect');
+          if (rect) {
+            rect.style.transformOrigin = (rect.getAttribute('x') || 0) + 'px ' + (rect.getAttribute('y') || 0) + 'px';
+            rect.classList.remove('is-sweeping');
+            if (isCur) { void rect.getBoundingClientRect(); rect.classList.add('is-sweeping'); }
+          }
+        }
       });
       $$('.is-mark', svg).forEach(function (el) { el.classList.remove('is-mark'); });
-      Object.keys(mark).forEach(function (id) { var el = byId(svg, id); if (el) el.classList.add('is-mark'); });
-      $$('.ls-drawable', svg).forEach(function (el) { // measured after the visibility state is set
-        if (el.style.getPropertyValue('--len')) return;
-        try { el.style.setProperty('--len', String(Math.ceil(el.getTotalLength()) + 1)); } catch (e) { el.classList.remove('ls-drawable'); }
-      });
+      Object.keys(mark).forEach(function (id) { var el = byId(svg, id); if (el) { void el.getBoundingClientRect(); el.classList.add('is-mark'); } });
     }
-    var cap = $('.ls-caption', node);
-    if (cap) ALS.rich(cap, st.all && s.captions ? s.captions.join(' ') : ((s.captions || [])[st.step] || s.caption || ''));
+    var cap = $('.ls-caption:not(.ls-cap-sizer)', node);
+    if (cap) {
+      var caps = s.captions || [];
+      if (st.all && caps.length) {
+        ALS.rich(cap, caps.map(function (c, j) { return '**' + T('Step') + ' ' + (j + 1) + '.** ' + c; }).join('\n\n'));
+      } else {
+        paintCap(cap, caps[st.step] || s.caption || '', st.step, groups.length, caps.length > 0);
+      }
+    }
   }
 
-  function applySteps() {
+  function applySteps(shouldScroll) {
     var node = $('#ls-current'); if (!node) return;
     var s = slides[st.i];
+    node.classList.toggle('is-all', !!st.all);
     var steps = $$('.ls-step', node);
     var showUpTo = s.layout === 'check' ? (st.step >= 1 ? steps.length : 0) : st.step + 1 - lead(s);
+    var activeStep = null;
     steps.forEach(function (el, k) {
+      var isCur = k === showUpTo - 1 && !st.all;
       el.classList.toggle('is-hidden', k >= showUpTo);
-      el.classList.toggle('is-current', k === showUpTo - 1 && !st.all);
+      el.classList.toggle('is-current', isCur);
       el.classList.toggle('is-past', s.layout === 'steps' && k < showUpTo - 1 && !st.all);
+      if (isCur) activeStep = el;
     });
     if (s.layout === 'check' && st.step >= 1) {
       $$('.ls-option', node).forEach(function (b) { b.disabled = true; if (+b.getAttribute('data-k') === s.answer) b.classList.add('is-right'); });
@@ -3031,7 +3245,7 @@ ALS.boot(function (lesson) {
         m.classList.toggle('is-current', k === st.step - 1 && !st.all);
         m.classList.toggle('is-past', k < st.step - 1);
       });
-      var fc = $('.ls-caption', node), mk = marks[st.step - 1];
+      var fc = $('.ls-caption:not(.ls-cap-sizer)', node), mk = marks[st.step - 1];
       if (fc) {
         if (st.all) ALS.rich(fc, [s.caption || ''].concat(marks.map(function (m, j) { return '**' + (m.label || j + 1) + '.** ' + (m.text || ''); })).join('\n\n'));
         else ALS.rich(fc, mk ? '**' + (mk.label || st.step) + '.** ' + (mk.text || '') : (s.caption || ''));
@@ -3042,12 +3256,18 @@ ALS.boot(function (lesson) {
       var hl = (s.highlight || [])[st.step];
       $$('.ln', pre).forEach(function (ln) { ln.classList.toggle('is-focus', !st.all && !!hl && hl.indexOf(+ln.getAttribute('data-line')) > -1); });
       pre.classList.toggle('has-focus', !st.all && !!(hl && hl.length));
-      var ex = $('.ls-explain', node);
+      var ex = $('.ls-explain:not(.ls-cap-sizer)', node);
       if (ex) ALS.rich(ex, st.all ? ce.map(function (x, k) { return (k + 1) + '. ' + x; }).join('\n') : (ce[st.step] || ''));
     }
     st.seen[all.indexOf(s)] = 1;
     paintChrome();
     ALS.renderMath(node);
+    if (shouldScroll && !st.all) {
+      var target = activeStep;
+      if (!target && s.layout === 'code') target = $('.ln.is-focus', node) || $('.ls-explain:not(.ls-cap-sizer)', node);
+      if (!target && (isDiagram(s) || s.layout === 'figure')) target = $('.ls-caption:not(.ls-cap-sizer)', node) || $('.ls-svg, .ls-fig', node);
+      if (target) ensureVisible(target);
+    }
   }
 
   /* progress bar, counter, outline highlight and status bar */
@@ -3083,20 +3303,20 @@ ALS.boot(function (lesson) {
     st.i = i; st.dir = dir || 1;
     st.step = st.all ? stepCount(slides[i]) - 1 : (step == null ? 0 : step);
     try { history.replaceState(null, '', '#' + (i + 1)); } catch (e) { /* file:// in some browsers */ }
-    if (changed || st.overview) { st.overview = false; renderStage(true); } else applySteps();
+    if (changed || st.overview) { st.overview = false; if (changed && window.scrollY > 0) window.scrollTo(0, 0); renderStage(true); } else applySteps(true);
     ALS.store.set('pos', i);
     if (window.innerWidth <= 900 && !ALS.panelHidden('sidebar')) ALS.togglePanel('sidebar', false);
   }
   function next() {
     var s = slides[st.i];
     if (st.overview) return toggleOverview();
-    if (st.step < stepCount(s) - 1) { st.step++; applySteps(); }
+    if (st.step < stepCount(s) - 1) { st.step++; applySteps(true); }
     else if (st.i < slides.length - 1) go(st.i + 1, 0, 1);
     else stopPlay();
   }
   function prev() {
     if (st.overview) return toggleOverview();
-    if (st.step > 0 && !st.all) { st.step--; applySteps(); }
+    if (st.step > 0 && !st.all) { st.step--; applySteps(true); }
     else if (st.i > 0) go(st.i - 1, stepCount(slides[st.i - 1]) - 1, -1);
   }
   function stopPlay() { st.playing = false; clearInterval(st.timer); var b = $('#ls-play'); if (b) b.innerHTML = ALS.icon('play'); }
@@ -3112,6 +3332,7 @@ ALS.boot(function (lesson) {
     stage.innerHTML = '';
     var notes = $('#ls-notes'), more = $('#ls-more'), moreBtn = $('#ls-more-btn');
     if (st.overview) {
+      stage.classList.remove('is-centered');
       if (notes) notes.hidden = true;
       if (more) more.hidden = true;
       var grid = E('div', { class: 'ls-overview' });
@@ -3127,6 +3348,7 @@ ALS.boot(function (lesson) {
       return;
     }
     var cur = slides[st.i];
+    stage.classList.toggle('is-centered', cur.layout === 'title' || cur.layout === 'section');
     var node = slideNode(cur, st.i);
     node.id = 'ls-current';
     node.classList.add('ls-init');
@@ -3241,8 +3463,8 @@ ALS.boot(function (lesson) {
     renderStage(false);
   }
 
-  function toggleNotes() { st.notes = !st.notes; ALS.store.set('notes', st.notes); var keep = st.step; renderStage(false); st.step = keep; applySteps(); if (st.notes && !slides[st.i].notes) ALS.toast(T('No notes on this slide')); }
-  function toggleMore() { st.more = !st.more; ALS.store.set('more', st.more); var keep = st.step; renderStage(false); st.step = keep; applySteps(); if (st.more && !slides[st.i].more) ALS.toast(T('No extra detail on this slide')); }
+  function toggleNotes() { st.notes = !st.notes; ALS.store.set('notes', st.notes); var keep = st.step; renderStage(false); st.step = keep; applySteps(false); if (st.notes) { if (!slides[st.i].notes) ALS.toast(T('No notes on this slide')); else ensureVisible($('#ls-notes')); } }
+  function toggleMore() { st.more = !st.more; ALS.store.set('more', st.more); var keep = st.step; renderStage(false); st.step = keep; applySteps(false); if (st.more) { if (!slides[st.i].more) ALS.toast(T('No extra detail on this slide')); else ensureVisible($('#ls-more')); } }
   function toggleOverview() { st.overview = !st.overview; renderStage(true); }
   function fullscreen() {
     try { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
@@ -3250,24 +3472,35 @@ ALS.boot(function (lesson) {
   }
   function printAll() {
     var stage = $('#ls-stage');
-    var withMore = st.more || new URLSearchParams(location.search).get('more') === '1';
-    var keepAll = st.all; st.all = true;
+    var q = new URLSearchParams(location.search);
+    var withMore = st.more || q.get('more') === '1';
+    var keepAll = st.all, keepDepth = st.depth;
+    st.all = true;
+    // Unless the caller explicitly requested a filtered depth in the URL, print every depth level so PDF handouts never silently drop deep slides or steps.
+    if (!q.get('depth') && depths.indexOf('deep') > -1) { st.depth = 'deep'; refilter(); }
     stage.innerHTML = '';
     slides.forEach(function (s, k) {
       var n = slideNode(s, k, true);
       stage.appendChild(n);
-      var cap = $('.ls-caption', n);
-      if (cap && isDiagram(s)) ALS.rich(cap, (s.captions || [s.caption || '']).join(' '));
+      if (s.layout === 'check') {
+        var opt = $('.ls-option[data-k="' + s.answer + '"]', n);
+        if (opt) opt.classList.add('is-right');
+      }
+      var cap = $('.ls-caption:not(.ls-cap-sizer)', n);
+      if (cap && isDiagram(s)) {
+        var pcaps = s.captions || [];
+        ALS.rich(cap, pcaps.length ? pcaps.map(function (c, j) { return '**' + T('Step') + ' ' + (j + 1) + '.** ' + c; }).join('\n\n') : (s.caption || ''));
+      }
       if (cap && s.layout === 'figure') {
         ALS.rich(cap, [s.caption || ''].concat((s.marks || []).map(function (m, j) { return '**' + (m.label || j + 1) + '.** ' + (m.text || ''); })).join('\n\n'));
       }
-      if (s.layout === 'code' && codeExplain(s).length) { var ex = $('.ls-explain', n); if (ex) ALS.rich(ex, codeExplain(s).join('\n\n')); }
+      if (s.layout === 'code' && codeExplain(s).length) { var ex = $('.ls-explain:not(.ls-cap-sizer)', n); if (ex) ALS.rich(ex, codeExplain(s).join('\n\n')); }
       if (withMore && s.more) $('.ls-inner', n).appendChild(rich('div', '**' + T('More detail') + '.** ' + s.more, 'als-callout als-callout--info ls-more'));
     });
     st.all = keepAll;
     ALS.renderMath(stage);
-    if (new URLSearchParams(location.search).get('print') === '1') return; // headless PDF: leave everything revealed
-    setTimeout(function () { window.print(); renderStage(false); }, 250);
+    if (q.get('print') === '1') return; // headless PDF: leave everything revealed
+    setTimeout(function () { window.print(); st.depth = keepDepth; refilter(); renderStage(false); }, 250);
   }
 
   var keys = {

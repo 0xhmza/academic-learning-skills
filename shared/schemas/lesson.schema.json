@@ -39,6 +39,32 @@
     "lang": {
       "type": "string"
     },
+    "dir": {
+      "enum": [
+        "ltr",
+        "rtl"
+      ]
+    },
+    "mode": {
+      "enum": [
+        "learn",
+        "revise",
+        "present"
+      ]
+    },
+    "explain": {
+      "enum": [
+        "full",
+        "short",
+        "off"
+      ]
+    },
+    "view": {
+      "enum": [
+        "study",
+        "present"
+      ]
+    },
     "sources": {
       "type": "array",
       "items": {
@@ -62,6 +88,7 @@
     "grounding": {
       "enum": [
         "strict",
+        "bridged",
         "extended"
       ]
     },
@@ -148,6 +175,9 @@
               "string",
               "array"
             ]
+          },
+          "bridge": {
+            "type": "string"
           },
           "intuition": {
             "type": "string"
@@ -391,10 +421,27 @@
                       "heading": {
                         "type": "string"
                       },
+                      "text": {
+                        "type": "string"
+                      },
                       "points": {
                         "type": "array",
                         "items": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "object"
+                          ],
+                          "required": [
+                            "text"
+                          ],
+                          "properties": {
+                            "text": {
+                              "type": "string"
+                            },
+                            "detail": {
+                              "type": "string"
+                            }
+                          }
                         }
                       }
                     }
@@ -1327,6 +1374,21 @@
                 "label": {
                   "type": "string"
                 },
+                "rowLabels": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "colLabels": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "heat": {
+                  "type": "boolean"
+                },
                 "grids": {
                   "type": "array",
                   "minItems": 1,
@@ -1344,6 +1406,21 @@
                       },
                       "op": {
                         "type": "string"
+                      },
+                      "rowLabels": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "colLabels": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "heat": {
+                        "type": "boolean"
                       },
                       "style": {
                         "enum": [

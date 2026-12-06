@@ -82,7 +82,8 @@ class TestThemes(unittest.TestCase):
     def test_routing(self):
         cases = {"Linear Algebra II": "blueprint", "Kant's ethics": "folio", "Molecular biology": "clinic",
                  "Microeconomics": "ledger", "Constitutional law": "ledger", "Organic chemistry": "clinic",
-                 "Spain travel": "blueprint", "Medieval history": "folio", "Machine learning": "blueprint"}
+                 "Spain travel": "blueprint", "Medieval history": "folio", "Machine learning": "blueprint",
+                 "Natural Language Processing": "blueprint", "German linguistics": "folio"}
         for subject, want in cases.items():
             with self.subTest(subject=subject):
                 self.assertEqual(themes.route(subject)[0], want)
@@ -327,26 +328,28 @@ class TestLessons(TempWS):
         self.assertNotIn("'-axes'", joined)
 
     def test_settings_resolve_and_save(self):
-        self.assertEqual(settings.resolve(None)["lesson_grounding"]["value"], "strict")
+        self.assertEqual(settings.resolve(None)["lesson_mode"]["value"], "learn")
+        self.assertEqual(settings.resolve(None)["lesson_strict_only"]["value"], "off")
+        self.assertEqual(settings.resolve(None)["lesson_lang"]["value"], "source")
         workspace.init(self.ws)
         workspace.new_module(self.ws, "dl", "Deep Learning")
-        settings.save(self.ws, {"depth": "deep"})
-        settings.save(self.ws, {"lesson_depth": "brief", "checks": "many"}, "dl")
-        self.assertEqual(settings.resolve(self.ws)["lesson_depth"]["value"], "deep")
+        settings.save(self.ws, {"mode": "revise"})
+        settings.save(self.ws, {"lesson_mode": "present", "strict_only": "on", "lang": "de"}, "dl")
+        self.assertEqual(settings.resolve(self.ws)["lesson_mode"]["value"], "revise")
         mod = settings.resolve(self.ws, "dl")
-        self.assertEqual((mod["lesson_depth"]["value"], mod["lesson_checks"]["value"]), ("brief", "many"))
-        self.assertEqual(mod["lesson_grounding"]["from"], "default")
+        self.assertEqual((mod["lesson_mode"]["value"], mod["lesson_strict_only"]["value"], mod["lesson_lang"]["value"]), ("present", "on", "de"))
+        self.assertEqual(settings.resolve(self.ws)["lesson_strict_only"]["from"], "default")
         with self.assertRaises(ValueError):
-            settings.save(self.ws, {"depth": "huge"})
+            settings.save(self.ws, {"mode": "huge"})
         self.assertEqual(workspace.profile(self.ws)["theme"], "auto")
         self.assertEqual(workspace.module_info(self.ws, "dl")["title"], "Deep Learning")
-        self.assertEqual(self.run_cli("settings", "visuals=rich", "--module", "dl"), 0)
-        self.assertEqual(settings.resolve(self.ws, "dl")["lesson_visuals"]["value"], "rich")
-        # medium is the default; "standard" is accepted as its older name everywhere
-        self.assertEqual(settings.resolve(None)["lesson_depth"]["value"], "medium")
-        settings.save(self.ws, {"depth": "standard"})
-        self.assertEqual(settings.resolve(self.ws)["lesson_depth"]["value"], "medium")
-        self.assertIn("lesson_depth: medium", (self.ws / "profile.md").read_text(encoding="utf-8"))
+        self.assertEqual(self.run_cli("settings", "mode=learn", "--module", "dl"), 0)
+        self.assertEqual(settings.resolve(self.ws, "dl")["lesson_mode"]["value"], "learn")
+        # legacy keys map cleanly to the three presets without crashing
+        settings.save(self.ws, {"depth": "standard", "grounding": "strict", "language": "ar"})
+        res = settings.resolve(self.ws)
+        self.assertEqual((res["lesson_mode"]["value"], res["lesson_strict_only"]["value"], res["lesson_lang"]["value"]), ("learn", "on", "ar"))
+        self.assertIn("lesson_mode: learn", (self.ws / "profile.md").read_text(encoding="utf-8"))
         d = self.lesson()
         self.assertEqual(d["depth"], "medium")
         d["depth"] = "standard"
@@ -356,20 +359,23 @@ class TestLessons(TempWS):
 
     def test_new_lesson_outline(self):
         workspace.init(self.ws)
-        settings.save(self.ws, {"depth": "deep"})
         out = self.tmp / "lesson-x.json"
         self.assertEqual(self.run_cli("new", "lesson", str(out), "--title", "X", "--outline", "title,formula,plot,check,summary", "--source", "L3=sources/L03.pdf"), 0)
         d = json.loads(out.read_text(encoding="utf-8"))
         self.assertEqual([s["layout"] for s in d["slides"]], ["title", "formula", "plot", "check", "summary"])
-        self.assertEqual((d["grounding"], d["depth"], d["sources"]), ("strict", "deep", [{"id": "L3", "file": "sources/L03.pdf"}]))
+        self.assertEqual((d["mode"], d["grounding"], d["explain"], d["sources"]), ("learn", "bridged", "full", [{"id": "L3", "file": "sources/L03.pdf"}]))
+        self.assertNotIn("macros", d)  # unused starter macros are stripped on --outline
         self.assertEqual(len(validate_data(d)[0]), 3)  # the three content slides still need their src
         for s in d["slides"][1:4]:
             s["src"] = "L3 s.1"
         errs, warns = validate_data(d)
         self.assertEqual(errs, [])
-        self.assertEqual(len(warns), 1)  # skeleton slides carry no explanation yet
-        self.assertIn("thin slides", warns[0])
-        self.assertEqual(d["explain"], "full")
+        self.assertEqual(warns, [])
+        # --strict-only and --mode present
+        out2 = self.tmp / "lesson-strict.json"
+        self.assertEqual(self.run_cli("new", "lesson", str(out2), "--title", "S", "--mode", "present", "--strict-only", "--outline", "title,points,summary", "--source", "L1=L01.pdf"), 0)
+        d2 = json.loads(out2.read_text(encoding="utf-8"))
+        self.assertEqual((d2["mode"], d2["grounding"], d2["view"]), ("present", "strict", "present"))
         self.assertEqual(self.run_cli("new", "lesson", str(out), "--force", "--outline", "title,nonsense"), 1)
 
     def test_build_embeds_components_and_images(self):
@@ -446,16 +452,29 @@ class TestExplainAndRtl(TempWS):
     def lesson(self):
         return json.loads((ROOT / "shared/starters/lesson.json").read_text(encoding="utf-8"))
 
-    def test_thin_slides_warn_and_explained_slides_do_not(self):
-        d = {"als": "1", "kind": "lesson", "title": "T", "slides": [
-            {"layout": "points", "title": "Bare", "points": ["a", "b"]}]}
-        warns = validate_data(d)[1]
-        self.assertTrue(any("thin slides" in w for w in warns))
-        d["slides"][0]["explain"] = " ".join(["word"] * 40)
-        self.assertFalse(any("thin slides" in w for w in validate_data(d)[1]))
-        d["slides"][0].pop("explain")
-        d["explain"] = "off"
-        self.assertFalse(any("thin slides" in w for w in validate_data(d)[1]))
+    def test_thin_slides_fail_closed_and_present_mode_passes(self):
+        d = {"als": "1", "kind": "lesson", "title": "T", "mode": "learn", "slides": [
+            {"layout": "points", "title": "Bare slide claim here", "points": ["a", "b"]}]}
+        errs = validate_data(d)[0]
+        joined = "\n".join(errs)
+        self.assertIn("lacks 'lead'", joined)
+        self.assertIn("lacks 'explain'", joined)
+        self.assertIn("lack 'detail'", joined)
+        self.assertIn("thin teaching slide", joined)
+        d["slides"][0] = {
+            "layout": "points",
+            "title": "A self-contained slide carries lead, details, and explain",
+            "lead": "Bridge from the motivating question into two clear claims.",
+            "points": [
+                {"text": "First claim", "detail": "Detailed explanation in full sentences for the first claim."},
+                {"text": "Second claim", "detail": "Detailed explanation showing how the second claim follows."},
+            ],
+            "explain": "This side-by-side prose explains why both claims fit together and gives the reader everything needed to understand the concept without attending a live lecture.",
+        }
+        self.assertEqual(validate_data(d)[0], [])
+        bare = {"als": "1", "kind": "lesson", "title": "T", "mode": "present", "slides": [
+            {"layout": "points", "title": "Compact talk slide", "points": ["a", "b"]}]}
+        self.assertEqual(validate_data(bare)[0], [])
 
     def test_code_slide_explain_must_be_a_list(self):
         d = {"als": "1", "kind": "lesson", "title": "T", "slides": [
@@ -533,6 +552,321 @@ class TestExplainAndRtl(TempWS):
         text = " ".join(report.snapshot(self.ws)["next"])
         self.assertIn("builds on", text)
         self.assertIn("Basics", text)
+
+
+class TestVisualLessonV4(TempWS):
+    """0.4.0: fail-closed pedagogical gates, 3 presets, OWN_HEAD lead fix, bridge callout, audit tool."""
+
+    def base_slide(self) -> dict:
+        return {
+            "layout": "points",
+            "title": "Scaled dot-product keeps attention scores well behaved",
+            "lead": "Start from a raw dot product between queries and keys to see why variance grows with dimension.",
+            "points": [
+                {"text": "Dot products scale with $d_k$", "detail": "Summing $d_k$ independent products increases variance linearly in $d_k$."},
+                {"text": "Dividing by $\\sqrt{d_k}$ restores unit variance", "detail": "Normalising keeps logits near zero so softmax gradients stay strong."},
+            ],
+            "explain": "Without scaling, large dimensions push softmax into flat saturation regions where gradients vanish. Dividing every raw score by $\\sqrt{d_k}$ cancels that variance growth cleanly.",
+            "src": "L1 s.4",
+        }
+
+    def base_lesson(self) -> dict:
+        return {
+            "als": "1",
+            "kind": "lesson",
+            "title": "Scaled Dot-Product Attention",
+            "mode": "learn",
+            "grounding": "bridged",
+            "sources": [{"id": "L1", "title": "Lecture 1", "file": "L01.pdf"}],
+            "slides": [
+                {"layout": "title", "title": "Scaled Dot-Product Attention", "subtitle": "Why dividing by $\\sqrt{d_k}$ matters"},
+                self.base_slide(),
+            ],
+        }
+
+    def test_contradictory_legacy_config_fails_closed(self):
+        d = self.base_lesson()
+        d.pop("mode")
+        d["depth"] = "deep"
+        d["explain"] = "short"
+        errs = validate_data(d)[0]
+        self.assertTrue(any("contradictory settings" in e for e in errs), errs)
+
+    def test_scope_cap_rejects_over_18_slides(self):
+        d = self.base_lesson()
+        d["slides"] = [d["slides"][0]] + [dict(self.base_slide()) for _ in range(18)]  # 19 slides total
+        errs = validate_data(d)[0]
+        self.assertTrue(any("max 18" in e for e in errs), errs)
+        d["slides"].pop()  # 18 slides
+        self.assertEqual(validate_data(d)[0], [])
+
+    def test_unused_macros_fail_closed(self):
+        d = self.base_lesson()
+        d["macros"] = {"\\R": "\\mathbb{R}", "\\unused": "\\mathrm{foo}"}
+        d["slides"][1]["explain"] += " Vectors live in $\\Rightarrow$ $\\R^d$."
+        errs = validate_data(d)[0]
+        self.assertTrue(any("\\unused" in e for e in errs), errs)
+        self.assertFalse(any("\\R" in e for e in errs), errs)
+        # \\R must not falsely match \\Rightarrow if \\R itself is absent
+        d["macros"] = {"\\R": "\\mathbb{R}"}
+        d["slides"][1]["explain"] = "Without scaling, large dimensions push softmax into flat saturation regions $\\Rightarrow$ gradients vanish rapidly across the whole batch."
+        errs2 = validate_data(d)[0]
+        self.assertTrue(any("\\R" in e for e in errs2), errs2)
+
+    def test_banned_meta_reporting_fails_closed_without_false_positives(self):
+        bad_phrases = [
+            "The motivation slide mentions that dot products grow large.",
+            "The slides name Cohen's kappa and Krippendorff's alpha. They do not specify their formulas.",
+            "As quoted on the slide, the source example illustrates ambiguity.",
+            "The lecture mentions this variant briefly without defining it.",
+            "Walk through the lecture's 3-token toy example.",
+            "Recall the equation shown on page 3 before continuing.",
+            "We will derive Positional Encodings in the next lecture.",
+        ]
+        for phrase in bad_phrases:
+            with self.subTest(phrase=phrase):
+                d = self.base_lesson()
+                d["slides"][1]["explain"] = phrase + " " + d["slides"][1]["explain"]
+                errs = validate_data(d)[0]
+                self.assertTrue(any("banned meta-reporting" in e for e in errs), errs)
+        # Legitimate phrasing containing "slide" as a verb or "sliding" must pass
+        d_ok = self.base_lesson()
+        d_ok["slides"][1]["explain"] = "Slide the window one column right across the input matrix to compute every dot product cleanly and verify how scaling keeps gradients strong."
+        self.assertEqual(validate_data(d_ok)[0], [])
+
+    def test_bridged_vs_strict_grounding_and_bridge_field(self):
+        d = self.base_lesson()
+        d["slides"][1]["bridge"] = "Variance measures average squared spread; for $d_k$ independent unit-variance terms, variance adds up to $d_k$."
+        self.assertEqual(validate_data(d)[0], [])
+        # Bridged mode still requires src on grounded slides
+        d_no_src = self.base_lesson()
+        d_no_src["slides"][1].pop("src")
+        self.assertTrue(any("needs 'src'" in e for e in validate_data(d_no_src)[0]))
+        # Marking the whole slide grounded:false exempts it from src in bridged mode
+        d_no_src["slides"][1]["grounded"] = False
+        self.assertEqual(validate_data(d_no_src)[0], [])
+        # Strict-only rejects bridge and grounded:false
+        d["grounding"] = "strict"
+        errs = validate_data(d)[0]
+        self.assertTrue(any("'bridge' is not allowed" in e for e in errs), errs)
+
+    def test_visual_captions_steps_why_check_explain_and_lesson_math_errors(self):
+        d = self.base_lesson()
+        d["slides"].append({
+            "layout": "plot",
+            "title": "Plot without captions",
+            "lead": "Inspect how softmax reacts as raw scores grow.",
+            "x": [-4, 4], "y": [0, 1],
+            "curves": [{"id": "sig", "fn": "sigmoid(x)", "label": "$\\sigma(x)$"}],
+            "explain": "Follow the sigmoid curve from left to right to see how large scores flatten out and shrink gradients to nearly zero.",
+            "src": "L1 s.5",
+        })
+        d["slides"].append({
+            "layout": "steps",
+            "title": "Derivation missing why justification",
+            "lead": "Compute the variance of a sum of independent products.",
+            "steps": [{"text": "Expand variance", "math": "\\operatorname{Var}(q \\cdot k) = d_k"}],
+            "explain": "Each coordinate contributes unit variance, so summing $d_k$ independent coordinate products yields total variance equal to $d_k$ before scaling.",
+            "src": "L1 s.6",
+        })
+        d["slides"].append({
+            "layout": "check",
+            "question": "What happens if $d_k = 512$ and you drop $\\sqrt{d_k}$?",
+            "options": ["Nothing changes", "Softmax saturates and gradients vanish"],
+            "answer": 1,
+            "src": "L1 s.7",
+        })
+        errs = "\n".join(validate_data(d)[0])
+        self.assertIn("per-step 'captions'", errs)
+        self.assertIn("have 'math' without 'why'", errs)
+        self.assertIn("check slide needs 'explain'", errs)
+        # Broken LaTeX in a lesson is now a hard error
+        d_math = self.base_lesson()
+        d_math["slides"][1]["explain"] += " Unwrapped \\alpha breaks typesetting."
+        self.assertTrue(any("LaTeX outside" in e for e in validate_data(d_math)[0]))
+
+    def test_revise_mode_allows_compact_slides(self):
+        d = {
+            "als": "1", "kind": "lesson", "title": "Quick review", "mode": "revise",
+            "grounding": "bridged", "sources": [{"id": "L1", "title": "L1"}],
+            "slides": [
+                {"layout": "points", "title": "Compact revision points work cleanly",
+                 "points": ["Point A", "Point B"],
+                 "explain": "Scaling by $\\sqrt{d_k}$ keeps attention logits near unit variance so softmax weights stay informative and gradients keep flowing during backpropagation.",
+                 "src": "L1 s.4"},
+            ],
+        }
+        self.assertEqual(validate_data(d)[0], [])
+
+    def test_lesson_html_renders_own_head_lead_bridge_and_step_captions(self):
+        d = self.base_lesson()
+        d["slides"].append({
+            "layout": "definition",
+            "lead": "Bridge shown above the definition header so you see how variance links to saturation.",
+            "term": "Softmax saturation",
+            "definition": "The regime where extreme logits push softmax outputs close to $0$ or $1$.",
+            "example": "With logits $[50, 0, 0]$, softmax outputs $[1.0, 0.0, 0.0]$ and stops updating the other keys.",
+            "explain": "When one logit dominates by a wide margin, softmax puts almost all mass on that single entry, leaving near-zero slope for gradient updates.",
+            "bridge": "A derivative near zero multiplies incoming gradients by nearly zero during backpropagation.",
+            "src": "L1 s.8",
+        })
+        page = build.render(d, "blueprint")
+        # Verify OWN_HEAD no longer traps s.lead, and bridge + step caption markers + zero-shift / autoscroll / linear sweep exist
+        self.assertIn("if (s.lead && s.layout !== 'title' && s.layout !== 'section')", page)
+        self.assertIn("if (s.bridge)", page)
+        self.assertIn("ls-caption-step", page)
+        self.assertIn("ls-cap-stack", page)
+        self.assertIn("function ensureVisible", page)
+        self.assertIn("ls-sweep-x", page)
+        self.assertIn("ls-grow-y", page)
+        self.assertIn("align-items: flex-start", page)
+        # Verify via Node execution of slideNode logic? Quick check that built HTML parses cleanly with audit_lesson
+        out = self.tmp / "lesson.html"
+        out.write_text(page, encoding="utf-8")
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("audit_lesson", ROOT / "tools" / "audit_lesson.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        rep = mod.audit_file(out)
+        self.assertEqual(rep["v040_error_count"], 0)
+        self.assertEqual(rep["lead_covered"], 2)
+        self.assertEqual(rep["bridge_count"], 1)
+        self.assertEqual(rep["meta_reporting_count"], 0)
+        cmp_md = mod.format_compare("A", rep, "B", rep)
+        self.assertIn("Banned meta-reporting", cmp_md)
+
+    def test_all_25_scaffold_layouts_pass_v040_gates(self):
+        from als_lib import scaffold
+        for layout in scaffold.LAYOUTS:
+            with self.subTest(layout=layout):
+                slide = scaffold.slide_for(layout)
+                if layout not in ("title", "section", "summary"):
+                    slide["src"] = "L1 s.1"
+                d = {
+                    "als": "1", "kind": "lesson", "title": "Scaffold check", "mode": "learn",
+                    "grounding": "bridged", "sources": [{"id": "L1", "title": "Lecture 1"}],
+                    "slides": [slide],
+                }
+                errs, warns = validate_data(d)
+                self.assertEqual(errs, [], f"{layout}: {errs}")
+                self.assertEqual(warns, [], f"{layout}: {warns}")
+
+    def test_depth_closure_step_ref_and_hidden_term_leak(self):
+        # 1. Hidden derivation step shifting "line 4" / "lines 2 and 4" fails closed at default depth='medium'
+        d = self.base_lesson()
+        d["depth"] = "medium"
+        d["slides"].append({
+            "layout": "steps",
+            "title": "Dot-product variance grows as $d_k$",
+            "lead": "Derive the variance of a dot product step by step.",
+            "steps": [
+                {"text": "Compute mean", "math": "\\mathbb{E}[q^\\top k] = 0", "why": "independent zero-mean entries"},
+                {"text": "Sum variances", "math": "\\operatorname{Var}(q^\\top k) = d_k", "why": "independent unit variances add"},
+                {"text": "Take square root", "math": "\\operatorname{Std}(q^\\top k) = \\sqrt{d_k}", "why": "spread grows with root dimension", "level": "deep"},
+                {"text": "Divide by root $d_k$", "math": "\\operatorname{Var}(q^\\top k / \\sqrt{d_k}) = 1", "why": "variance scales by the square of the divisor"},
+            ],
+            "explain": "The crucial step is line 4 because dividing by $\\sqrt{d_k}$ divides variance by $d_k$ and pins the spread to $1$ across every width.",
+            "bridge": "Two probability identities power lines 2 and 4.",
+            "src": "L1 s.6",
+        })
+        errs = "\n".join(validate_data(d)[0])
+        self.assertIn("prose references line/step 4", errs)
+        # Removing level='deep' restores line-number closure
+        d["slides"][-1]["steps"][2].pop("level")
+        self.assertEqual(validate_data(d)[0], [])
+
+        # 2. Visible summary/objectives referencing terms defined ONLY on a hidden deep slide fails closed
+        d["slides"].append({
+            "layout": "points",
+            "title": "Multi-Head blocks wrap attention with LayerNorm",
+            "lead": "Place single-head attention inside the wider block.",
+            "level": "deep",
+            "points": [
+                {"text": "Multi-Head Attention", "detail": "Runs parallel attention heads across split subspaces."},
+                {"text": "LayerNorm", "detail": "Normalises every token feature vector to stabilize deep stacks."},
+            ],
+            "explain": "Combining **Multi-Head Attention** with **LayerNorm** lets a deep model attend to several syntactic and semantic relations at once while keeping activations well scaled across stacked layers.",
+            "src": "L1 s.8",
+        })
+        d["slides"].append({
+            "layout": "summary",
+            "title": "Key takeaways",
+            "points": ["Use Multi-Head blocks with LayerNorm to stabilize deep attention stacks."],
+        })
+        errs2 = "\n".join(validate_data(d)[0])
+        self.assertIn("visible summary slide references", errs2)
+        self.assertIn("hidden at default depth 'medium'", errs2)
+        # Promoting slide or setting default depth='deep' clears the error
+        d["depth"] = "deep"
+        self.assertEqual(validate_data(d)[0], [])
+
+    def test_grid_labels_heat_flow_isolated_and_mcq_length_balance(self):
+        d = self.base_lesson()
+        # Grid with valid rowLabels, colLabels, and heat passes cleanly
+        d["slides"].append({
+            "layout": "grid",
+            "title": "Attention weights form an asymmetric $2\\times 2$ matrix",
+            "lead": "Read each labelled row as one token's probability distribution.",
+            "rowLabels": ["animal", "it"],
+            "colLabels": ["animal", "it"],
+            "heat": True,
+            "cells": [[0.8, 0.2], [0.9, 0.1]],
+            "steps": [["grid"], ["!row2"]],
+            "captions": [
+                "Inspect both rows labelled `animal` and `it`.",
+                "Row 2 (`it`) places $0.9$ weight on column `animal`.",
+            ],
+            "explain": "Each labelled row (`animal`, `it`) sums to $1.0$, while the columns reflect how heavily each key is selected across the sequence.",
+            "src": "L1 s.5",
+        })
+        self.assertEqual(validate_data(d), ([], []))
+        # Mismatched colLabels fails closed
+        d["slides"][-1]["colLabels"] = ["animal"]
+        errs = "\n".join(validate_data(d)[0])
+        self.assertIn("1 colLabels for 2 columns", errs)
+        d["slides"][-1]["colLabels"] = ["animal", "it"]
+
+        # Isolated flow node triggers a warning
+        d["slides"].append({
+            "layout": "flow",
+            "title": "Projections flow from $X$ to $Q$ while an orphan sits disconnected",
+            "lead": "Check how inputs connect through matrix weights.",
+            "nodes": ["x: Input $X$", "q: Query $Q$", "orphan: Unused $U$"],
+            "edges": ["x>q: $W_Q$"],
+            "steps": [["x"], ["q", "x>q"], ["orphan"]],
+            "captions": ["Start at Input $X$.", "Multiply by $W_Q$ into Query $Q$.", "Unused $U$ has no edges."],
+            "explain": "Input $X$ projects along $W_Q$ into Query $Q$ to compute matching scores, while Unused $U$ illustrates a disconnected node caught immediately by the validator.",
+            "src": "L1 s.3",
+        })
+        # Giveaway-longest MCQ option triggers a warning
+        d["slides"].append({
+            "layout": "check",
+            "lead": "Diagnose what changes when you alter the scaling denominator.",
+            "question": "What happens at $d_k = 100$ if you divide by $d_k$ versus skipping scaling?",
+            "options": [
+                "Dividing by $100$ gives unit variance while skipping leaves variance at $10$.",
+                "Dividing by $100$ gives variance $10$ while skipping lowers variance to zero.",
+                "Dividing by $100$ shrinks variance to $0.01$ and over-flattens weights toward uniform, whereas skipping scaling leaves variance at $100$ with standard deviation $10$ and saturates softmax into flat tails.",
+            ],
+            "answer": 2,
+            "explain": "Scaling divides variance quadratically: dividing by $100$ yields $100/100^2 = 0.01$, while skipping leaves variance at $100$.",
+            "src": "L1 s.6",
+        })
+        errs, warns = validate_data(d)
+        self.assertEqual(errs, [])
+        joined_w = "\n".join(warns)
+        self.assertIn("flow node 'orphan' has no connecting edges", joined_w)
+        self.assertIn("correct option is much longer", joined_w)
+
+    def test_template_renders_numbered_steps_full_depth_print_and_grid_styles(self):
+        d = self.base_lesson()
+        page = build.render(d, "blueprint")
+        self.assertIn("ls-deriv-row.has-num", page)
+        self.assertIn("d-fill-good", page)
+        self.assertIn("d-heat", page)
+        self.assertIn("print-color-adjust: exact", page)
+        self.assertIn("if (!q.get('depth') && depths.indexOf('deep') > -1)", page)
+        self.assertIn("opt.classList.add('is-right')", page)
 
 
 if __name__ == "__main__":

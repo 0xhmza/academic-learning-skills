@@ -12,16 +12,15 @@ Full contracts: `shared/schemas/*.schema.json` and `shared/schemas/common.md`. T
 - **Envelope:** `als: "1"`, `kind`, `title`; optional `subtitle`, `module`, `subject`, `theme`, `lang`, `sources`.
 - **Rich text** fields accept `**bold**`, `*italic*`, `` `code` ``, links, `- lists`, `$maths$`, `$$display$$`.
   In JSON, escape backslashes in LaTeX: `"$\\frac{a}{b}$"`.
-- **Provenance:** `src` ("L3 s.12") and `grounded: false` on any item. A lesson with `"grounding": "strict"` must list
-  `sources`, cite `src` on every slide except title and summary, and may not contain `grounded: false`.
+- **Provenance:** `src` ("L3 s.12"), `bridge` (badged gap-fill), `intuition` (tutor's analogy), and `grounded: false` on any item. A `bridged` lesson (default) requires `sources` and cites `src` on every source slide while permitting badged `bridge`/`intuition`; a `strict` lesson (`strict_only=on`) rejects `bridge` and `grounded: false`.
 - **Lesson scaffolds:** `ALS new lesson <out.json> --outline "title,points,formula,plot,check,summary" --source "L3=sources/L03.pdf"`
-  writes one skeleton slide per layout, with the student's depth and grounding settings filled in.
+  writes one skeleton slide per layout (with `lead`, `explain`, `detail`, `captions` placeholders) using the student's saved preset.
 - **Topics:** `topic` on cards/questions = topic id from `topics.json` (drives mastery).
 
 | Kind | Items | Notes |
 |---|---|---|
 | `deck` | `cards[]`: `basic` (front/back), `reverse` (also back→front), `cloze` (`text` with `{{c1::answer::hint}}`) | ids stable across edits; they key the review schedule |
-| `lesson` | `slides[]` with `layout`: title, points, definition, formula, steps, table, compare, timeline, code, quote, pitfall, recall, check, summary, and the visuals plot, flow, grid, layers, tree, bars, figure, diagram | each point/step/row/element is revealed one at a time; `grounding`, `depth`, `macros`, per-slide `level` and `more` (see the visual-lesson skill) |
+| `lesson` | `slides[]` with `layout`: title, objectives, section, points, text, definition, formula, steps, table, compare, timeline, code, quote, pitfall, recall, check, summary, and the visuals plot, flow, grid (`rowLabels`/`colLabels`/`heat`), layers, tree, bars, figure, diagram | fail-closed validation in `learn` mode (max 18 slides, `lead` + `explain` + `detail`, zero meta-reporting, all `macros` used, per-step visual `captions`, default-depth closure on `level` tags); `mode`, `grounding`, `bridge`, `intuition`, `level`, `more` (see the visual-lesson skill) |
 | `quiz` | `questions[]` with `type`: mcq, multi, numeric (`tolerance`, `unit`), text (`answer`, `keywords`), cloze (`text` with `{{1}}` + `blanks`), order (`items` in correct order) | `hints[]` graded; `solution[]` revealed step by step; `difficulty` 1–3 |
 | `exam` | `sections[].questions[]` with `points`, `space`, `solution`, `marking[]`, `parts[]` | printable; solutions hidden / inline / at the end |
 | `sheet` | `blocks[]`: section, definition, formula, keypoints, example, warning, table, quote; `layout` notes or cheatsheet | notes get a contents list from 4 sections |
@@ -29,5 +28,5 @@ Full contracts: `shared/schemas/*.schema.json` and `shared/schemas/common.md`. T
 
 ## Size guidance
 
-- Deck: 15–40 cards per lecture. Lesson: 8–20 slides. Quiz: 8–20 questions. Exam: as long as the real one.
+- Deck: 15–40 cards per lecture. Lesson: 10–15 slides (hard cap 18). Quiz: 8–20 questions. Exam: as long as the real one.
 - Keep each string short; long strings cost tokens and hurt recall. A card front under ~150 characters.

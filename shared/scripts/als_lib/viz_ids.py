@@ -71,7 +71,13 @@ def tree_nodes(root) -> list[tuple[str, str | None]]:
 
 
 def grid_list(s: dict) -> list[dict]:
-    return s.get("grids") or [{"id": "", "cells": s.get("cells") or []}]
+    return s.get("grids") or [{
+        "id": "",
+        "cells": s.get("cells") or [],
+        "rowLabels": s.get("rowLabels"),
+        "colLabels": s.get("colLabels"),
+        "heat": s.get("heat"),
+    }]
 
 
 def _named(items, prefix: str) -> list[str]:
@@ -126,9 +132,18 @@ def ids(s: dict) -> tuple[set[str], list[str]]:
         if len(grids) > 1 and any(not g.get("id") for g in grids):
             problems.append("each entry of 'grids' needs an 'id'")
         for g in grids:
+            gid = g.get("id") or "grid"
             pre = f"{g['id']}." if g.get("id") else ""
-            found.append(g.get("id") or "grid")
-            for i, row in enumerate(g.get("cells") or []):
+            found.append(gid)
+            rows = g.get("cells") or []
+            max_cols = max((len(r) for r in rows), default=0)
+            rlabs = g.get("rowLabels") or []
+            clabs = g.get("colLabels") or []
+            if rlabs and len(rlabs) != len(rows):
+                problems.append(f"grid {gid!r} has {len(rlabs)} rowLabels for {len(rows)} rows")
+            if clabs and len(clabs) != max_cols:
+                problems.append(f"grid {gid!r} has {len(clabs)} colLabels for {max_cols} columns")
+            for i, row in enumerate(rows):
                 for j, v in enumerate(row):
                     if v is not None:
                         found.append(f"{pre}r{i + 1}c{j + 1}")
@@ -138,6 +153,31 @@ def ids(s: dict) -> tuple[set[str], list[str]]:
             problems.append(f"id {i!r} is used twice")
         seen.add(i)
     return seen, problems
+
+
+def auto_step_count(s: dict) -> int:
+    """Mirror viz.js auto-step counts when `steps` is omitted."""
+    layout = s.get("layout")
+    if layout == "plot":
+        n = 1 + len(s.get("curves") or []) + len(s.get("scatter") or [])
+        if (s.get("lines") or []) or (s.get("points") or []) or (s.get("notes") or []):
+            n += 1
+        return n
+    if layout == "flow":
+        return len(s.get("nodes") or [])
+    if layout == "tree":
+        nodes = tree_nodes(s.get("root"))
+        if not nodes:
+            return 0
+        depths: dict[str, int] = {}
+        for nid, parent in nodes:
+            depths[nid] = 0 if parent is None else depths.get(parent, 0) + 1
+        return max(depths.values()) + 1
+    if layout == "bars":
+        return 1 + len(s.get("values") or [])
+    if layout == "layers":
+        return len(s.get("layers") or [])
+    return 0
 
 
 _ROW = re.compile(r"^row(\d+)$")

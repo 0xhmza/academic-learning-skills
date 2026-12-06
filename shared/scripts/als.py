@@ -18,7 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from als_lib import anki, build, extract, ics, paths, progress, report, settings, themes, workspace  # noqa: E402
+from als_lib import anki, build, extract, ics, paths, progress, report, scaffold, settings, themes, workspace  # noqa: E402
 from als_lib.validate import validate_file  # noqa: E402
 
 for stream in (sys.stdout, sys.stderr):
@@ -351,26 +351,39 @@ def cmd_new(args) -> int:
             _lesson_scaffold(data, args)
         except ValueError as exc:
             return fail(str(exc))
-    elif args.outline or args.source or args.depth or args.grounding:
-        return fail("--outline, --source, --depth and --grounding only apply to lessons")
+    elif args.outline or args.source or args.mode or args.strict_only or args.depth or args.grounding:
+        return fail("--outline, --source, --mode, --strict-only, --depth and --grounding only apply to lessons")
     paths.write_json(out, data)
     print(f"wrote {out}")
     if args.kind == "lesson":
-        print(f"  grounding {data['grounding']}, depth {data['depth']}, {len(data['slides'])} slides: {', '.join(s['layout'] for s in data['slides'])}")
+        print(f"  mode {data.get('mode', 'learn')}, grounding {data['grounding']}, depth {data['depth']}, {len(data['slides'])} slides: {', '.join(s['layout'] for s in data['slides'])}")
     return 0
 
 
 def _lesson_scaffold(data: dict, args) -> None:
-    """Apply the student's lesson settings and, with --outline, keep one skeleton slide per named layout."""
+    """Apply the student's lesson preset and, with --outline, build skeleton slides from scaffold.LAYOUTS."""
     ws = ws_of(args)
     cfg = settings.resolve(ws if ws.exists() else None, args.module)
-    data["grounding"] = args.grounding or cfg["lesson_grounding"]["value"]
-    data["depth"] = settings.normalise("lesson_depth", args.depth or cfg["lesson_depth"]["value"])
-    data["explain"] = cfg["lesson_explain"]["value"]
-    if cfg["lesson_view"]["value"] == "present":
+    mode = args.mode or cfg["lesson_mode"]["value"]
+    if not args.mode and args.depth:
+        mode = settings.normalise("lesson_mode", args.depth)
+    strict_only = "on" if args.strict_only else cfg["lesson_strict_only"]["value"]
+    if args.grounding == "strict":
+        strict_only = "on"
+    elif args.grounding in ("bridged", "extended"):
+        strict_only = "off"
+    preset = settings.preset_defaults(mode, strict_only)
+    data["mode"] = preset["mode"]
+    data["grounding"] = args.grounding if args.grounding in ("strict", "bridged", "extended") else preset["grounding"]
+    data["depth"] = "deep" if args.depth == "deep" and preset["mode"] == "learn" else preset["depth"]
+    data["explain"] = preset["explain"]
+    if preset["view"] == "present":
         data["view"] = "present"
-    if args.lang:
-        data["lang"] = args.lang
+    else:
+        data.pop("view", None)
+    lang = args.lang or (cfg["lesson_lang"]["value"] if cfg["lesson_lang"]["value"] != "source" else "")
+    if lang:
+        data["lang"] = lang
     sources = []
     for item in args.source or []:
         sid, sep, rest = item.partition("=")
@@ -382,26 +395,23 @@ def _lesson_scaffold(data: dict, args) -> None:
     if sources:
         data["sources"] = sources
     if args.outline:
-        by_layout = {}
-        for s in data["slides"]:
-            by_layout.setdefault(s["layout"], s)
         slides = []
         for name in (x.strip() for x in args.outline.split(",")):
             if not name:
                 continue
-            if name not in by_layout:
-                raise ValueError(f"unknown layout {name!r} in --outline; choose from {', '.join(by_layout)}")
-            slide = json.loads(json.dumps(by_layout[name]))
+            slide = scaffold.slide_for(name)
             for key in ("notes", "more", "level"):
                 slide.pop(key, None)
-            if name not in ("title", "summary"):
-                slide["src"] = ""  # must be filled in: a strict lesson does not build without it
+            if name not in ("title", "section", "summary"):
+                slide["src"] = ""  # must be filled in: grounded lessons fail validation without it
             slides.append(slide)
         data["slides"] = slides
+        data.pop("macros", None)  # avoid unused starter macros failing validation
     if data["grounding"] != "strict":
         return
     for slide in data["slides"]:
         slide.pop("grounded", None)
+        slide.pop("bridge", None)
 
 
 def cmd_settings(args) -> int:
@@ -534,13 +544,15 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--title"); s.add_argument("--module"); s.add_argument("--subject"); s.add_argument("--force", action="store_true")
     s.add_argument("--outline", help="lesson: comma-separated layouts, one skeleton slide each, e.g. title,points,formula,plot,check,summary")
     s.add_argument("--source", action="append", help="lesson: ID=file-or-title of the material (repeatable), e.g. L3=sources/L03.pdf")
-    s.add_argument("--depth", choices=settings.LESSON["lesson_depth"][0] + ["standard"], help="lesson: default from `als.py settings` (medium unless changed)")
-    s.add_argument("--grounding", choices=settings.LESSON["lesson_grounding"][0], help="lesson: default from `als.py settings`")
-    s.add_argument("--lang", help="lesson: language code for built-in labels (en, de)")
+    s.add_argument("--mode", choices=["learn", "revise", "present"], help="lesson: preset mode (default from `als.py settings`: learn)")
+    s.add_argument("--strict-only", action="store_true", help="lesson: forbid badged gap-fills (bridge / grounded:false)")
+    s.add_argument("--depth", choices=["brief", "medium", "deep", "standard"], help="lesson (legacy): maps to mode unless --mode is given")
+    s.add_argument("--grounding", choices=["strict", "bridged", "extended"], help="lesson (legacy): override grounding contract")
+    s.add_argument("--lang", help="lesson: language code for built-in labels (en, de, ar)")
     s.set_defaults(fn=cmd_new)
 
-    s = sub.add_parser("settings", help="show or change lesson settings (depth, grounding, checks, visuals, ...)")
-    s.add_argument("pairs", nargs="*", help="key=value to save, e.g. depth=deep checks=many"); s.add_argument("--module", help="read or save for one module")
+    s = sub.add_parser("settings", help="show or change lesson settings (mode, strict_only, lang)")
+    s.add_argument("pairs", nargs="*", help="key=value to save, e.g. mode=revise strict_only=on lang=de"); s.add_argument("--module", help="read or save for one module")
     s.add_argument("--json", action="store_true")
     s.set_defaults(fn=cmd_settings)
 

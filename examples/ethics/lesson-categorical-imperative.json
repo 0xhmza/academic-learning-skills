@@ -5,6 +5,9 @@
   "subtitle": "Why some maxims cannot be willed as universal law",
   "module": "ethics",
   "subject": "Philosophy: ethics",
+  "mode": "learn",
+  "grounding": "bridged",
+  "depth": "medium",
   "sources": [
     {
       "id": "G",
@@ -67,6 +70,7 @@
     },
     {
       "layout": "definition",
+      "lead": "Before applying Kant's moral test, you need a precise name for the personal rule behind any action.",
       "kind": "Key term",
       "term": "Maxim",
       "definition": "The subjective principle on which a person acts: *in situation S, I will do A in order to achieve E*.",
@@ -77,6 +81,7 @@
     },
     {
       "layout": "quote",
+      "lead": "With the idea of a maxim clear, read Kant's exact statement of the test every moral maxim must pass.",
       "quote": "Act only on that maxim whereby thou canst at the same time will that it should become a universal law.",
       "by": "Kant, *Groundwork* 4:421 (Abbott tr.)",
       "comment": "The **Formula of Universal Law** (FUL). It tests a maxim, not an outcome.",
@@ -146,10 +151,12 @@
         "Act only on maxims you could will as universal law."
       ],
       "answer": 1,
-      "explain": "It binds only on the condition that you want to be trusted. The others claim to bind unconditionally."
+      "explain": "It binds only on the condition that you want to be trusted. The others claim to bind unconditionally.",
+      "src": "G 4:416"
     },
     {
       "layout": "definition",
+      "lead": "Kant offers a second way to express the same moral law, focusing directly on how you treat the people involved.",
       "kind": "Second formulation",
       "term": "Formula of Humanity",
       "definition": "\"So act as to treat humanity, whether in thine own person or in that of any other, in every case as an end withal, never as means only.\" (4:429)",
@@ -205,7 +212,7 @@
         }
       ],
       "src": "L4 s.22-26",
-      "lead": "Any serious theory must face its hardest cases. Two objections recur in the lecture.",
+      "lead": "Any serious ethical theory must face its hardest counterexamples. Two classic objections challenge Kant's test from opposite directions.",
       "explain": "Both objections target the same worry from different sides. Rigorism says the theory is too strict, because it forbids lying even to save a life. Formalism says it is too weak, because a clever description of the maxim can make almost anything pass. Each reply refines how maxims must be stated rather than abandoning the test."
     },
     {
@@ -218,7 +225,8 @@
         "Because it makes the promiser unhappy."
       ],
       "answer": 1,
-      "explain": "The test is about consistency, not consequences: universal false promising makes promising impossible, so the maxim cannot be willed as law. Answer A is the most common misreading."
+      "explain": "The test is about consistency, not consequences: universal false promising makes promising impossible, so the maxim cannot be willed as law. Answer A is the most common misreading.",
+      "src": "G 4:422"
     },
     {
       "layout": "summary",
