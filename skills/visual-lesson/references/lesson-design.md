@@ -37,9 +37,9 @@ learners can re-read, integrate equations with prose, and control pacing without
 | `lead` | directly under the heading (renders on `definition`, `quote`, `check`, `recall` too) | **Required on all teaching slides.** 1–2 sentences linking the previous slide to this claim |
 | `explain` | side-by-side tutor panel (`ls-aside`) | **Required on all teaching slides** (except `text`, which uses `body`, and `code`, which uses `about`). Full sentences explaining *meaning*, *reason*, *connections*, and citing exact visual labels |
 | `bridge` | side panel badged `beyond your notes` | Concise 1–3 sentence context for a term the handout names without defining (only when `strict_only=off`) |
-| `intuition` | side panel badged `tutor's own` | Everyday analogy or mental picture where it genuinely illuminates the mechanism |
-| `takeaway` | highlighted anchor bar at the bottom | The one sentence to remember before advancing |
-| `more` | on demand (key `E`) | Optional secondary example or special case for curious readers |
+| `intuition` | collapsible `Intuition` drawer (`I`) badged `tutor's own` | Everyday analogy or concrete mental picture — **strongly recommended on core prerequisites and toughest mechanisms** so a solo learner grasps *why* before memorizing symbols |
+| `takeaway` | highlighted anchor bar revealed at closing `★ Summary` step in Guided mode | The one sentence to remember before advancing |
+| `more` | on demand (key `E`) | Optional deeper derivation, worked edge case, or mathematical proof for curious readers — use on tough concepts so beginners stay uncluttered while advanced readers can go deeper |
 | `notes` | on demand (key `N`) | Optional brief presenter cue — never hide essential teaching prose here |
 | `src`, `level` | provenance badge, depth filter (`D`) | `src` cites source id + page/slide; optional `level: "medium"|"deep"` enables depth toggle in one file |
 
@@ -76,9 +76,11 @@ Every `learn`-mode lesson applies these seven evidence-backed principles:
    rote recall of "what slide 3 listed". **Every tested term must be explicitly defined on an earlier
    visible slide.** Keep MCQ options **comparable in length and specificity** — never make the right
    answer noticeably longer or more qualified than every distractor (`ALS build` warns on length giveaways).
-7. **Expertise Reversal Calibration.** Keep Study view genuinely novice-complete (full prose, worked
-   justifications, badged gap-fills) while Present view (`V`) hides explanations cleanly for experienced
-   revision or live delivery.
+7. **Expertise Reversal Calibration & Guided Pacing.** Default **Guided** mode reveals one component at a
+   time with active-item spotlighting (earlier steps softly dimmed, hover lifts opacity) and holds the full
+   `Explanation` + `Key point` until the closing `★ Summary` step (with `X`/`I`/`B` on-demand peek). Pressing
+   `V` switches to **Study** view (everything visible side by side for reference/skimming) or **Present** view
+   (assertions + visuals only for experienced revision or live delivery).
 
 ## Conceptual Fidelity & Mechanism Completeness
 

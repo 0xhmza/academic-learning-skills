@@ -46,8 +46,11 @@ order listed below (your `captions[]` length must still match the auto step coun
 | `"-id"` | removed from this step on |
 | `"!id"` | highlighted during this step only (visibility unchanged) |
 
-`"focus": true` dims earlier elements so the active step stands out. `ALS build` fails on unknown ids
-and prints all valid ids.
+`"focus"` is enabled automatically in Guided mode so earlier diagram elements softly dim while the active
+step stands out (set `"focus": false` only if dimming hurts readability). Prefer **one logical component per
+step** rather than dumping 3+ unrelated IDs in one press; multi-ID groups cascade smoothly with a short
+stagger. `grid` auto-steps grid-by-grid (multi-grid, with operators grouped cleanly) or row-by-row (single
+grid) when `steps` is omitted. `ALS build` fails on unknown ids and prints all valid ids.
 
 ## `plot`: curves, data, and guide lines
 

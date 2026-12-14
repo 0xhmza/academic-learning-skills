@@ -16,7 +16,7 @@ TEMPLATES = ROOT / "shared" / "templates"
 CALL = re.compile(r"""\bT\(\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")""")
 ENTRY = re.compile(r"""^\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")\s*:""", re.M)
 # keys reached through a variable (T(x)) rather than a literal
-INDIRECT = ["brief", "medium", "deep", "study", "present", "practice", "test", "Hidden", "Inline", "At the end",
+INDIRECT = ["brief", "medium", "deep", "guided", "study", "present", "practice", "test", "Hidden", "Inline", "At the end",
             "Header", "Sidebar", "Controls", "Status bar",
             "Maths, physics, CS, engineering", "Philosophy, literature, history, arts",
             "Biology, medicine, chemistry, health", "Economics, business, law, social science"]

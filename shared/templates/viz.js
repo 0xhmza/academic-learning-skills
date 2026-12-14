@@ -485,7 +485,7 @@
       if (g.colLabels && g.colLabels.length) hasColLabels = true;
     });
     var top = pad + (hasLabel ? 22 : 0) + (hasColLabels ? 20 : 0), H = top + maxRows * size + pad, out = '', auto = [];
-    grids.forEach(function (g) {
+    grids.forEach(function (g, gIdx) {
       var rows = g.cells || [], rLabs = g.rowLabels || [], cLabs = g.colLabels || [], cols = cLabs.length, wide = size;
       var maxAbs = 0, allUnit = true;
       rows.forEach(function (r) {
@@ -504,7 +504,14 @@
         rLabs.forEach(function (lbl) { rlw = Math.max(rlw, textW(lbl == null ? '' : lbl, 6.8)); });
         rlw += 12;
       }
-      if (g.op) { out += text(x + 14, top + maxRows * size / 2 + 7, g.op, 'd-text', 'middle', ' font-size="22"'); x += 34; }
+      var opId = null;
+      if (g.op) {
+        /* plain symbols are drawn large; operators written as $...$ go through KaTeX like every other label */
+        var opTex = String(g.op).indexOf('$') > -1, opW = opTex ? Math.max(34, textW(g.op, 7.6) + 18) : 34;
+        opId = '_op' + gIdx;
+        out += group(opId, text(x + (opW - 6) / 2, top + maxRows * size / 2 + (opTex ? 5 : 7), g.op, 'd-text' + (opTex ? ' d-op' : ''), 'middle', opTex ? '' : ' font-size="22"'), 'ls-fade-in');
+        x += opW;
+      }
       var gx = x + rlw, y0 = top + (maxRows - rows.length) * size / 2, pre = g.id ? g.id + '.' : '', body = '';
       if (g.label) body += text(gx + cols * wide / 2, y0 - (cLabs.length ? 27 : 9), g.label, 'd-text-muted');
       cLabs.forEach(function (lbl, j) {
@@ -529,7 +536,15 @@
             text(cx + wide / 2, cy + size / 2 + 5, v, 'd-text'));
         });
       });
-      out += group(g.id || 'grid', body, 'ls-node-in');
+      var gid = g.id || (grids.length > 1 ? 'grid' + (gIdx + 1) : 'grid');
+      out += group(gid, body, 'ls-node-in');
+      if (grids.length > 1) {
+        auto.push(opId ? [opId, gid] : [gid]);
+      } else if (rows.length > 1) {
+        for (var ri = 1; ri <= rows.length; ri++) auto.push([pre + 'row' + ri]);
+      } else {
+        auto.push([gid]);
+      }
       x = gx + cols * wide + 18;
     });
     return { svg: svgOpen(x - 18 + pad, H) + out + '</svg>', auto: auto };

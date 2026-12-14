@@ -111,6 +111,17 @@ assert.ok(grid.svg.indexOf('>animal<') > -1, 'grid renders row/col labels');
 assert.ok(grid.svg.indexOf('d-solid-accent d-heat') > -1, 'grid heat tints positive values with accent token');
 assert.ok(grid.svg.indexOf('d-solid-bad d-heat') > -1, 'grid heat tints negative values with bad token');
 assert.ok(grid.svg.indexOf('id="r2c1"') > -1, 'grid preserves cell ids when labels/heat are enabled');
+assert.strictEqual(JSON.stringify(grid.auto), JSON.stringify([['row1'], ['row2']]), 'single grid auto-steps row by row');
+
+// viz.js: multi-grid wraps operators in groups and auto-steps grid-by-grid
+const multiGrid = ALS.viz.grid({
+  grids: [
+    { id: 'A', cells: [[1, 2]] },
+    { id: 'B', op: '$\\times$', cells: [[3], [4]] }
+  ]
+});
+assert.ok(multiGrid.svg.indexOf('id="_op1"') > -1, 'multi-grid wraps operator in steppable group');
+assert.strictEqual(JSON.stringify(multiGrid.auto), JSON.stringify([['A'], ['_op1', 'B']]), 'multi-grid auto-steps grid by grid with operator');
 
 // viz.js: flow supports semantic node fills (good, accent2, bad) and auto-curves multi-hop skip edges around blockers
 const skipFlow = ALS.viz.flow({

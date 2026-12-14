@@ -30,8 +30,7 @@ carries:
 - **inline details**: `detail` on every `points` item, `why` on every mathematical `steps` row, substantive per-step `captions` directly beneath every stepped visual.
 - **`takeaway`**: one anchor sentence to remember.
 
-**Study** view (default) shows all teaching fields; **Present** view (key `V`) hides them for compact
-review or live speaking. Write for Study.
+**Guided** mode (default) applies Mayer's Segmenting and Signaling principles: it reveals strictly one visual piece, bullet, or derivation step per press, softly dims previous elements so the active piece holds focus, shows per-step captions directly beneath visuals, and reveals the full `Explanation` and `Key point` (`takeaway`) on the closing `★ Summary` synthesis step (with on-demand peek keys `X` explanation, `I` intuition, `B` background). Press `V` to cycle **Guided → Study → Present** (**Study** shows everything side by side for reference/skimming; **Present** hides teaching prose for live speaking). Write for Guided + Study.
 
 ## Resolving the Grounding Paradox
 
@@ -109,19 +108,24 @@ Build nothing.
      across diagrams and equations; never smuggle multi-stage or future-context effects into a single-step
      example without naming the stage boundary; state what simplified complexity/asymptotic formulas omit
      (e.g., projection costs alongside core ops, memory alongside compute).
-   - **(c) Core mechanism completeness:** Explain *why* each structural component exists (what breaks if
+   - **(c) Core mechanism completeness & depth:** Explain *why* each structural component exists (what breaks if
      simplified or removed), key invariances/equivariances and constraints (e.g., order-blindness,
      masking, boundary conditions, parameter sharing), full-object behavior after a 1-row concrete trace,
-     and — for CS/ML/algorithmic lessons — bridge equations to a concise `code` slide.
-   - **(d) Visual quality & spatial contiguity:** Does every visual show real data, math, architecture,
-     or mechanism (no decorative word-box flows, no dangling unused branches), label matrix rows/columns
-     directly (`rowLabels`/`colLabels`/`heat`), and pair step-linked `captions` with label-matched `explain`?
+     pair tough or foundational mechanisms with an illuminating `intuition` analogy (badged `tutor's own`)
+     and optional `more` deep-dive derivations (`E`), and — for CS/ML/algorithmic lessons — bridge equations
+     to a concise `code` slide.
+   - **(d) Visual quality, single-component pacing & spatial contiguity:** Does every visual show real data,
+     math, architecture, or mechanism (no decorative word-box flows, no dangling unused branches), reveal
+     **one logical component per step** (avoid bundling 3+ unrelated elements into one step), label matrix
+     rows/columns directly (`rowLabels`/`colLabels`/`heat`), and pair step-linked `captions` with
+     label-matched `explain`?
    - **(e) Assessment balance & slide focus:** Do `check` MCQs test transfer with balanced-length options
      (no giveaway longest choice) and diagnostic distractors? Does every bullet and slide avoid cramming
      3+ distinct mechanisms into one unillustrated list?
    Fix any failure and rebuild.
-9. **Hand over** the output HTML path; keyboard controls (`→`/`Space` next, `←` back, `V` study/present,
-   `A` all at once, `D` depth, `E` more detail, `T` outline, `Z` focus, `O` overview, `F` fullscreen);
+9. **Hand over** the output HTML path; keyboard controls (`→`/`Space` next, `←` back, `V` guided/study/present,
+   `X` peek explanation, `I` intuition drawer, `B` background drawer, `A` all at once, `D` depth, `E` more
+   detail, `T` outline, `Z` focus, `O` overview, `F` fullscreen);
    **source coverage** (pages used, pages skipped and why); and **left out or unclear** (including any
    badged `bridge` gap-fills added). PDF handout: `ALS pdf <out.html> --query print=1` (prints every depth
    level with all steps revealed; add `&depth=medium` or `&depth=brief` only if a filtered handout is wanted).
