@@ -12,7 +12,6 @@ name: {name}
 programme: {programme}
 timezone: {timezone}
 languages: {languages}
-theme: auto
 session_minutes: 45
 weekly_hours: 10
 lms_url:
@@ -36,7 +35,6 @@ code: {code}
 term: {term}
 exam_date: {exam_date}
 subject: {subject}
-theme: {theme}
 lms_course_url:
 ---
 
@@ -138,7 +136,7 @@ def remember(ws: Path, text: str, section: str = "Remember") -> Path:
     return p
 
 
-def new_module(ws: Path, module_id: str, title: str, code: str = "", term: str = "", exam_date: str = "", subject: str = "", theme: str = "") -> list[Path]:
+def new_module(ws: Path, module_id: str, title: str, code: str = "", term: str = "", exam_date: str = "", subject: str = "") -> list[Path]:
     check_module_id(module_id)
     if exam_date:
         dt.date.fromisoformat(exam_date)
@@ -151,7 +149,7 @@ def new_module(ws: Path, module_id: str, title: str, code: str = "", term: str =
             created.append(p)
     mfile = md / "module.md"
     if not mfile.exists():
-        mfile.write_text(MODULE_TEMPLATE.format(id=module_id, title=title, code=code, term=term, exam_date=exam_date, subject=subject or title, theme=theme, today=today()), encoding="utf-8")
+        mfile.write_text(MODULE_TEMPLATE.format(id=module_id, title=title, code=code, term=term, exam_date=exam_date, subject=subject or title, today=today()), encoding="utf-8")
         created.append(mfile)
     tfile = md / "topics.json"
     if not tfile.exists():

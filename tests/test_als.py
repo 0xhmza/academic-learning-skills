@@ -14,14 +14,14 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "shared" / "scripts"))
 
 import als  # noqa: E402
-from als_lib import anki, build, extract, ics, paths, progress, report, settings, themes, viz_ids, workspace  # noqa: E402
+from als_lib import anki, build, extract, ics, paths, progress, report, settings, viz_ids, workspace  # noqa: E402
 from als_lib.validate import validate_data, validate_file  # noqa: E402
 
 STARTERS = sorted((ROOT / "shared" / "starters").glob("*.json"))
 EXAMPLES = sorted(p for p in (ROOT / "examples").glob("*/*.json") if p.parent.name != "showcase")
 TOKENS = ["--bg", "--bg-elev", "--bg-sunken", "--text", "--text-muted", "--text-faint", "--border", "--border-strong",
           "--accent", "--accent-contrast", "--accent-soft", "--accent-2", "--good", "--good-soft", "--bad", "--bad-soft",
-          "--warn", "--warn-soft"]
+          "--warn", "--warn-soft", "--primary", "--primary-hover", "--primary-contrast", "--ring", "--status-bg"]
 
 
 class TempWS(unittest.TestCase):
@@ -68,55 +68,51 @@ class TestData(unittest.TestCase):
         self.assertTrue(errs)
 
 
-class TestThemes(unittest.TestCase):
-    def test_every_theme_defines_all_tokens_in_both_modes(self):
-        for name in themes.names():
-            css = (paths.DESIGN / f"{name}.css").read_text(encoding="utf-8")
-            light = re.search(r'\[data-als-theme="%s"\]\s*\{(.*?)\n\}' % name, css, re.S).group(1)
-            dark = re.search(r'\[data-als-theme="%s"\]\[data-als-mode="dark"\]\s*\{(.*?)\n\}' % name, css, re.S).group(1)
-            for tok in TOKENS:
-                with self.subTest(theme=name, token=tok):
-                    self.assertRegex(light, re.escape(tok) + r"\s*:")
-                    self.assertRegex(dark, re.escape(tok) + r"\s*:")
+class TestDesign(unittest.TestCase):
+    def test_one_design_system(self):
+        self.assertEqual(sorted(f.name for f in paths.DESIGN.iterdir()), ["base.css", "theme.css"])
 
-    def test_routing(self):
-        cases = {"Linear Algebra II": "blueprint", "Kant's ethics": "folio", "Molecular biology": "clinic",
-                 "Microeconomics": "ledger", "Constitutional law": "ledger", "Organic chemistry": "clinic",
-                 "Spain travel": "blueprint", "Medieval history": "folio", "Machine learning": "blueprint",
-                 "Natural Language Processing": "blueprint", "German linguistics": "folio"}
-        for subject, want in cases.items():
-            with self.subTest(subject=subject):
-                self.assertEqual(themes.route(subject)[0], want)
+    def test_tokens_defined_in_light_and_dark(self):
+        css = (paths.DESIGN / "theme.css").read_text(encoding="utf-8")
+        light = re.search(r'^:root\s*\{(.*?)\n\}', css, re.S | re.M).group(1)
+        dark = re.search(r'^:root\[data-als-mode="dark"\]\s*\{(.*?)\n\}', css, re.S | re.M).group(1)
+        for tok in TOKENS:
+            with self.subTest(token=tok):
+                self.assertRegex(light, re.escape(tok) + r"\s*:")
+                self.assertRegex(dark, re.escape(tok) + r"\s*:")
+        self.assertIn(':root[dir="rtl"]', css)
+
+    def test_base_uses_tokens_not_colours(self):
+        base = (paths.DESIGN / "base.css").read_text(encoding="utf-8")
+        body = base.split("@media print")[0]
+        self.assertEqual(re.findall(r"#[0-9a-fA-F]{3,8}\b", body), [])
 
 
 class TestBuild(TempWS):
-    def test_build_every_kind_and_theme(self):
+    def test_build_every_kind(self):
         for f in STARTERS:
             data = json.loads(f.read_text(encoding="utf-8"))
             if data["kind"] == "events":
                 continue
-            for theme in themes.names():
-                with self.subTest(kind=data["kind"], theme=theme):
-                    page = build.render(data, theme)
-                    self.assertNotRegex(page, r"/\*ALS:|<!--ALS:|\{\{(title|lang|theme|version)\}\}")
-                    self.assertIn(f'data-als-theme="{theme}"', page)
-                    blob = re.search(r'<script type="application/json" id="als-data">(.*?)</script>', page, re.S).group(1)
-                    self.assertEqual(json.loads(blob)["title"], data["title"])
+            with self.subTest(kind=data["kind"]):
+                page = build.render(data)
+                self.assertNotRegex(page, r"/\*ALS:|<!--ALS:|\{\{(title|lang|dir|theme|version)\}\}")
+                self.assertNotIn("data-als-theme", page)
+                self.assertIn("--primary-contrast", page)
+                blob = re.search(r'<script type="application/json" id="als-data">(.*?)</script>', page, re.S).group(1)
+                self.assertEqual(json.loads(blob)["title"], data["title"])
 
     def test_data_cannot_break_out_of_script(self):
         data = {"als": "1", "kind": "sheet", "title": "</script><script>alert(1)</script>", "blocks": [{"type": "section", "body": "<!-- x"}]}
-        page = build.render(data, "folio")
+        page = build.render(data)
         blob = re.search(r'<script type="application/json" id="als-data">(.*?)</script>', page, re.S).group(1)
         self.assertEqual(json.loads(blob)["title"], data["title"])
         self.assertNotIn("<title></script>", page)
 
-    def test_theme_priority(self):
-        workspace.init(self.ws)
-        workspace.new_module(self.ws, "ethics", "Ethics", subject="Philosophy", theme="ledger")
-        data = {"als": "1", "kind": "sheet", "title": "x", "module": "ethics", "subject": "Linear algebra", "blocks": [{"type": "section"}]}
-        self.assertEqual(build.choose_theme(data, self.ws)[0], "ledger")
-        self.assertEqual(build.choose_theme(dict(data, theme="clinic"), self.ws)[0], "clinic")
-        self.assertEqual(build.choose_theme(data, self.ws, "folio")[0], "folio")
+    def test_old_theme_field_is_accepted_and_ignored(self):
+        data = {"als": "1", "kind": "sheet", "title": "x", "theme": "folio", "blocks": [{"type": "section"}]}
+        self.assertEqual(validate_data(data)[0], [])
+        self.assertNotIn("data-als-theme", build.render(data))
 
     def test_module_output_path_and_due_embedding(self):
         workspace.init(self.ws)
@@ -127,9 +123,8 @@ class TestBuild(TempWS):
         progress.import_results(self.ws, {"kind": "results", "module": "linear-algebra", "title": "t", "exported": "1",
                                           "date": (dt.date.today() - dt.timedelta(days=5)).isoformat(),
                                           "items": [{"id": "l7-01", "grade": "again"}]})
-        out, theme, _, _ = build.build_file(src, ws=self.ws)
+        out, _ = build.build_file(src, ws=self.ws)
         self.assertEqual(out, paths.module_dir(self.ws, "linear-algebra") / "out" / "deck.html")
-        self.assertEqual(theme, "blueprint")
         blob = re.search(r'id="als-data">(.*?)</script>', out.read_text(encoding="utf-8"), re.S).group(1)
         self.assertEqual(json.loads(blob)["_due"], ["l7-01"])
 
@@ -277,7 +272,7 @@ class TestCLI(TempWS):
         out = self.tmp / "s.json"
         self.assertEqual(self.run_cli("new", "sheet", str(out), "--title", "Kant", "--module", "ethics"), 0)
         self.assertEqual(self.run_cli("build", str(out)), 0)
-        self.assertIn('data-als-theme="folio"', out.with_suffix(".html").read_text(encoding="utf-8"))
+        self.assertIn("--primary-contrast", out.with_suffix(".html").read_text(encoding="utf-8"))
         self.assertEqual(self.run_cli("validate", str(out)), 0)
         self.assertEqual(self.run_cli("ics", str(ROOT / "shared/starters/events.json"), "-o", str(self.tmp / "p.ics")), 0)
         self.assertEqual(self.run_cli("ics-import", str(self.tmp / "p.ics"), "--map", "X=ethics"), 0)
@@ -341,7 +336,7 @@ class TestLessons(TempWS):
         self.assertEqual(settings.resolve(self.ws)["lesson_strict_only"]["from"], "default")
         with self.assertRaises(ValueError):
             settings.save(self.ws, {"mode": "huge"})
-        self.assertEqual(workspace.profile(self.ws)["theme"], "auto")
+        self.assertEqual(workspace.profile(self.ws)["session_minutes"], "45")
         self.assertEqual(workspace.module_info(self.ws, "dl")["title"], "Deep Learning")
         self.assertEqual(self.run_cli("settings", "mode=learn", "--module", "dl"), 0)
         self.assertEqual(settings.resolve(self.ws, "dl")["lesson_mode"]["value"], "learn")
@@ -385,7 +380,7 @@ class TestLessons(TempWS):
         (self.tmp / "fig.png").write_bytes(b"\x89PNG\r\n\x1a\n" + b"0" * 32)
         src = self.tmp / "lesson.json"
         src.write_text(json.dumps(d), encoding="utf-8")
-        out, _, _, _ = build.build_file(src, ws=None)
+        out, _ = build.build_file(src, ws=None)
         page = out.read_text(encoding="utf-8")
         self.assertIn("data:image/png;base64,iVBORw0KGgo", page)
         self.assertIn("ALS.viz", page)
@@ -495,7 +490,7 @@ class TestExplainAndRtl(TempWS):
     def test_rtl_page(self):
         d = json.loads((ROOT / "examples/calculus-ar/lesson-derivative.json").read_text(encoding="utf-8"))
         self.assertTrue(build.is_rtl(d))
-        page = build.render(d, "blueprint")
+        page = build.render(d)
         self.assertIn('dir="rtl"', page)
         self.assertIn("ALS_I18N", page)
         self.assertFalse(build.is_rtl({"lang": "en"}))
@@ -523,23 +518,16 @@ class TestExplainAndRtl(TempWS):
         for lang, got in have.items():
             self.assertEqual([k for k in keys if k not in got], [], lang)
 
-    def test_themes_keep_status_bar_and_rtl_fonts(self):
-        reg = themes.registry()["themes"]
-        for name, t in reg.items():
-            self.assertTrue(t.get("fontsRtl"), name)
-            css = (paths.DESIGN / (name + ".css")).read_text(encoding="utf-8")
-            self.assertIn('[dir="rtl"]', css, name)
-            self.assertIn("--status-bg", css, name)
-        self.assertEqual(themes.route("الفلسفة")[0], "folio")
-
     def test_javascript_unit_tests(self):
         import shutil as sh
         import subprocess
         node = sh.which("node")
         if not node:
             self.skipTest("node is not installed")
-        res = subprocess.run([node, str(ROOT / "tests" / "js" / "test_core.js")], capture_output=True, text=True)
-        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        for script in sorted((ROOT / "tests" / "js").glob("test_*.js")):
+            with self.subTest(script=script.name):
+                res = subprocess.run([node, str(script)], capture_output=True, text=True)
+                self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
 
     def test_prerequisite_advice(self):
         workspace.init(self.ws)
@@ -710,7 +698,7 @@ class TestVisualLessonV4(TempWS):
             "bridge": "A derivative near zero multiplies incoming gradients by nearly zero during backpropagation.",
             "src": "L1 s.8",
         })
-        page = build.render(d, "blueprint")
+        page = build.render(d)
         # Verify OWN_HEAD no longer traps s.lead, and bridge + step caption markers + zero-shift / autoscroll / linear sweep exist
         self.assertIn("if (s.lead && s.layout !== 'title' && s.layout !== 'section')", page)
         self.assertIn("if (s.bridge)", page)
@@ -860,13 +848,53 @@ class TestVisualLessonV4(TempWS):
 
     def test_template_renders_numbered_steps_full_depth_print_and_grid_styles(self):
         d = self.base_lesson()
-        page = build.render(d, "blueprint")
+        page = build.render(d)
         self.assertIn("ls-deriv-row.has-num", page)
         self.assertIn("d-fill-good", page)
         self.assertIn("d-heat", page)
         self.assertIn("print-color-adjust: exact", page)
         self.assertIn("if (!q.get('depth') && depths.indexOf('deep') > -1)", page)
         self.assertIn("opt.classList.add('is-right')", page)
+        self.assertIn("svg.style.maxWidth = w + 'px'", page)
+
+    def test_wide_figure_warnings(self):
+        # 1. Flow needing more than 3 wrapped rows warns (not an error); dir='down' clears it
+        nodes = [f"n{i}: Stage {i}" for i in range(1, 15)]
+        edges = [f"n{i}>n{i + 1}: step {i}" for i in range(1, 14)]
+        d = {
+            "als": "1", "kind": "lesson", "title": "Wide figures", "mode": "present",
+            "slides": [
+                {"layout": "flow", "title": "Long pipeline", "nodes": nodes, "edges": edges},
+                {"layout": "flow", "title": "Tall pipeline", "dir": "down", "nodes": nodes, "edges": edges},
+                {"layout": "tree", "title": "Wide tree", "root": ["Root", "L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8"]},
+                {"layout": "grid", "title": "Wide grid", "cells": [[1] * 20, [2] * 20]},
+            ],
+        }
+        errs, warns = validate_data(d)
+        self.assertEqual(errs, [])
+        joined = "\n".join(warns)
+        self.assertIn("wrap onto", joined)
+        self.assertIn("stages top to bottom", joined)
+        self.assertIn("tree has 8 leaves", joined)
+        self.assertIn("grid has 20 total columns", joined)
+        self.assertIn("split the figure over two slides", joined)
+
+        # Compact figures (<= 3 rows flow, 3-leaf tree, 2x2 grid) produce no wide-figure warnings
+        d_ok = {
+            "als": "1", "kind": "lesson", "title": "Compact figures", "mode": "present",
+            "slides": [
+                {"layout": "flow", "title": "Ten-stage flow wraps in 3 rows", "nodes": nodes[:10], "edges": edges[:9]},
+                {"layout": "flow", "title": "Downward flow", "dir": "down", "nodes": nodes[:5], "edges": edges[:4]},
+                {"layout": "tree", "title": "Small tree", "root": ["Root", ["Left", "A", "B"], "Right"]},
+                {
+                    "layout": "grid", "title": "Small grid",
+                    "label": "Joint distribution $P(X=x, Y=y)$",
+                    "rowLabels": ["$X=0$", "$X=1$"], "colLabels": ["$Y=0$", "$Y=1$"],
+                    "heat": True, "cells": [[0.4, 0.1], [0.1, 0.4]],
+                },
+            ],
+        }
+        self.assertEqual(validate_data(d_ok), ([], []))
 
 
 if __name__ == "__main__":

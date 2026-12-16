@@ -7,7 +7,6 @@
   'use strict';
 
   var ALS = (window.ALS = window.ALS || {});
-  var THEMES = window.ALS_THEMES || {};
   var I18N = window.ALS_I18N || {};
   var KATEX = 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/';
   var RTL_LANGS = { ar: 1, he: 1, fa: 1, ur: 1, ps: 1, sd: 1, ckb: 1, yi: 1, dv: 1, ug: 1 };
@@ -456,7 +455,6 @@
 
   /* ---------------- icons ---------------- */
   var P = {
-    palette: '<circle cx="13.5" cy="6.5" r="1.2"/><circle cx="17.5" cy="10.5" r="1.2"/><circle cx="8.5" cy="7.5" r="1.2"/><circle cx="6.5" cy="12.5" r="1.2"/><path d="M12 2a10 10 0 0 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.3A5.7 5.7 0 0 0 22 9.7C22 5.4 17.5 2 12 2z"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
     shuffle: '<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>',
@@ -494,25 +492,20 @@
     return ALS.el('button', { type: 'button', class: 'als-btn als-btn--ghost als-iconbtn ' + (extraClass || ''), 'aria-label': label, title: label, html: ALS.icon(name), onclick: onclick });
   };
 
-  /* ---------------- theme + mode ---------------- */
+  /* ---------------- fonts + mode ---------------- */
   var root = document.documentElement;
   var media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
-  ALS.loadFonts = function (name) {
-    var t = THEMES[name];
-    if (!t) return;
-    [['fonts', name], ['fontsRtl', name + '-rtl']].forEach(function (f) {
-      if (!t[f[0]] || (f[0] === 'fontsRtl' && !ALS.rtl) || ALS.$('link[data-als-fonts="' + f[1] + '"]')) return;
-      document.head.appendChild(ALS.el('link', { rel: 'stylesheet', href: t[f[0]], 'data-als-fonts': f[1] }));
-    });
+  /* Web fonts load when online; theme.css falls back to system fonts offline. */
+  var FONTS = {
+    ltr: 'https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&display=swap',
+    rtl: 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap'
   };
-
-  ALS.setTheme = function (name, persist) {
-    if (!THEMES[name]) name = root.getAttribute('data-als-default') || Object.keys(THEMES)[0];
-    root.setAttribute('data-als-theme', name);
-    ALS.loadFonts(name);
-    if (persist) ALS.store.set('theme', name);
-    ALS.$$('[data-theme-option]').forEach(function (b) { b.setAttribute('aria-checked', String(b.getAttribute('data-theme-option') === name)); });
+  ALS.loadFonts = function () {
+    ['ltr', 'rtl'].forEach(function (k) {
+      if ((k === 'rtl' && !ALS.rtl) || ALS.$('link[data-als-fonts="' + k + '"]')) return;
+      document.head.appendChild(ALS.el('link', { rel: 'stylesheet', href: FONTS[k], 'data-als-fonts': k }));
+    });
     setTimeout(function () { ALS.fitMath(document); }, 400);
   };
 
@@ -528,29 +521,6 @@
     }
   };
   if (media && media.addEventListener) media.addEventListener('change', ALS.applyMode);
-
-  function themeMenu() {
-    var wrap = ALS.el('div', { class: 'als-menu als-noprint' });
-    var btn = ALS.iconBtn('palette', T('Choose design'), function (e) {
-      e.stopPropagation();
-      wrap.setAttribute('data-open', wrap.getAttribute('data-open') === 'true' ? 'false' : 'true');
-    });
-    btn.setAttribute('aria-haspopup', 'menu');
-    var panel = ALS.el('div', { class: 'als-menu-panel', role: 'menu' });
-    Object.keys(THEMES).forEach(function (name) {
-      var t = THEMES[name];
-      var sw = ALS.el('span', { class: 'als-swatch', style: 'background: linear-gradient(135deg,' + t.swatch[0] + ' 50%,' + t.swatch[1] + ' 50%)' });
-      var label = ALS.el('span', { html: ALS.esc(t.label) + '<small>' + ALS.esc(T(t.short || '')) + '</small>' });
-      panel.appendChild(ALS.el('button', {
-        type: 'button', class: 'als-menu-item', role: 'menuitemradio', 'data-theme-option': name,
-        onclick: function () { ALS.setTheme(name, true); wrap.setAttribute('data-open', 'false'); }
-      }, [sw, label]));
-    });
-    document.addEventListener('click', function (e) { if (!wrap.contains(e.target)) wrap.setAttribute('data-open', 'false'); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') wrap.setAttribute('data-open', 'false'); });
-    wrap.appendChild(btn); wrap.appendChild(panel);
-    return wrap;
-  }
 
   /* ---------------- collapsible panels ----------------
      A panel is any element tagged with ALS.panel(id, node). Ids: header, sidebar, controls, status.
@@ -600,7 +570,7 @@
     }
   };
 
-  /* Top bar: title, optional actions, theme menu and mode toggle. */
+  /* Top bar: title, optional actions and the light/dark toggle. */
   ALS.topbar = function (actions) {
     var d = ALS.data;
     var bar = ALS.panel('header', ALS.el('header', { class: 'als-topbar' }));
@@ -613,7 +583,6 @@
     shell.appendChild(brand);
     shell.appendChild(ALS.el('div', { class: 'als-spacer' }));
     (actions || []).forEach(function (a) { if (a) shell.appendChild(a); });
-    shell.appendChild(themeMenu());
     var modeBtn = ALS.iconBtn('moon', T('Switch to dark mode'), function () {
       var dark = root.getAttribute('data-als-mode') === 'dark';
       ALS.store.globalSet('mode', dark ? 'light' : 'dark');
@@ -772,7 +741,7 @@
     var stored = ALS.store.globalGet(hideKey(), null);
     root.setAttribute('data-als-hide', stored != null ? stored : (window.innerWidth < 1000 ? 'sidebar' : ''));
     timer.total = ALS.store.get('time', 0) || 0;
-    ALS.setTheme(ALS.store.get('theme', root.getAttribute('data-als-theme')));
+    ALS.loadFonts();
     ALS.applyMode();
     if (ALS.hasMath(node.textContent)) ALS.loadKatex();
     ALS.onKey({ 'z': ALS.zen, 'Z': ALS.zen, 'b': function () { ALS.togglePanel('status'); }, 'B': function () { ALS.togglePanel('status'); } });

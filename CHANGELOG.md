@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **One design system in the spirit of shadcn/ui.** The four subject themes (Blueprint, Folio, Clinic, Ledger), subject routing, the theme picker and `als.py theme` are gone. Every page uses `shared/design-systems/theme.css`: neutral greys, near-black primary buttons, hairline borders, small shadows, Geist and Geist Mono (IBM Plex Sans Arabic for right-to-left), with a blue accent kept for diagrams and highlights. `base.css` follows shadcn's component shapes: cards, 36px buttons and inputs with a focus ring, tabs-style segmented controls, badges, alerts, popover menus and toasts. Light/dark switching is unchanged. `--theme` flags and `theme:` in `profile.md`/`module.md` are removed; a `theme` field in older data files still validates and is ignored.
+- **Consistent figure sizing in lessons.** Every lesson SVG is capped at its natural `viewBox` width so small figures are never magnified, small single grids (≤ 3×3) use 56-unit cells, and grid layouts include the grid title in the `viewBox` width. Wide horizontal `flow` diagrams without manual `at` positions wrap onto balanced rows automatically, and `validate` warns when a flow, tree, or grid will still be too wide to read comfortably.
+
 ## 0.3.0 - 2026-11-12
 
 Feedback round on the visual lessons: typography, animation, layout, design, accessibility, languages and

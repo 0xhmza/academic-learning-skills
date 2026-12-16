@@ -12,7 +12,7 @@ to use a workspace other than `$ALS_HOME` or `./study`.
 | `ALS init --name N --programme P --timezone TZ --languages "en, de" --goals "a; b"` | Create `profile.md`, `notes/`, `calendar/`, `modules/` |
 | `ALS remember "text"` / `--avoid` | Append a dated bullet to `## Remember` / `## Avoid` in the profile |
 | `ALS note "Title" "text"` (`-` for stdin) `--module id` | Save `notes/YYYY-MM-DD-title.md` |
-| `ALS module new <id> --title T [--code C --term T --exam-date YYYY-MM-DD --subject S --theme X]` | Create a module folder |
+| `ALS module new <id> --title T [--code C --term T --exam-date YYYY-MM-DD --subject S]` | Create a module folder |
 | `ALS module list` | List modules |
 | `ALS module log <id> --text "…"` | Append to the module's `## Log` |
 | `ALS status` / `--json` | Due reviews, deadlines, weak topics, remembered preferences, next steps |
@@ -28,7 +28,6 @@ to use a workspace other than `$ALS_HOME` or `./study`.
 | `ALS extract <pdf…> [--module id \| -o dir] [--pages 1-20] [--images thin\|all] [--dpi 80] [--toc] [--keep-builds] [--layout]` | Page-numbered text (`=== <name> p.N ===`) for citing; reports pages without text and merges build-up slides; `--images` renders pages as PNG (for viewing or `figure` slides). Needs Poppler, `pypdf` or `pymupdf` |
 | `ALS validate <files…>` | Schema + semantic checks; prints errors and warnings. Folders and quoted globs (`"data/lesson-*.json"`) are expanded |
 | `ALS build <files…> [-o out.html] [--theme X] [--no-due]` | Build themed, self-contained HTML. Files in `modules/<id>/data/` build to `modules/<id>/out/`. Folders and quoted globs are expanded |
-| `ALS theme "<subject>"` / `--list` | Show which design system a subject routes to |
 | `ALS anki <deck.json> [--format apkg\|anki-tsv\|quizlet\|csv] [-o out]` | Export a deck. `.apkg` needs `genanki`; falls back to Anki text import |
 | `ALS pdf <page.html> [-o out.pdf] [--query "solutions=end"]` | Headless Chrome/Edge print. Query options: exam `solutions=off\|inline\|end`, `space=on\|off`; lesson and deck `print=1`; lesson `depth=brief\|medium\|deep`, `more=1` |
 

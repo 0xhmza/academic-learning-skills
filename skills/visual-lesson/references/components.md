@@ -97,8 +97,8 @@ grid) when `steps` is omitted. `ALS build` fails on unknown ids and prints all v
 - Node: `"id: Label"` or `{ id, label, sub, style: "accent"|"accent2"|"good"|"bad", shape: "box"|"pill"|"circle", at: [col, row] }`.
 - Edge: `"a>b"`, `"a>b: label"`, chain `"a>b>c"`, `["a", "b", "label"]`, or `{ from, to, label, style, curve }`.
   Back edges and multi-column skip edges that would cross an intermediate box curve automatically; set
-  `curve` (positive/negative px) to steer residual or skip paths manually. Columns size to their widest
-  node so multi-stage horizontal pipelines stay compact.
+  `curve` (positive/negative px) to steer residual or skip paths manually. Wide horizontal flows without
+  `at` wrap onto balanced rows automatically.
 - `dir`: `"right"` (default) or `"down"`. Ids: node ids and `a>b`. Auto steps: one node per step (`len(nodes)`).
 - **Pipeline & index integrity:**
   - Complete the dataflow end to end instead of leaving an active branch dangling mid-computation (for

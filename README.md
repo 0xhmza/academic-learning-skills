@@ -35,16 +35,12 @@ means changing the JSON and rebuilding.
 
 ## Design systems
 
-Every page picks a design from its subject and can switch theme and light/dark mode in the page itself.
+Every page uses one design system in the spirit of [shadcn/ui](https://ui.shadcn.com): neutral greys,
+near-black primary buttons, hairline borders, small shadows and Geist type, with a blue accent kept for
+diagrams and highlights. Each page switches between light and dark mode itself, and Arabic pages use
+IBM Plex Sans Arabic. No React or Tailwind is involved: the look is plain CSS (`shared/design-systems/`).
 
-| Theme | Subjects | Look |
-|---|---|---|
-| **Blueprint** | maths, physics, CS, engineering | inspired by tailwindcss.com: near-black/white, sky accent, Inter + mono labels, hairline grid |
-| **Folio** | philosophy, literature, history, languages, arts | a literary quarterly: Fraunces and Newsreader, warm paper, plum ink |
-| **Clinic** | biology, medicine, chemistry, psychology | IBM Plex, teal and violet, soft cards, diagram-first |
-| **Ledger** | economics, business, law, social science | the financial pages: DM Serif Display over DM Sans, newsprint, Oxford blue, tabular figures |
-
-See `examples/showcase/` for one page of each (build them with `python tools/build_examples.py`).
+See `examples/showcase/` for example pages (build them with `python tools/build_examples.py`).
 
 ## Install
 
@@ -138,7 +134,7 @@ Reference: `shared/references/cli.md`.
 ## Development
 
 ```
-python -m unittest discover tests -v     # 38 tests: schemas, build, themes, SRS, ICS, Anki, workspace, CLI, RTL, i18n, plugin layout
+python -m unittest discover tests -v     # 38 tests: schemas, build, design tokens, SRS, ICS, Anki, workspace, CLI, RTL, i18n, plugin layout
 node tests/js/test_core.js               # maths conversion and translations (also run by the unittest suite)
 python tools/i18n_keys.py                # interface strings missing from a language
 python tools/build_examples.py           # rebuild examples/showcase/
@@ -149,8 +145,8 @@ Repository layout and conventions: [CLAUDE.md](CLAUDE.md). Changes: [CHANGELOG.m
 ## Credits
 
 - Concept inspired by *Academic Research Skills* by Cheng-I Wu (CC BY-NC 4.0). No text or code is copied from it.
-- Blueprint colours come from the MIT-licensed Tailwind CSS palette; Tailwind is a trademark of Tailwind Labs, and this project is not affiliated with it.
-- Fonts (Inter, JetBrains Mono, EB Garamond, Cormorant Garamond, IBM Plex, Libre Franklin, Source Serif 4) are served by Google Fonts under the SIL Open Font License. Maths is rendered with KaTeX (MIT).
+- The look follows shadcn/ui (MIT); colours are its neutral palette plus Tailwind CSS colours (MIT). This project is not affiliated with either.
+- Fonts (Geist, Geist Mono, IBM Plex Sans Arabic) are served by Google Fonts under the SIL Open Font License. Maths is rendered with KaTeX (MIT).
 
 ## License
 

@@ -284,6 +284,208 @@ def math_lint(data, target: list[str]) -> None:
         target.append(f"… and {len(hits) - 10} more maths problems")
 
 
+# Simple width estimates mirroring constants in shared/templates/viz.js
+# (Python cannot run the JS layout directly).
+VIZ_MAX_W = 800
+VIZ_MAX_FLOW_ROWS = 3
+VIZ_MAX_H = 540  # the page limits a figure to 56% of the screen height
+
+
+def _plain_len(s) -> int:
+    t = "" if s is None else str(s)
+    if "$" not in t and "\\" not in t:
+        return len(t)
+    t = re.sub(r"\\[a-zA-Z]+", "x", t)
+    return len(re.sub(r"[${}^_\\]", "", t))
+
+
+def _text_w(s, px: float = 7.6) -> float:
+    return _plain_len(s) * px
+
+
+def _node_w(n: dict) -> float:
+    lw = _text_w(n.get("label"), 7.6)
+    sw = _text_w(n.get("sub"), 6.4)
+    if n.get("shape") == "circle":
+        return max(24.0, max(lw, sw) / 2.0 + 12.0) * 2.0
+    return max(92.0, max(lw, sw) + 34.0)
+
+
+def _flow_has_labels(raw_edges) -> bool:
+    for e in raw_edges or []:
+        if isinstance(e, str) and ":" in e and e.partition(":")[2].strip():
+            return True
+        if isinstance(e, list) and len(e) >= 3 and str(e[2] or "").strip():
+            return True
+        if isinstance(e, dict) and str(e.get("label") or "").strip():
+            return True
+    return False
+
+
+def _tree_metrics(root, shape: str | None) -> tuple[int, float]:
+    leaves = 0
+    max_w = 0.0
+
+    def walk(t) -> None:
+        nonlocal leaves, max_w
+        if isinstance(t, str):
+            node, kids = {"label": t, "shape": shape}, []
+        elif isinstance(t, list) and t:
+            node, kids = {"label": str(t[0]), "shape": shape}, t[1:]
+        elif isinstance(t, dict):
+            node, kids = {"label": t.get("label"), "sub": t.get("sub"), "shape": shape}, t.get("children") or []
+        else:
+            return
+        max_w = max(max_w, _node_w(node))
+        if not kids:
+            leaves += 1
+        else:
+            for k in kids:
+                walk(k)
+
+    walk(root)
+    return leaves, max_w
+
+
+def _warn_wide_figure(p: str, s: dict, warns: list[str]) -> None:
+    layout = s.get("layout")
+    if layout == "flow":
+        nodes = [viz_ids.parse_node(n) for n in s.get("nodes") or []]
+        if not nodes:
+            return
+        by_id = {str(n.get("id") or ""): n for n in nodes}
+        edges = [(a, b) for a, b in viz_ids.parse_edges(s.get("edges")) if a in by_id and b in by_id]
+        outs: dict[str, list[tuple[int, str]]] = {nid: [] for nid in by_id}
+        for idx, (a, b) in enumerate(edges):
+            outs[a].append((idx, b))
+        state: dict[str, int] = {}
+        back: set[int] = set()
+
+        def visit(nid: str) -> None:
+            state[nid] = 1
+            for idx, nxt in outs[nid]:
+                if state.get(nxt) == 1:
+                    back.add(idx)
+                elif not state.get(nxt):
+                    visit(nxt)
+            state[nid] = 2
+
+        for n in nodes:
+            nid = str(n.get("id") or "")
+            if nid and not state.get(nid):
+                visit(nid)
+        layer: dict[str, int] = {str(n.get("id") or ""): 0 for n in nodes}
+        for _ in range(len(nodes)):
+            moved = False
+            for idx, (a, b) in enumerate(edges):
+                if idx not in back and a != b and layer[b] < layer[a] + 1:
+                    layer[b] = layer[a] + 1
+                    moved = True
+            if not moved:
+                break
+        col_map: dict[int, list[dict]] = {}
+        has_manual = False
+        for n in nodes:
+            at = n.get("at")
+            if isinstance(at, list) and at and isinstance(at[0], (int, float)):
+                has_manual = True
+                c = int(at[0])
+            else:
+                c = layer[str(n.get("id") or "")]
+            col_map.setdefault(c, []).append(n)
+        max_c = max(col_map) if col_map else -1
+        cols = [col_map.get(c, []) for c in range(max_c + 1)]
+        if s.get("dir") == "down":
+            max_w = max((_node_w(n) for n in nodes), default=92.0)
+            max_n = max((len(col) for col in cols), default=0)
+            est_w = max_n * (max_w + 28.0) - 28.0 + 36.0
+            if est_w > VIZ_MAX_W:
+                warns.append(
+                    f"{p}: flow is ~{int(round(est_w))}px wide (max ~{VIZ_MAX_W}px); "
+                    "split the figure over two slides or shorten labels"
+                )
+            est_h = len(cols) * 90.0 - 46.0 + 36.0
+            if est_h > VIZ_MAX_H:
+                warns.append(
+                    f"{p}: flow has {len(cols)} stages top to bottom (~{int(round(est_h))}px tall, max ~{VIZ_MAX_H}px); "
+                    "split the figure over two slides"
+                )
+            return
+        gap = 78.0 if _flow_has_labels(s.get("edges")) else 56.0
+        pad = 18.0
+        col_w = [max([92.0] + [_node_w(n) for n in col]) for col in cols]
+        if not col_w:
+            return
+        if has_manual:
+            est_w = pad * 2 + sum(col_w) + max(0, len(col_w) - 1) * gap
+            if est_w > VIZ_MAX_W:
+                warns.append(
+                    f"{p}: flow with manual 'at' positions is ~{int(round(est_w))}px wide (max ~{VIZ_MAX_W}px); "
+                    "split the figure over two slides, shorten labels, or use dir='down'"
+                )
+            return
+        rows = 1
+        cur = pad * 2 + col_w[0]
+        for w in col_w[1:]:
+            if cur + gap + w <= VIZ_MAX_W:
+                cur += gap + w
+            else:
+                rows += 1
+                cur = pad * 2 + w
+        if rows > VIZ_MAX_FLOW_ROWS:
+            warns.append(
+                f"{p}: flow would wrap onto {rows} rows (max {VIZ_MAX_FLOW_ROWS}); "
+                "split the figure over two slides or shorten labels"
+            )
+    elif layout == "tree":
+        leaves, max_w = _tree_metrics(s.get("root"), s.get("shape"))
+        est_w = max(1, leaves) * (max_w + 18.0) + 32.0
+        if est_w > VIZ_MAX_W:
+            warns.append(
+                f"{p}: tree has {leaves} leaves (~{int(round(est_w))}px wide, max ~{VIZ_MAX_W}px); "
+                "split the figure over two slides or shorten labels"
+            )
+    elif layout == "grid":
+        grids = s.get("grids") or [{
+            "cells": s.get("cells") or [],
+            "label": s.get("label"),
+            "op": s.get("op"),
+            "rowLabels": s.get("rowLabels"),
+            "colLabels": s.get("colLabels"),
+        }]
+        g0_rows = grids[0].get("cells") or []
+        g0_cols = max([len(grids[0].get("colLabels") or [])] + [len(r) for r in g0_rows], default=0)
+        size = float(s.get("cell") or (56 if len(grids) == 1 and len(g0_rows) <= 3 and g0_cols <= 3 else 40))
+        total_cols = 0
+        est_w = 32.0
+        for idx, g in enumerate(grids):
+            rows = g.get("cells") or []
+            r_labs = g.get("rowLabels") or []
+            c_labs = g.get("colLabels") or []
+            cols = max([len(c_labs)] + [len(r) for r in rows], default=0)
+            total_cols += cols
+            wide = size
+            for r in rows:
+                for v in r:
+                    wide = max(wide, _text_w("" if v is None else v, 7.6) + 14.0)
+            for lbl in c_labs:
+                wide = max(wide, _text_w("" if lbl is None else lbl, 6.8) + 12.0)
+            rlw = (max((_text_w("" if lbl is None else lbl, 6.8) for lbl in r_labs), default=0.0) + 12.0) if r_labs else 0.0
+            op = g.get("op")
+            if op:
+                op_s = str(op)
+                est_w += max(34.0, _text_w(op_s, 7.6) + 18.0) if "$" in op_s else 34.0
+            lbl_w = _text_w(g.get("label"), 7.6) if g.get("label") else 0.0
+            est_w += max(rlw + cols * wide, lbl_w)
+            if idx > 0:
+                est_w += 18.0
+        if est_w > VIZ_MAX_W:
+            warns.append(
+                f"{p}: grid has {total_cols} total columns (~{int(round(est_w))}px wide, max ~{VIZ_MAX_W}px); "
+                "split the figure over two slides or shorten labels"
+            )
+
+
 def _step_tokens(p: str, s: dict, known: set[str], errs: list[str], warns: list[str], strict_captions: bool) -> None:
     """Check a diagram-like slide's steps: 'id' reveals, '-id' hides, '!id' emphasises for one step."""
     for g in s.get("steps") or []:
@@ -400,6 +602,7 @@ def _lesson(data: dict, errs: list[str], warns: list[str]) -> None:
                         nid = str(n.get("id") or "")
                         if nid and nid not in connected:
                             warns.append(f"{p}: flow node {nid!r} has no connecting edges; connect it into the pipeline or remove it")
+            _warn_wide_figure(p, s, warns)
         if known is not None:
             _step_tokens(p, s, known, errs, warns, strict_captions=(mode == "learn"))
 

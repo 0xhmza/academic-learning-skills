@@ -1,4 +1,4 @@
-"""Assemble a self-contained HTML page from a template, the design systems and a JSON data file."""
+"""Assemble a self-contained HTML page from a template, the design system and a JSON data file."""
 from __future__ import annotations
 
 import base64
@@ -7,8 +7,8 @@ import json
 import re
 from pathlib import Path
 
-from . import progress, themes, workspace
-from .paths import TEMPLATE_FOR_KIND, TEMPLATES, module_of, read_json, version
+from . import progress
+from .paths import DESIGN, TEMPLATE_FOR_KIND, TEMPLATES, module_of, read_json, version
 from .validate import validate_data
 
 EARLY = (
@@ -28,25 +28,9 @@ def _safe_json(data) -> str:
     return s.replace("</", "<\\/").replace("<!--", "<\\u0021--").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
 
 
-def choose_theme(data: dict, ws: Path | None, override: str | None = None) -> tuple[str, str]:
-    valid = set(themes.names())
-    if override:
-        if override not in valid:
-            raise BuildError(f"unknown theme {override!r}; choose from {sorted(valid)}")
-        return override, "chosen with --theme"
-    if data.get("theme") in valid:
-        return data["theme"], "set in the data file"
-    mod = data.get("module")
-    if ws and mod:
-        mt = workspace.module_info(ws, mod).get("theme")
-        if mt in valid:
-            return mt, f"set in modules/{mod}/module.md"
-    if ws:
-        pt = workspace.profile(ws).get("theme")
-        if pt in valid:
-            return pt, "set in profile.md"
-    mod_info = workspace.module_info(ws, mod) if ws and mod else {}
-    return themes.route(data.get("subject"), mod_info.get("subject"), mod_info.get("title"), data.get("title"))
+def css_bundle() -> str:
+    """base.css (the component contract) followed by theme.css (the tokens)."""
+    return "\n".join((DESIGN / f).read_text(encoding="utf-8") for f in ("base.css", "theme.css"))
 
 
 RTL_LANGS = {"ar", "he", "fa", "ur", "ps", "sd", "ckb", "yi", "dv", "ug"}
@@ -59,25 +43,23 @@ def is_rtl(data: dict) -> bool:
     return str(data.get("lang") or "en").split("-")[0].lower() in RTL_LANGS
 
 
-def render(data: dict, theme: str) -> str:
+def render(data: dict) -> str:
     kind = data.get("kind")
     tpl_name = TEMPLATE_FOR_KIND.get(kind)
     if not tpl_name:
         raise BuildError(f"no template for kind {kind!r}")
     tpl = (TEMPLATES / tpl_name).read_text(encoding="utf-8")
     core = (TEMPLATES / "i18n.js").read_text(encoding="utf-8") + "\n" + (TEMPLATES / "core.js").read_text(encoding="utf-8")
-    reg = json.dumps(themes.runtime_registry(), ensure_ascii=False)
     out = (
         tpl.replace("{{lang}}", html.escape(data.get("lang") or "en", quote=True))
         .replace("{{dir}}", "rtl" if is_rtl(data) else "ltr")
-        .replace("{{theme}}", theme)
         .replace("{{title}}", html.escape(data.get("title", "Study"), quote=False))
         .replace("{{version}}", version())
     )
     for marker, value in (
         ("/*ALS:EARLY*/", EARLY),
-        ("/*ALS:CSS*/", themes.css_bundle()),
-        ("/*ALS:CORE*/", "window.ALS_THEMES=" + reg + ";\n" + core),
+        ("/*ALS:CSS*/", css_bundle()),
+        ("/*ALS:CORE*/", core),
     ):
         if marker not in out:
             raise BuildError(f"template {tpl_name} is missing marker {marker}")
@@ -123,7 +105,7 @@ def default_output(src: Path) -> Path:
     return src.with_suffix(".html")
 
 
-def build_file(src: Path, out: Path | None = None, theme: str | None = None, ws: Path | None = None, embed_due: bool = True) -> tuple[Path, str, str, list[str]]:
+def build_file(src: Path, out: Path | None = None, ws: Path | None = None, embed_due: bool = True) -> tuple[Path, list[str]]:
     data = read_json(src)
     errs, warns = validate_data(data)
     if errs:
@@ -134,16 +116,15 @@ def build_file(src: Path, out: Path | None = None, theme: str | None = None, ws:
         ids = progress.due(ws, data["module"]).get(data["module"], [])
         known = {c["id"] for c in data["cards"]}
         data["_due"] = [i for i in ids if i in known]
-    chosen, reason = choose_theme(data, ws, theme)
     warns = warns + embed_images(data, Path(src).resolve().parent)
-    page = render(data, chosen)
+    page = render(data)
     out = (out or default_output(src)).resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(page, encoding="utf-8")
-    return out, chosen, reason, warns
+    return out, warns
 
 
-def build_data(data: dict, out: Path, theme: str) -> Path:
+def build_data(data: dict, out: Path) -> Path:
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(render(data, theme), encoding="utf-8")
+    out.write_text(render(data), encoding="utf-8")
     return out

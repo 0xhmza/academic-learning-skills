@@ -104,7 +104,7 @@ hand off to `practice` (error-log mode) if the student wants to work on them.
 
 ### Route
 
-Hand the task to the matching skill and pass along the module id, theme and relevant preferences.
+Hand the task to the matching skill and pass along the module id and relevant preferences.
 
 | Task | Skill |
 |---|---|

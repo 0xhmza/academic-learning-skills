@@ -283,6 +283,80 @@
     return body;
   }
 
+  function orthoPath(pts, maxR) {
+    var d = 'M' + r1(pts[0][0]) + ' ' + r1(pts[0][1]);
+    for (var i = 1; i < pts.length - 1; i++) {
+      var p0 = pts[i - 1], p1 = pts[i], p2 = pts[i + 1];
+      var dx1 = p1[0] - p0[0], dy1 = p1[1] - p0[1], l1 = Math.sqrt(dx1 * dx1 + dy1 * dy1);
+      var dx2 = p2[0] - p1[0], dy2 = p2[1] - p1[1], l2 = Math.sqrt(dx2 * dx2 + dy2 * dy2);
+      var rad = Math.min(maxR, l1 / 2, l2 / 2);
+      if (rad > 0.5) {
+        d += ' L' + r1(p1[0] - dx1 / l1 * rad) + ' ' + r1(p1[1] - dy1 / l1 * rad) +
+          ' Q' + r1(p1[0]) + ' ' + r1(p1[1]) + ' ' + r1(p1[0] + dx2 / l2 * rad) + ' ' + r1(p1[1] + dy2 / l2 * rad);
+      } else {
+        d += ' L' + r1(p1[0]) + ' ' + r1(p1[1]);
+      }
+    }
+    var last = pts[pts.length - 1];
+    return d + ' L' + r1(last[0]) + ' ' + r1(last[1]);
+  }
+  function wrapArrow(a, b, midY, style, label, W) {
+    var cls = strokeCls(style, 'line'), mk = 'als-arrow' + (style && STYLES[style] && style !== 'line' ? '-' + style : '');
+    var pts = [], hx1, hx2;
+    if (a._ri === a._colLen - 1) {
+      hx1 = a._x;
+      pts.push([a._x, a._y + a._b.h / 2], [a._x, midY]);
+    } else {
+      hx1 = Math.min(W - 6, a._x + a._b.w / 2 + 12);
+      pts.push([a._x + a._b.w / 2, a._y], [hx1, a._y], [hx1, midY]);
+    }
+    if (b._ri === 0) {
+      hx2 = b._x;
+      pts.push([b._x, midY], [b._x, b._y - b._b.h / 2 - 3]);
+    } else {
+      hx2 = Math.max(6, b._x - b._b.w / 2 - 12);
+      pts.push([hx2, midY], [hx2, b._y], [b._x - b._b.w / 2 - 3, b._y]);
+    }
+    var body = '<path class="' + cls + ' ls-draw-linear" stroke-width="1.8" marker-end="url(#' + mk + ')" d="' + orthoPath(pts, 10) + '"/>';
+    if (label) body += '<g class="ls-fade-in">' + text((hx1 + hx2) / 2, midY - 6, label, 'd-text-muted d-halo') + '</g>';
+    return body;
+  }
+  function balanceCols(colMain, gapMain, pad, maxW) {
+    var C = colMain.length, pref = [0], i, j, r;
+    for (i = 0; i < C; i++) pref.push(pref[i] + colMain[i]);
+    function rowW(a, b) { return pad * 2 + (pref[b] - pref[a]) + (b - a - 1) * gapMain; }
+    var K = 1, cur = pad * 2 + colMain[0];
+    for (i = 1; i < C; i++) {
+      if (cur + gapMain + colMain[i] <= maxW) cur += gapMain + colMain[i];
+      else { K++; cur = pad * 2 + colMain[i]; }
+    }
+    var avg = (pad * 2 * K + pref[C] + (C - K) * gapMain) / K;
+    var dp = [], prev = [];
+    for (r = 0; r <= K; r++) {
+      dp[r] = []; prev[r] = [];
+      for (j = 0; j <= C; j++) { dp[r][j] = Infinity; prev[r][j] = 0; }
+    }
+    dp[0][0] = 0;
+    for (r = 1; r <= K; r++) {
+      for (j = r; j <= C; j++) {
+        for (i = j - 1; i >= r - 1; i--) {
+          if (dp[r - 1][i] === Infinity) continue;
+          var w = rowW(i, j);
+          if (j - i > 1 && w > maxW) break;
+          var diff = w - avg, cost = dp[r - 1][i] + diff * diff;
+          if (cost < dp[r][j]) { dp[r][j] = cost; prev[r][j] = i; }
+        }
+      }
+    }
+    var bands = [], end = C;
+    for (r = K; r >= 1; r--) {
+      var start = prev[r][end];
+      bands.unshift({ lo: start, hi: end, w: rowW(start, end) });
+      end = start;
+    }
+    return bands;
+  }
+
   V.flow = function (s) {
     var nodes = (s.nodes || []).map(parseNode), edges = parseEdges(s.edges), byId = {}, down = s.dir === 'down';
     nodes.forEach(function (n) { byId[n.id] = n; n._b = nodeBox(n); });
@@ -314,6 +388,10 @@
     cols.forEach(function (col) { maxN = Math.max(maxN, col.length); });
     var hasLabels = edges.some(function (e) { return e.label; });
     var gapMain = down ? 46 : (hasLabels ? 78 : 56), gapCross = down ? 28 : 22, pad = 18;
+    /* top-to-bottom flows: a labelled edge between two nodes of one layer runs sideways, so leave room for its label */
+    if (down) edges.forEach(function (e) {
+      if (e.label && e.from !== e.to && layer[e.from] === layer[e.to]) gapCross = Math.max(gapCross, textW(e.label, 6.8) + 16 + (byId[e.from]._b.w + byId[e.to]._b.w) / 2 - maxW);
+    });
     var cellCross = (down ? maxW : maxH) + gapCross;
     var colMain = cols.map(function (col) {
       var m = down ? 44 : 92;
@@ -324,15 +402,56 @@
     colMain.forEach(function (m, ci) { colPos[ci] = pos + m / 2; pos += m + gapMain; });
     var mainLen = cols.length ? pos - gapMain + pad : pad * 2;
     var crossLen = maxN * cellCross - gapCross + pad * 2;
-    cols.forEach(function (col, ci) {
-      col.forEach(function (n, ri) {
-        var m = colPos[ci];
-        var x = pad + (crossLen - pad * 2 - (col.length * cellCross - gapCross)) / 2 + ri * cellCross + (down ? maxW : maxH) / 2;
-        n._x = down ? x : m; n._y = down ? m : x;
+    var hasManual = nodes.some(function (n) { return !!n.at; });
+    var MAX_W = 800, wrapped = !down && !hasManual && cols.length > 1 && mainLen > MAX_W;
+    var W, H, bands = null, gapRow = hasLabels ? 56 : 44;
+    if (wrapped) {
+      bands = balanceCols(colMain, gapMain, pad, MAX_W);
+      W = 0;
+      var y = pad;
+      bands.forEach(function (bd, bi) {
+        W = Math.max(W, bd.w);
+        var bMaxN = 1, bMaxH = 44;
+        for (var ci = bd.lo; ci < bd.hi; ci++) {
+          bMaxN = Math.max(bMaxN, cols[ci].length);
+          cols[ci].forEach(function (n) { bMaxH = Math.max(bMaxH, n._b.h); });
+        }
+        var bCell = bMaxH + gapCross, bH = bMaxN * bCell - gapCross;
+        bd.top = y; bd.bot = y + bH;
+        var cx = pad;
+        for (var ci2 = bd.lo; ci2 < bd.hi; ci2++) {
+          var col = cols[ci2], colMid = cx + colMain[ci2] / 2;
+          col.forEach(function (n, ri) {
+            n._x = colMid;
+            n._y = y + (bH - (col.length * bCell - gapCross)) / 2 + ri * bCell + bMaxH / 2;
+            n._band = bi; n._ri = ri; n._colLen = col.length;
+          });
+          cx += colMain[ci2] + gapMain;
+        }
+        y += bH + gapRow;
       });
-    });
-    var W = down ? crossLen : mainLen, H = down ? mainLen : crossLen, out = svgOpen(W, H), order = [];
-    var pairSeen = {};
+      H = y - gapRow + pad;
+    } else {
+      cols.forEach(function (col, ci) {
+        col.forEach(function (n, ri) {
+          var m = colPos[ci];
+          var x = pad + (crossLen - pad * 2 - (col.length * cellCross - gapCross)) / 2 + ri * cellCross + (down ? maxW : maxH) / 2;
+          n._x = down ? x : m; n._y = down ? m : x;
+        });
+      });
+      W = down ? crossLen : mainLen; H = down ? mainLen : crossLen;
+    }
+    var out = svgOpen(W, H), order = [];
+    var pairSeen = {}, chanEdges = {};
+    if (wrapped) {
+      edges.forEach(function (e) {
+        var a = byId[e.from], b = byId[e.to];
+        if (e.curve == null && b._band === a._band + 1 && a._x > b._x) {
+          e._wrap = true;
+          (chanEdges[a._band] = chanEdges[a._band] || []).push(e);
+        }
+      });
+    }
     function hitsBox(x1, y1, x2, y2, m) {
       var dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy;
       if (!l2) return false;
@@ -343,6 +462,14 @@
     }
     edges.forEach(function (e) {
       var a = byId[e.from], b = byId[e.to], rev = e.to + '>' + e.from;
+      if (e._wrap) {
+        var list = chanEdges[a._band], idx = list.indexOf(e);
+        var stepY = Math.min(12, Math.floor((gapRow - 20) / Math.max(1, list.length)));
+        var midY = (bands[a._band].bot + bands[a._band + 1].top) / 2 + (idx - (list.length - 1) / 2) * stepY;
+        pairSeen[e.from + '>' + e.to] = 1;
+        e._svg = group(e.from + '>' + e.to, wrapArrow(a, b, midY, e.style, e.label, W));
+        return;
+      }
       var curve = e.curve != null ? +e.curve : (e.back || pairSeen[rev] ? 34 : 0);
       if (!curve && Math.abs(layer[e.to] - layer[e.from]) > 1) {
         var blocker = null;
@@ -478,7 +605,13 @@
     return s.grids || [{ id: '', cells: s.cells || [], label: s.label, style: s.style, op: s.op, rowLabels: s.rowLabels, colLabels: s.colLabels, heat: s.heat }];
   };
   V.grid = function (s) {
-    var grids = V.gridList(s), size = s.cell || 40, pad = 16, x = pad, maxRows = 0, hasLabel = false, hasColLabels = false;
+    var grids = V.gridList(s), pad = 16, x = pad, maxRows = 0, hasLabel = false, hasColLabels = false;
+    var singleCols = 0;
+    if (grids.length === 1) {
+      singleCols = (grids[0].colLabels || []).length;
+      (grids[0].cells || []).forEach(function (r) { singleCols = Math.max(singleCols, r.length); });
+    }
+    var size = s.cell || (grids.length === 1 && (grids[0].cells || []).length <= 3 && singleCols <= 3 ? 56 : 40);
     grids.forEach(function (g) {
       maxRows = Math.max(maxRows, (g.cells || []).length);
       if (g.label) hasLabel = true;
@@ -512,8 +645,9 @@
         out += group(opId, text(x + (opW - 6) / 2, top + maxRows * size / 2 + (opTex ? 5 : 7), g.op, 'd-text' + (opTex ? ' d-op' : ''), 'middle', opTex ? '' : ' font-size="22"'), 'ls-fade-in');
         x += opW;
       }
-      var gx = x + rlw, y0 = top + (maxRows - rows.length) * size / 2, pre = g.id ? g.id + '.' : '', body = '';
-      if (g.label) body += text(gx + cols * wide / 2, y0 - (cLabs.length ? 27 : 9), g.label, 'd-text-muted');
+      var gridW = rlw + cols * wide, labelW = g.label ? textW(g.label) : 0, blockW = Math.max(gridW, labelW);
+      var gx = x + (blockW - gridW) / 2 + rlw, y0 = top + (maxRows - rows.length) * size / 2, pre = g.id ? g.id + '.' : '', body = '';
+      if (g.label) body += text(x + blockW / 2, y0 - (cLabs.length ? 27 : 9), g.label, 'd-text-muted');
       cLabs.forEach(function (lbl, j) {
         if (lbl != null && String(lbl).trim()) body += text(gx + j * wide + wide / 2, y0 - 8, lbl, 'd-text-muted');
       });
@@ -545,7 +679,7 @@
       } else {
         auto.push([gid]);
       }
-      x = gx + cols * wide + 18;
+      x += blockW + 18;
     });
     return { svg: svgOpen(x - 18 + pad, H) + out + '</svg>', auto: auto };
   };

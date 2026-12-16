@@ -16,8 +16,7 @@ Workspace layout: `../../shared/references/workspace.md`. Grounding rules:
 
 1. **Locate the module.** `ALS module list`. If it does not exist:
    `ALS module new <id> --title "<title>" --code "<code>" --term "<term>" --exam-date YYYY-MM-DD --subject "<subject>"`.
-   Ids are kebab-case (`linear-algebra`, `phil-101`). The command prints the theme routing; set
-   `--theme` only if the student wants a different look.
+   Ids are kebab-case (`linear-algebra`, `phil-101`).
 2. **Collect sources.** Copy (never move) the student's files into `modules/<id>/sources/` with sortable
    names: `L01-vector-spaces.pdf`, `T-strang-ch4.pdf`, `S01-problem-sheet.pdf`, `N-own-notes.md`.
    Files downloaded from Moodle by `lms-connect` are already there.

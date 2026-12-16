@@ -29,12 +29,8 @@
       "type": "string"
     },
     "theme": {
-      "enum": [
-        "blueprint",
-        "folio",
-        "clinic",
-        "ledger"
-      ]
+      "type": "string",
+      "description": "Ignored: every page uses the one design system. Kept so older data files still validate."
     },
     "lang": {
       "type": "string"

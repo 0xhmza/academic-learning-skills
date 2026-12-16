@@ -12,8 +12,8 @@ never writes HTML, CSS or JavaScript for a study output.
 | `title` | yes | Shown as the page title |
 | `subtitle` | no | One line under the title |
 | `module` | no | Module id from the workspace (`modules/<id>/`) |
-| `subject` | no | Free text such as "Linear algebra"; used to pick a theme |
-| `theme` | no | `blueprint`, `folio`, `clinic`, `ledger`; overrides routing |
+| `subject` | no | Free text such as "Linear algebra"; shown under the title |
+| `theme` | no | Ignored (one design system); accepted so older files still validate |
 | `lang` | no | BCP 47 tag, default `en` |
 | `sources` | no | `[{ "id": "L3", "title": "Lecture 3 slides", "locator": "slides 4-12" }]` |
 

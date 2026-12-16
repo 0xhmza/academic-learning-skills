@@ -15,7 +15,7 @@ shared/
   templates/           core.js + one HTML template per kind (deck, lesson, quiz, exam, sheet, dashboard);
                        i18n.js = interface translations (English text is the key; ar, de);
                        viz.js = visual components for lessons (ids mirrored in als_lib/viz_ids.py)
-  design-systems/      base.css (component contract), <theme>.css, themes.json (registry + routing)
+  design-systems/      base.css (component contract, shadcn-style shapes) + theme.css (the one set of tokens)
   schemas/             JSON Schemas per kind + common.md
   starters/            one valid example data file per kind (what Claude copies)
   references/          shared guidance read by several skills
@@ -32,7 +32,8 @@ tools/                 build_examples.py, i18n_keys.py (translation coverage)
   Skill `description` ≤ 1024 characters and carries the trigger phrases.
 - **Templates:** only use classes from `base.css` plus template-local classes built on theme tokens. Never
   hard-code colours. Markers `/*ALS:EARLY*/`, `/*ALS:CSS*/`, `/*ALS:CORE*/`, `<!--ALS:DATA-->` and
-  `{{title}}`, `{{lang}}`, `{{theme}}`, `{{version}}` are filled by `als_lib/build.py`.
+  `{{title}}`, `{{lang}}`, `{{dir}}`, `{{version}}` are filled by `als_lib/build.py`. There is one design
+  system: don't reintroduce per-subject themes or a theme picker; change `theme.css` tokens instead.
 - **Visual components** (`viz.js`): when ids or auto steps change, change `als_lib/viz_ids.py`, the
   schema and `skills/visual-lesson/references/components.md` with them.
 - **Rich text** is rendered by `ALS.md` (core.js) and `richtext.py` (Anki); keep them in sync when adding syntax.

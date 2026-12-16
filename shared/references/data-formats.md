@@ -5,11 +5,11 @@ Never write HTML, CSS or JS for study pages. Write one JSON data file, then `ALS
 1. Start from a starter: `ALS new <kind> modules/<id>/data/<name>.json --title "…" --module <id> --subject "…"`
    (or read `shared/starters/<kind>.json`, a valid example of every field). Replace its content.
 2. `ALS build <file>` validates and builds. Fix any reported error and build again.
-3. To change content later, edit the JSON and rebuild; the page keeps the student's theme choice.
+3. To change content later, edit the JSON and rebuild; the page keeps the student's light/dark choice.
 
 Full contracts: `shared/schemas/*.schema.json` and `shared/schemas/common.md`. The essentials:
 
-- **Envelope:** `als: "1"`, `kind`, `title`; optional `subtitle`, `module`, `subject`, `theme`, `lang`, `sources`.
+- **Envelope:** `als: "1"`, `kind`, `title`; optional `subtitle`, `module`, `subject`, `lang`, `sources`.
 - **Rich text** fields accept `**bold**`, `*italic*`, `` `code` ``, links, `- lists`, `$maths$`, `$$display$$`.
   In JSON, escape backslashes in LaTeX: `"$\\frac{a}{b}$"`.
 - **Provenance:** `src` ("L3 s.12"), `bridge` (badged gap-fill), `intuition` (tutor's analogy), and `grounded: false` on any item. A `bridged` lesson (default) requires `sources` and cites `src` on every source slide while permitting badged `bridge`/`intuition`; a `strict` lesson (`strict_only=on`) rejects `bridge` and `grounded: false`.

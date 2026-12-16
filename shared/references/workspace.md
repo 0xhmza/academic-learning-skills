@@ -37,7 +37,6 @@ name: Sam
 programme: BSc Physics, year 2
 timezone: Europe/Berlin
 languages: en, de
-theme: auto                # auto | blueprint | folio | clinic | ledger
 session_minutes: 45
 weekly_hours: 12
 lms_url: https://moodle.example.edu
@@ -61,7 +60,7 @@ lesson_strict_only: off     # off | on
 
 Rules for skills:
 
-- **Read `profile.md` before producing anything.** Respect `theme`, language, session length and the
+- **Read `profile.md` before producing anything.** Respect language, session length and the
   Remember/Avoid lists.
 - **Lesson settings** (`lesson_mode`, `lesson_strict_only`, `lesson_lang`) live in the front matter here, or in a module's
   `module.md` to override them for that module. Read and change them with `als.py settings`.
@@ -79,7 +78,6 @@ title: Linear Algebra II
 code: MATH-202
 term: WS 2026/27
 exam_date: 2027-02-14
-theme: blueprint
 lms_course_url: https://moodle.example.edu/course/view.php?id=123
 ---
 

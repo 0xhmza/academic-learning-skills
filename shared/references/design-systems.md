@@ -1,32 +1,28 @@
 # Design systems
 
-Four themes share one component contract, so any page can switch theme (palette button in the top bar)
-and light/dark mode without rebuilding. Fonts load from Google Fonts when online and fall back to system
-fonts offline.
+Every page uses one design system in the spirit of shadcn/ui: `base.css` holds the component contract
+(cards, buttons, inputs, tabs-style segmented controls, badges, alerts, menus, toasts, status bar) and
+`theme.css` holds the tokens for light mode, dark mode (`[data-als-mode="dark"]`) and right-to-left
+(`[dir="rtl"]`). Pages switch light/dark without rebuilding. Fonts (Geist, Geist Mono, IBM Plex Sans
+Arabic) load from Google Fonts when online and fall back to system fonts offline.
 
-| Theme | For | Character |
-|---|---|---|
-| `blueprint` | maths, physics, CS, engineering, statistics | In the spirit of tailwindcss.com: near-black/white, sky accent, Inter + JetBrains Mono, hairline grid, dark code blocks, pill primary buttons, `//` mono kickers |
-| `folio` | philosophy, literature, history, languages, arts, theology | A literary quarterly: Fraunces headlines, Newsreader text, warm paper, plum ink with an ochre second accent, ink-black buttons |
-| `clinic` | biology, medicine, chemistry, health, psychology, environment | IBM Plex, teal + violet, soft rounded cards, dot lattice, diagram-first |
-| `ledger` | economics, business, law, politics, social science, education | The financial pages: DM Serif Display over DM Sans, newsprint, Oxford blue with a claret accent, tabular figures |
+| Token group | Values |
+|---|---|
+| Surfaces | `--bg` white / `#0a0a0a`, `--bg-elev` (cards), `--bg-sunken` (muted fills, hovers) |
+| Text | `--text`, `--text-strong`, `--text-muted` (secondary copy), `--text-faint` (decoration only) |
+| Lines | `--border`, `--border-strong` (inputs), `--ring` (focus) |
+| Actions | `--primary` near-black / near-white for primary buttons, badges and progress |
+| Highlights | `--accent` blue and `--accent-2` violet for diagrams, selection and links in data; `--good`, `--bad`, `--warn` with `-text` and `-soft` variants |
+| Shape | `--radius` cards, `--radius-md` alerts and code, `--radius-sm` buttons and inputs, `--radius-chip` badges; `--shadow-xs`, `--shadow`, `--shadow-lg` |
 
-## How a theme is chosen (first match wins)
-
-1. `--theme` flag on `als.py build`
-2. `"theme"` in the data file
-3. `theme:` in `modules/<id>/module.md`
-4. `theme:` in `profile.md` (unless `auto`)
-5. Keyword routing on `subject`, module title and page title (`shared/design-systems/themes.json`)
-6. Default: `blueprint`
-
-`als.py theme "<subject>"` shows what routing picks. Add keywords to `themes.json` to tune it.
+There are no per-subject themes and no theme picker. To change the look, edit the tokens in `theme.css`;
+change `base.css` only for component shapes.
 
 ## Diagram colours (lesson `diagram` slides)
 
 Prefer the ready-made visual components (`plot`, `flow`, `grid`, `layers`, `tree`, `bars`, `figure`:
-`skills/visual-lesson/references/components.md`); they already follow the theme. SVG drawn by hand for a
-lesson should use these classes instead of hard-coded colours, so it follows the theme and
+`skills/visual-lesson/references/components.md`); they already follow the tokens. SVG drawn by hand for a
+lesson should use these classes instead of hard-coded colours, so it follows the tokens and
 dark mode:
 
 | Class | Use |
@@ -48,16 +44,16 @@ Rules for SVG: one `viewBox` (e.g. `0 0 600 320`), no fixed width/height, no scr
 (stripped), stroke widths 1.5–3, labels ≥ 12px, every element to reveal gets an `id` referenced from the
 slide's `steps`. Group parts that appear together in a `<g id="…">`.
 
-## Adding a theme
+## Changing the look
 
-1. Copy `shared/design-systems/folio.css` to `<name>.css`; redefine every token for light and
-   `[data-als-mode="dark"]`; add motif rules sparingly.
-2. Add an entry to `themes.json` with `label`, `short`, `description`, `fonts`, `swatch` and `subjects`.
-3. Run `python -m unittest discover tests` — the theme test checks every token is defined in both modes.
+1. Edit the tokens in `shared/design-systems/theme.css`, in both the light block and the
+   `[data-als-mode="dark"]` block.
+2. Run `python -m unittest discover tests`; a test checks every token is defined in both modes.
+3. Rebuild the showcase (`python tools/build_examples.py`) and look at it in light, dark and Arabic.
 
 ## Right-to-left, scrollbars and the status bar
 
-- Each theme has a `[dir="rtl"]` block with Arabic fonts (`fontsRtl` in `themes.json`). Layout CSS uses logical
+- `theme.css` has a `[dir="rtl"]` block with the Arabic font. Layout CSS uses logical
   properties, so pages mirror automatically; maths, code and diagrams stay left-to-right.
-- Scrollbars use the theme colours (`base.css`). Display formulas scale to fit instead of scrolling.
-- Every theme defines `--status-bg` for the status bar. Hideable regions are tagged with `ALS.panel(id, node)`.
+- Scrollbars use the token colours (`base.css`). Display formulas scale to fit instead of scrolling.
+- `--status-bg` colours the status bar. Hideable regions are tagged with `ALS.panel(id, node)`.

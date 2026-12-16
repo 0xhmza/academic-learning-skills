@@ -5,7 +5,6 @@ window.ALS_I18N = {
   ar: {
     "Switch to light mode": "الوضع الفاتح",
     "Switch to dark mode": "الوضع الداكن",
-    "Choose design": "اختر التصميم",
     "Focus mode: press Z to bring the panels back": "وضع التركيز: اضغط Z لإظهار اللوحات من جديد",
     "Hide: {0}": "إخفاء: {0}",
     "Show: {0}": "إظهار: {0}",
@@ -252,16 +251,11 @@ window.ALS_I18N = {
     "study": "دراسة",
     "present": "تقديم",
     "practice": "تدريب",
-    "test": "اختبار",
-    "Maths, physics, CS, engineering": "رياضيات، فيزياء، معلوميات، هندسة",
-    "Philosophy, literature, history, arts": "فلسفة، أدب، تاريخ، فنون",
-    "Biology, medicine, chemistry, health": "أحياء، طب، كيمياء، صحة",
-    "Economics, business, law, social science": "اقتصاد، إدارة، قانون، علوم اجتماعية"
+    "test": "اختبار"
   },
   de: {
     "Switch to light mode": "Helles Design",
     "Switch to dark mode": "Dunkles Design",
-    "Choose design": "Design wählen",
     "Focus mode: press Z to bring the panels back": "Fokusmodus: Z blendet die Leisten wieder ein",
     "Hide: {0}": "Ausblenden: {0}",
     "Show: {0}": "Einblenden: {0}",
@@ -508,10 +502,6 @@ window.ALS_I18N = {
     "study": "Lernen",
     "present": "Präsentation",
     "practice": "Üben",
-    "test": "Test",
-    "Maths, physics, CS, engineering": "Mathematik, Physik, Informatik, Technik",
-    "Philosophy, literature, history, arts": "Philosophie, Literatur, Geschichte, Kunst",
-    "Biology, medicine, chemistry, health": "Biologie, Medizin, Chemie, Gesundheit",
-    "Economics, business, law, social science": "Wirtschaft, Recht, Sozialwissenschaften"
+    "test": "Test"
   }
 };

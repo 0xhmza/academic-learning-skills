@@ -67,7 +67,7 @@
       "layout": "flow",
       "title": "Three learned projections split $X$ into Queries, Keys, and Values end to end",
       "lead": "Using the row-vector matrix convention throughout, stack all $n$ token embeddings as rows of $X \\in \\mathbb{R}^{n \\times d}$ and project them through three shared weight matrices into $Q$, $K$, and $V$ to compute contextual outputs $Z$.",
-      "dir": "right",
+      "dir": "down",
       "nodes": [
         {
           "id": "x",

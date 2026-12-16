@@ -26,12 +26,12 @@ def main() -> int:
             continue
         name = f"{src.parent.name}-{src.stem}"
         try:
-            out, theme, why, warns = build.build_file(src, out_dir / f"{name}.html", ws=None, embed_due=False)
+            out, warns = build.build_file(src, out_dir / f"{name}.html", ws=None, embed_due=False)
         except build.BuildError as exc:
             print(f"FAIL {src}: {exc}")
             rc = 1
             continue
-        print(f"{out.relative_to(ROOT)}  [{theme}: {why}]")
+        print(out.relative_to(ROOT))
         for w in warns:
             print(f"  warning {w}")
         data = paths.read_json(src)

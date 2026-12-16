@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{lang}}" dir="{{dir}}" data-als-theme="{{theme}}" data-als-default="{{theme}}" data-als-mode="light">
+<html lang="{{lang}}" dir="{{dir}}" data-als-mode="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -148,7 +148,7 @@
   /* diagram */
   .ls-diagram { display: grid; gap: .9rem; }
   .ls-svg { background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; display: flex; justify-content: center; }
-  .ls-svg svg { width: 100%; height: auto; max-height: 56vh; color: var(--text); font-family: var(--font-body); direction: ltr; overflow: visible; }
+  .ls-svg svg { display: block; width: 100%; height: auto; max-height: 56vh; margin-inline: auto; color: var(--text); font-family: var(--font-body); direction: ltr; overflow: visible; }
   .ls-svg [data-ls-hidden="1"] { opacity: 0; }
   .ls-cap-stack { display: grid; }
   .ls-cap-stack > * { grid-area: 1 / 1; align-self: stretch; }
@@ -429,6 +429,11 @@ ALS.boot(function (lesson) {
     if (src.indexOf('url(#als-arrow') > -1) src = src.replace(/<svg\b[^>]*>/, function (m) { return m + ARROWS; });
     var svg = ALS.safeSvg(src, trusted);
     if (!svg) return null;
+    var vb = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/);
+    if (vb.length === 4) {
+      var w = parseFloat(vb[2]);
+      if (isFinite(w) && w > 0) svg.style.maxWidth = w + 'px';
+    }
     $$('.ls-draw, .ls-draw-linear', svg).forEach(function (el) { if (!el.getAttribute('stroke-dasharray')) el.classList.add('ls-drawable'); });
     return svg;
   }

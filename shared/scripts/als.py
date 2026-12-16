@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ALS command line: the deterministic half of the toolkit.
 
-Claude writes small JSON data files; this tool validates them, builds themed HTML pages,
+Claude writes small JSON data files; this tool validates them, builds HTML pages,
 exports Anki decks and calendars, and keeps the learner workspace (profile, progress) consistent.
 
 Run `python als.py <command> -h` for details.
@@ -18,7 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from als_lib import anki, build, extract, ics, paths, progress, report, scaffold, settings, themes, workspace  # noqa: E402
+from als_lib import anki, build, extract, ics, paths, progress, report, scaffold, settings, workspace  # noqa: E402
 from als_lib.validate import validate_file  # noqa: E402
 
 for stream in (sys.stdout, sys.stderr):
@@ -89,13 +89,10 @@ def cmd_module(args) -> int:
     if args.action == "new":
         if not args.title:
             return fail("--title is required")
-        created = workspace.new_module(ws, args.id, args.title, args.code or "", args.term or "", args.exam_date or "", args.subject or "", args.theme or "")
-        theme, why = themes.route(args.subject, args.title)
+        created = workspace.new_module(ws, args.id, args.title, args.code or "", args.term or "", args.exam_date or "", args.subject or "")
         print(f"module {args.id}: {paths.module_dir(ws, args.id)}")
         for p in created:
             print(f"  created {p.relative_to(ws)}")
-        if not args.theme:
-            print(f"  theme: {theme} ({why})")
         return 0
     if args.action == "list":
         for m in workspace.modules(ws):
@@ -108,17 +105,6 @@ def cmd_module(args) -> int:
         print("logged")
         return 0
     return fail(f"unknown action {args.action}")
-
-
-def cmd_theme(args) -> int:
-    if args.list:
-        for name, t in themes.registry()["themes"].items():
-            print(f"{name:<10} {t['label']:<10} {t['short']}")
-        return 0
-    name, why = themes.route(" ".join(args.subject))
-    print(name)
-    print(f"  {why}", file=sys.stderr)
-    return 0
 
 
 def cmd_validate(args) -> int:
@@ -141,13 +127,12 @@ def cmd_build(args) -> int:
     files = expand(args.files)
     for f in files:
         try:
-            out, theme, why, warns = build.build_file(Path(f), Path(args.out) if args.out and len(files) == 1 else None, args.theme, ws, not args.no_due)
+            out, warns = build.build_file(Path(f), Path(args.out) if args.out and len(files) == 1 else None, ws, not args.no_due)
         except (build.BuildError, ValueError, OSError) as exc:
             print(f"FAIL {f}\n  {exc}", file=sys.stderr)
             rc = 1
             continue
         print(f"built {out}")
-        print(f"  theme {theme} ({why})")
         for w in warns:
             print(f"  warning {w}")
     return rc
@@ -310,11 +295,8 @@ def cmd_dashboard(args) -> int:
     if not (ws / "profile.md").exists():
         return fail(f"no workspace at {ws} (run: als.py init)")
     data = report.dashboard_data(ws)
-    theme = args.theme or workspace.profile(ws).get("theme")
-    if theme not in themes.names():
-        theme = themes.registry()["default"]
     out = Path(args.out) if args.out else ws / "dashboard.html"
-    build.build_data(data, out, theme)
+    build.build_data(data, out)
     print(f"built {out}")
     return 0
 
@@ -491,19 +473,15 @@ def parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("module", help="create, list or log modules")
     s.add_argument("action", choices=["new", "list", "log"]); s.add_argument("id", nargs="?", default="")
-    s.add_argument("--title"); s.add_argument("--code"); s.add_argument("--term"); s.add_argument("--exam-date", dest="exam_date"); s.add_argument("--subject"); s.add_argument("--theme", choices=themes.names()); s.add_argument("--text")
+    s.add_argument("--title"); s.add_argument("--code"); s.add_argument("--term"); s.add_argument("--exam-date", dest="exam_date"); s.add_argument("--subject"); s.add_argument("--text")
     s.set_defaults(fn=cmd_module)
-
-    s = sub.add_parser("theme", help="pick a design system for a subject")
-    s.add_argument("subject", nargs="*"); s.add_argument("--list", action="store_true")
-    s.set_defaults(fn=cmd_theme)
 
     s = sub.add_parser("validate", help="check data files against the schemas")
     s.add_argument("files", nargs="+")
     s.set_defaults(fn=cmd_validate)
 
-    s = sub.add_parser("build", help="build themed HTML from data files")
-    s.add_argument("files", nargs="+"); s.add_argument("-o", "--out"); s.add_argument("--theme", choices=themes.names()); s.add_argument("--no-due", action="store_true", help="do not embed today's due cards")
+    s = sub.add_parser("build", help="build HTML pages from data files")
+    s.add_argument("files", nargs="+"); s.add_argument("-o", "--out"); s.add_argument("--no-due", action="store_true", help="do not embed today's due cards")
     s.set_defaults(fn=cmd_build)
 
     s = sub.add_parser("anki", help="export a deck to Anki (.apkg), Anki text, Quizlet or CSV")
@@ -532,7 +510,7 @@ def parser() -> argparse.ArgumentParser:
     s.set_defaults(fn=cmd_status)
 
     s = sub.add_parser("dashboard", help="build the progress dashboard page")
-    s.add_argument("-o", "--out"); s.add_argument("--theme", choices=themes.names())
+    s.add_argument("-o", "--out")
     s.set_defaults(fn=cmd_dashboard)
 
     s = sub.add_parser("pdf", help="print a built page to PDF with headless Chrome/Edge")
