@@ -39,7 +39,7 @@ If the request only changes settings ("turn strict only on", `/als-settings`), r
    so never cut a question or signpost for room. Too much for one sitting, or two concepts? Build it
    anyway and propose the split in the handover, or build two lessons; never defer requested pages to
    a "next lesson". Skip only build-ups, administration and pages outside the request.
-2. **Extract.** `ALS extract <pdf> --module <id> --toc` copies the PDF into `sources/` and writes
+2. **Extract.** `ALS extract <pdf|ipynb> --module <id> --toc` copies the file into `sources/` and writes
    page-numbered text to `sources/text/<stem>.txt`. Read only this lesson's pages; for a figure-only page,
    `--pages <n> --images-only` adds a PNG beside the text. Look at it.
 3. **Ask once** about everything that blocks the lesson (a wrong file, an unreadable figure, a
@@ -90,14 +90,15 @@ If the request only changes settings ("turn strict only on", `/als-settings`), r
 - **Quote first, then teach.** Pull the exact lines each slide rests on from the extracted text. A
   slide that analyses a passage, problem, dataset or lookup table shows it verbatim (`quote`, `given`).
 - **Follow the source's method**, steps, notation and answer format. When it has no worked solution,
-  compute the final value first and write the explanation to reach it.
+  compute the final value first and explain your way to it.
 - **Compute every number, count, grid cell and plotted point in Python** and paste the output.
-  Record each derived number in the slide's `calc`, e.g. `"calc": ["0.06 * 0.2 * 0.2 = 0.0024"]`: the
-  build re-checks every line and never shows it.
-- **Account for every page** in `coverage`: cited by a slide's `src` or `skipped` with a `why`.
+  Record each derived number in the slide's `calc` (`["0.06 * 0.2 * 0.2 = 0.0024"]`), which the build
+  re-checks and never shows.
+- **Account for every page** in `coverage`: cited by a `src` or `skipped` with a `why`.
 - **Teach the subject, not the handout.**
 - **Mark the lesson's own cases.** An example or number the source lacks goes in a `bridge`, on a
-  `"grounded": false` slide, or is called a new case in the sentence; checks on fresh cases are exempt.
+  `"grounded": false` slide, or is called a new case in the sentence, its given numbers in `ownCase`;
+  checks on fresh cases are exempt.
 - **Fill gaps by setting.** `strict_only` off: a short badged `bridge` for a term or symbol the notes
   use without defining. On: leave the term out and list it under "Left out or unclear".
 

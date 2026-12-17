@@ -86,7 +86,7 @@ MATH_SEG = re.compile(r"\$\$.*?\$\$|\$[^$\n]+\$|\\\(.*?\\\)|\\\[.*?\\\]|\\begin\
 TEX_CMD = re.compile(r"\\[a-zA-Z]{2,}")
 RAW_KEYS = {"math", "formula", "sym", "svg", "code", "image", "fn", "src", "id", "layout", "file", "lang", "macros",
             "url", "from", "to", "resolves", "tests", "text_file"}
-META_SKIP_KEYS = RAW_KEYS | {"alt", "notes", "level", "grounded", "style", "shape", "kind", "reveal"}
+META_SKIP_KEYS = RAW_KEYS | {"alt", "notes", "level", "grounded", "style", "shape", "kind", "reveal", "ownCase"}
 
 # Meta-reporting. Phrases with a reporting verb narrate the document and are errors; bare nouns are
 # often harmless and are warnings. English only: the phrases are English.
@@ -115,6 +115,81 @@ IN_LESSON = {
     "ar": re.compile(r"(?:ال)?(?:شريحة|شرائح)\s+(?:ال)?(?:تالية|سابقة|لاحقة|قادمة|أخيرة|أولى|ماضية)"
                      r"|(?:هذه|تلك)\s+(?:ال)?(?:شريحة|شرائح)"),
 }
+# A sentence that states a conflict or an error in the material, as source-grounding.md asks ("the lecture labels
+# this overfitting; the exercise sheet calls it underfitting"), names the documents on purpose: it is not handout
+# talk. It needs an error word, or two different documents set against each other (';', 'but', 'whereas'…).
+_CONFLICT_WORD = {
+    "en": r"\b(?:disagree\w*|conflict\w*|contradict\w*|inconsisten\w*|sign\s+error|typo|misprint|mislabel+ed|errors?|mistakes?"
+          r"|incorrect(?:ly)?|wrong(?:ly)?)\b",
+    "de": r"\b(?:widersprech\w*|widersprich\w*|Widerspruch|Vorzeichenfehler|Tippfehler|Druckfehler|Fehler|falsch\w*"
+          r"|uneinheitlich\w*)\b",
+    "ar": r"(?:تناقض|يتناقض|تتناقض|تعارض|يتعارض|تتعارض|خطأ|خطا|أخطاء|غير\s+صحيح|يختلف|تختلف|اختلاف)",
+}
+_CONFLICT_DOCS = {
+    "en": r"\b(?:lecture|slides?|script|handout|notes|exercise\s+sheet|exercises?|tutorial|textbook|book|paper|exam|solution|"
+          r"worksheet|course)\b",
+    "de": r"\b(?:Vorlesung|Folien?|Skript|Übung(?:sblatt)?|Lehrbuch|Buch|Klausur|Musterlösung|Lösung|Tutorium)\w*",
+    "ar": r"(?:المحاضرة|الشرائح|الملزمة|المذكرة|التمرين|التمارين|ورقة\s+التمارين|الكتاب|الامتحان|الحل)",
+}
+_CONFLICT_TURN = {"en": r";|\b(?:but|whereas|while|however|instead)\b", "de": r";|\b(?:aber|während|wohingegen|jedoch|dagegen)\b",
+                  "ar": r"؛|;|(?:لكن|بينما|غير\s+أن|في\s+حين)"}
+_SENTENCE = re.compile(r"\S.*?(?:[.!?؟]+(?=\s|$)|$)", re.S)  # a sentence ends at . ! ? before a space: 0.5 stays whole
+
+
+def _mask_conflicts(text: str, lang: str) -> str:
+    """Blank the sentences of `text` that state a conflict between documents or an error in one, keeping positions."""
+    if lang not in _CONFLICT_WORD:
+        return text
+    word, docs, turn = (re.compile(x[lang], re.I) for x in (_CONFLICT_WORD, _CONFLICT_DOCS, _CONFLICT_TURN))
+    out = list(text)
+    for m in _SENTENCE.finditer(text):
+        s = m.group(0)
+        named = {d.group(0).lower() for d in docs.finditer(s)}
+        if not named:
+            continue
+        if word.search(s) or (len(named) >= 2 and turn.search(s)):
+            out[m.start():m.end()] = " " * (m.end() - m.start())
+    return "".join(out)
+
+
+# The lesson's own case, marked in its sentence ("A new case, not from your notes: …"). Numbers in that sentence
+# (and, in `given`, the rest of the problem statement) are the case's inputs, not claims about the source. What
+# follows a consequence word ('so', 'which gives') is derived and still needs calc.
+OWN_CASE = {
+    "en": re.compile(r"\bnew\s+(?:case|example|scenario|set\s+of\s+\w+)\b|\bnot\s+(?:from|in)\s+(?:your|the)\s+"
+                     r"(?:notes|lecture|handout|slides|material|script|course)\b|\b(?:our|my|the\s+lesson's|an?)\s+own\s+"
+                     r"(?:example|case|numbers|values|data)\b|\bmade[-\s]up\b|\binvented\b(?!\s+(?:by|in|at)\b)|\bhypothetical\b", re.I),
+    "de": re.compile(r"\bneue[rsn]?\s+(?:Fall|Beispiel|Szenario|Satz)\b|\bnicht\s+aus\s+(?:deinen|den|der|dem)\s+"
+                     r"(?:Unterlagen|Vorlesung|Folien|Skript|Notizen)\b|\beigene[sn]?\s+(?:Beispiel|Fall|Zahlen|Werte)\b"
+                     r"|\b(?:ausgedacht|erfunden|angenommen)\w*\b(?!\s+(?:von|im|in)\b)", re.I),
+    "ar": re.compile(r"(?:حالة|مثال|أمثلة)\s+جديد(?:ة)?|ليس(?:ت)?\s+من\s+(?:موادك|ملاحظاتك|مذكراتك|المحاضرة|الملزمة|الشرائح)"
+                     r"|من\s+عندنا|(?:قيم|أرقام|بيانات)\s+(?:افتراضية|مفترضة)|افتراضي(?:ة)?"),
+}
+_CONSEQUENCE = {
+    "en": re.compile(r"\b(?:so|hence|therefore|thus|then|giving|gives|yields?|which\s+gives|results?\s+in)\b|=>|⇒|→", re.I),
+    "de": re.compile(r"\b(?:also|daher|somit|damit|folglich|ergibt|ergeben|liefert)\b|=>|⇒|→", re.I),
+    "ar": re.compile(r"(?:إذن|لذلك|لذا|وبالتالي|فيكون|فتكون|فيصبح|فتصبح|يعطي|تعطي|ينتج)|=>|⇒|→"),
+}
+
+
+def own_case_spans(text: str, lang: str, whole_rest: bool = False) -> list[str]:
+    """Parts of `text` that state a marked own case's inputs: the marking sentence up to a consequence word, or with
+    `whole_rest` (a `given` problem statement) everything from the marking sentence on, again up to a consequence word."""
+    pat = OWN_CASE.get(lang)
+    if not pat or not text:
+        return []
+    out: list[str] = []
+    for m in _SENTENCE.finditer(text):
+        if not pat.search(m.group(0)):
+            continue
+        span = text[m.start():] if whole_rest else m.group(0)
+        cut = _CONSEQUENCE[lang].search(MATH_SEG.sub(lambda mm: "\0" * len(mm.group(0)), span))
+        out.append(span[:cut.start()] if cut else span)
+        if whole_rest:
+            break
+    return out
+
+
 _DE_DOC = r"(?:Vorlesung|Skript|Folien|Foliensatz|Handout|PDF|Dozent(?:in)?|Unterlagen|Vorlesungsfolien)"
 _DE_VERB = r"(?:erwähn|nenn|zeig|sag|list|beschreib|erklär|definier|behandel|gib|geb|führ|stell)(?:t|et|en|n)?"
 _DE_PART = r"(?:erwähnt|gezeigt|genannt|aufgeführt|angegeben|beschrieben|erklärt|definiert|behandelt|dargestellt)"
@@ -173,7 +248,7 @@ def _words(x) -> int:
 # blocks, given and takeaway included. Left out: what needs a click (more), author-only fields (notes, calc, alt),
 # answers and feedback shown only after a response, raw maths, code and drawings. Captions and per-step code
 # comments show one at a time, so only the longest counts.
-_FACE_SKIP = RAW_KEYS | {"more", "notes", "calc", "alt", "feedback", "level", "grounded", "style",
+_FACE_SKIP = RAW_KEYS | {"more", "notes", "calc", "ownCase", "alt", "feedback", "level", "grounded", "style",
                          "shape", "kind", "reveal", "kicker", "pre", "x", "y", "ticks", "cells", "values", "data",
                          "rowLabels", "colLabels", "highlight", "steps_tokens", "dir", "at", "edges", "focus"}
 _ONE_AT_A_TIME = {"captions"}
@@ -336,6 +411,7 @@ def find_meta_phrases(slide: dict, lang: str = "en") -> list[tuple[str, str, boo
         if isinstance(x, str):
             # blank in-lesson pointers, keeping positions, so the excerpt still comes from the original text
             masked = pointer.sub(lambda mm: " " * len(mm.group(0)), x) if pointer else x
+            masked = _mask_conflicts(masked, lang)  # a stated conflict between documents names them on purpose
             for pats, verb in groups:
                 m = next((mm for mm in (p.search(masked) for p in pats) if mm), None)
                 if m:
@@ -1292,9 +1368,11 @@ def check_lesson(data: dict, ctx: Ctx | None = None) -> list[Finding]:
             for k, row in enumerate(rows):
                 if not isinstance(row, dict):
                     continue
-                if str(row.get("predict") or "").strip() and not (str(row.get("math") or "").strip() or str(row.get("why") or "").strip()):
-                    o.add("L-STP-3", "predict hides this row's math and why until the next press; the row has neither", i,
-                          f"steps[{k}].predict", excerpt(row.get("predict")), "add math (and why) to the row, or drop predict")
+                if mode != "present" and str(row.get("predict") or "").strip() and \
+                        not (str(row.get("math") or "").strip() or str(row.get("why") or "").strip()):
+                    o.add("L-STP-3", "predict hides this row's math and why until the next press, and the row has neither, "
+                          "so that press reveals nothing", i, f"steps[{k}].predict", excerpt(row.get("predict")),
+                          "put the row's result in math or why; text only sets up the step")
                 why = row.get("why")
                 if mode != "present" and str(why or "").strip() and (_near(why, row.get("text")) or _near(why, row.get("math"))):
                     o.add("L-FN-2", "why should give the reason for the step, not restate it", i, f"steps[{k}].why", excerpt(why),
@@ -1833,7 +1911,7 @@ def sourcetext_ranges(nums: list[int]) -> str:
 # ledger, and geometry (where a thing is drawn, not what it says).
 _NUM_SKIP = {"src", "id", "layout", "svg", "code", "image", "fn", "file", "lang", "macros", "alt", "notes", "level",
              "grounded", "style", "shape", "kind", "reveal", "bridge", "intuition", "calc", "sym", "steps_tokens",
-             "resolves", "tests", "answer", "pre", "highlight"}
+             "resolves", "tests", "answer", "pre", "highlight", "ownCase"}
 _GEOMETRY = {"at", "x", "y", "box", "r", "w", "h", "size", "cell", "ticks", "dpi", "width", "height", "from", "to",
              "curve", "offset", "angle", "dx", "dy", "anchor", "max", "min", "zoom"}
 _PLOT_GEOMETRY = {"curves", "scatter", "points", "lines", "areas", "notes"}
@@ -1869,6 +1947,20 @@ def _number_fields(s: dict) -> list[tuple[str, str]]:
 
     walk(s, "", None)
     return out
+
+
+def _own_values(s: dict, lang: str) -> set[str]:
+    """Inputs of the lesson's own case on this slide: numbers in a sentence that marks the case (in `given`, the
+    rest of the problem statement too), and the numbers of the slide's `ownCase` line. Derived values are not
+    included: they still need a shown computation or calc."""
+    vals: set[str] = set()
+    for field, text in _number_fields(s):
+        for span in own_case_spans(text, lang, whole_rest=field == "given" or field.endswith(".given")):
+            for _, c in sourcetext.numbers_in(span, lang):
+                vals |= c
+    for _, c in sourcetext.numbers_in(str(s.get("ownCase") or ""), lang):
+        vals |= c
+    return vals
 
 
 def _calc_values(s: dict, lang: str) -> set[str]:
@@ -1927,7 +2019,7 @@ def _grounding(o: _Out, data: dict, slides: list[dict], ctx: Ctx, lang: str) -> 
     # against a cited page on an earlier slide (a value grounded once may be reused later).
     derived: set[str] = set()
     for i, s in enumerate(slides):
-        derived |= _calc_values(s, lang)
+        derived |= _calc_values(s, lang) | _own_values(s, lang)
         if s.get("grounded") is False:
             continue
         refs = sourcetext.parse_src(s.get("src") or "")
@@ -2000,7 +2092,9 @@ def _grounding(o: _Out, data: dict, slides: list[dict], ctx: Ctx, lang: str) -> 
                   'check these against the page image; computed values can go in "calc": ["<expression> = <value>"]')
         else:
             o.add("L-SRC-4", "not on the cited pages and not produced by a shown computation", i, stray[0][1], found,
-                  'take the value from the cited page, or record how it was computed: "calc": ["<expression> = <value>"]')
+                  'take the value from the cited page, or record how it was computed: "calc": ["<expression> = <value>"]; '
+                  'for the lesson\'s own case, mark it in the sentence that gives its numbers ("A new case, not from your notes: …") '
+                  'or name its given numbers in "ownCase"')
 
 
 # ---------------------------------------------------------------- maths typesetting

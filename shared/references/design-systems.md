@@ -146,9 +146,12 @@ so labels are not scaled below 14px. The page gives every drawing `role="img"`, 
   other side.
 - **flow edge labels** are placed after every edge is drawn, clear of every box, every edge and the labels
   placed before them: along the edge (middle, then 0.4/0.6, 0.3/0.7, 0.2/0.8), above or below a flat edge,
-  beside a steep one, whole or wrapped at 140, 100 or 70 units. When no spot is clear, the one with the least
-  in its way (a box or label counts far more than a line). The render check reports a label over a node box
-  (`R-OVL-1`, `"… over node c"`).
+  beside a steep one, whole or wrapped at 140, 100 or 70 units (only at spaces outside `$…$`, so a formula is
+  typeset whole on one line). When no spot is clear, the one with the least in its way (a box or label counts
+  far more than a line). The render check reports a label over a node box (`R-OVL-1`, `"… over node c"`).
+  A flow's `<svg>` carries `data-dir="down|right"` (the direction used, automatic or authored), so a
+  small-label warning names the right remedy: a top-to-bottom flow scaled to the screen height is reported in
+  units tall, not wide.
 - **figure height**: a drawing (`.ls-svg svg`, figure image) gets the height left once the slide's heading
   (kicker, title, step dots, lead) and its caption stack are on screen (`--ls-fig-max`, set per slide by
   `fitFigure` in `lesson.html`; print keeps 56vh). Floor: 0.97 of the viewBox height (labels stay at about
@@ -177,11 +180,20 @@ so labels are not scaled below 14px. The page gives every drawing `role="img"`, 
 - **ions next to quotes**: guillemets, low quotes and Arabic punctuation are peeled off a token before the
   automatic maths looks at it, so «Na⁺» stays upright text.
 - **plots**: tick numbers use the interface font (`d-tick`); curves are masked where a tick number sits; a
-  point label takes the corner round its point with the least in the way (tick numbers and the edge count far
-  more than a curve under its halo); the y-axis title sits above the top of its axis.
+  point label takes the corner round its point with the least in the way (the edge, tick numbers and labels
+  already placed for earlier points count most, then another point's dot, a curve under its halo least), so
+  two close points label opposite corners; the y-axis title sits above the top of its axis.
+- **layers**: units grow to hold their labels (radius 15 up to 30, rows and columns spaced to match), so
+  `"$x_1 = 1$"` fits; a longer label spills out of its circle and the render check reports it (`R-OVL-1`,
+  `"… spills out of L2"`, for any label written inside its own node's circle or box).
 - **bars**: a positive value is at least 4 units tall, so a highlighted small bar is visible.
 - **flow steps**: an edge back to a node shown earlier (a feedback loop) appears one step after its source (on
   the last step when the source is last), where the text usually turns to it.
+- **raw TeX** left in visible text (a `$…$` pair, half a formula such as `$f_{out}(1`, or a command such as
+  `\alpha` outside the dollars), in prose or drawing labels, is `R-MATH-1`; code and typeset maths are skipped.
+  Text inside `"svg"` is never typeset, so there it asks for Unicode.
+- **inline code** is set at 0.94 em of the text around it; the size rule judges that text, which the lesson can
+  change, not the code.
 - **drawing labels** render the caption marks `**bold**`, `*italic*` and `_italic_` (as tspans); hand-drawn
   SVG text gets the same number grouping and right-to-left isolation as generated labels.
 - **Present view** closes the outline while it is on (not remembered; it comes back on leaving) and, from

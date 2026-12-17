@@ -290,6 +290,10 @@ _REF_BEFORE = re.compile(r"(?:§\s*|\b(?i:section|sec\.|chapter|ch\.|pp?\.|s\.|s
                          r"abschnitt|kapitel|zeile|abb\.)\s*|\b[A-Z]{2,}\s)$")  # the acronym part is case-sensitive
 
 
+# Index pairs right after an identifier are positions, not numbers: S[2,2], A(1,3), W_{1}[2,3].
+_INDEX = re.compile(r"(?<=[A-Za-z_}\]])[\[(]\s*\d+\s*(?:,\s*\d+\s*)+[\])]")
+
+
 def _canon(tok: str, lang: str) -> set[str]:
     """Candidate numeric values for a token; a comma is read both ways unless the language decides."""
     out: set[str] = set()
@@ -327,7 +331,7 @@ def _with_percent(vals: set[str], pct: bool) -> set[str]:
 
 def numbers_in(text: str, lang: str = "en") -> list[tuple[str, set[str]]]:
     """[(token as written, candidate values)] for numbers that are not identifiers, exponents or small integers."""
-    t = _CODE.sub(" ", _normal(text))
+    t = _INDEX.sub(" ", _CODE.sub(" ", _normal(text)))
     out = []
     for m in _NUM.finditer(t):
         tok = m.group(0).rstrip(" %").strip()

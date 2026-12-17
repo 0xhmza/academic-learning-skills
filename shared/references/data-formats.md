@@ -39,6 +39,14 @@ Full contracts: `shared/schemas/*.schema.json` and `shared/schemas/common.md`. T
     right side to the right side's printed precision; a wrong line is error `L-CALC-1`. A right side that checks
     out, like every number in a `steps` row, counts as computed on this and later slides, so `L-SRC-4` does not
     flag it. Use it for every number you computed rather than read off a page.
+  - any slide: `ownCase` = one line, **never shown to the learner**, naming the lesson's own case on that slide and
+    its given numbers (`"made-up logits 1.8, 2.9 and -0.4"`). Those numbers count as the case's inputs on this and
+    later slides, so `L-SRC-4` does not flag them; every value derived from them still needs a `steps` row or
+    `calc`. The slide's text still marks the case as the lesson's own. Without `ownCase`, numbers in the sentence
+    that marks a new case ("A new case, not from your notes: …"; German "neuer Fall", "nicht aus deinen
+    Unterlagen"; Arabic "مثال جديد", "ليس من موادك") are inputs up to a consequence word ("so", "which gives"),
+    and in `given` the rest of the problem statement is too; numbers in `bridge`, `intuition` and on
+    `"grounded": false` slides are not checked.
   - plot: `areas: [{curve, fn, base, from, to, id, label, tone}]` = shaded regions under a curve (`curve` = a
     curve id, default the first curve; or `fn` = an expression in x), down to the x-axis or to a second curve
     (`base`), between `from` and `to` (clamped to the x range); `tone` is `accent`, `accent2`, `good`, `bad` or

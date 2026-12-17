@@ -229,6 +229,11 @@
             },
             "description": "Author's verification ledger, not shown to the learner: lines '<arithmetic> = <number>' (e.g. '0.06 * 0.2 * 0.2 = 0.0024'). ALS validate evaluates each left side and compares it with the right side to its printed precision; a right side that checks out counts as a computed value on this and later slides."
           },
+          "ownCase": {
+            "type": "string",
+            "minLength": 3,
+            "description": "Author's note, not shown to the learner: one line naming the lesson's own case on this slide and its given numbers (e.g. 'curvatures 0.1, 1, 10 and 100 with lambda = 1'). Those numbers count as the case's inputs here and on later slides; every value derived from them still needs a steps row or calc. The slide's text must still mark the case as the lesson's own."
+          },
           "title": {
             "type": "string"
           },

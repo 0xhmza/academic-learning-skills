@@ -94,7 +94,13 @@ Mark a case once, in the sentence that introduces it; later slides call it by na
 ball"), because a repeated "not from your notes" reads as talk about the handout.
 
 `check` and `recall` items on fresh cases are exempt: a practice question is expected to be new.
-Numbers in the lesson's own cases still go in `calc`, so the arithmetic is checked.
+Name the case and its given numbers in the slide's `ownCase` (`"ownCase": "made-up logits 1.8, 2.9
+and -0.4"`): one line, never shown, that lets the number check accept those inputs on this slide and
+later ones. Every value derived from them still needs a `steps` row or a `calc` line, and the slide's
+text still marks the case as the lesson's own. Numbers in a sentence that marks a new case ("a new
+case", "not from your notes", "made-up", "hypothetical") count as its inputs up to a consequence word
+("so", "which gives"); "Take H = 2 …" alone is not a marker. Never restate an input as a calc line
+(`2.9 = 2.9`); name it in `ownCase`.
 
 ## Coverage ledger
 
@@ -126,6 +132,8 @@ List each source in `sources` and cite with `"src": "<id> <locator>"`:
 - Slide numbers printed on the slides (`"L3 s.12"`) only when they match the PDF pages; otherwise use
   the PDF page, which is what the extracted text and the checks use.
 - Script or textbook: `"Script p.44"`, `"T ch.4 p.88"`.
+- A Jupyter notebook is extracted the same way (`ALS extract <file>.ipynb --module <id>`): one page per
+  cell, with code and saved outputs, so cite cell N as `p.N`.
 - Cite every content slide; `title`, `section`, `summary` and `"grounded": false` slides need no `src`.
 - Locators, quotes and DOIs come only from the material in front of you; when a locator is unknown,
   leave it out rather than guess.
@@ -135,7 +143,9 @@ List each source in `sources` and cite with `"src": "<id> <locator>"`:
 When it finds the extracted text, `ALS build` resolves every `src` locator to a real page, fuzzy-matches
 each `quote` against the cited pages and shows the nearest match when one fails, and warns on numbers
 that appear on none of the cited pages and come from no computation shown in a `steps` row or a `calc`
-line. A cited page with almost no text (a figure page) cannot be checked for numbers (`L-SRC-6`).
+line. A cited page with almost no text (a figure page) cannot be checked for numbers (`L-SRC-6`);
+`--images-only` renders it at 1600 px on the long side, readable for figures, so no other rendering is
+needed.
 When the extracted text's file name differs from the PDF named in `sources[].file`, name it in
 `sources[].text`, or the build may guess or miss it.
 When it cannot find the text, one `L-SRC-0` warning says how to produce it; `ALS extract <pdf> --module
@@ -145,7 +155,8 @@ A number you computed yourself goes in a `steps` row or the slide's `calc`, so t
 ## Conflicts and errors in the source
 
 If two sources disagree, or a line looks wrong (a sign error, a mislabelled axis), say so on the slide
-in one sentence, cite both locations, and teach the version the course uses for assessment when that is
+in one sentence ("the lecture labels this overfitting; the textbook term is degradation"), cite both
+locations, and teach the version the course uses for assessment when that is
 clear. Report the conflict under "Left out or unclear".
 
 ## Interactive and unattended runs

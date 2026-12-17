@@ -695,12 +695,15 @@ def cmd_extract(args) -> int:
             print(f"FAIL {f}: {exc}", file=sys.stderr)
             rc = 1
             continue
+        if rep.get("notebook") and args.images != "none":
+            print(f"  {Path(f).name} is a notebook: no page images (its saved image outputs are marked in the text)")
         if not rep["text_written"]:
             print(f"text {Path(rep['text']).resolve() if rep['text'] else '(none yet)'}: left unchanged (--images-only)")
         else:
             print(f"text {Path(rep['text']).resolve()}")
             kept = f"; {rep['kept']} other page(s) kept from the existing file" if rep["kept"] else ""
-            print(f"  {rep['pages']} pages, {rep['written']} written, {rep['chars']} characters ({rep['engine']}){kept}")
+            unit = "cells (cite cell N as p.N)" if rep.get("notebook") else "pages"
+            print(f"  {rep['pages']} {unit}, {rep['written']} written, {rep['chars']} characters ({rep['engine']}){kept}")
         if rep["merged"]:
             print(f"  build-up pages left out (their content is on a later page): {extract.ranges(list(rep['merged']))}")
         if rep["thin"]:
@@ -836,12 +839,12 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--json", action="store_true")
     s.set_defaults(fn=cmd_settings)
 
-    s = sub.add_parser("extract", help="lecture PDFs to page-numbered text (and page images) for citing")
+    s = sub.add_parser("extract", help="lecture PDFs (or Jupyter notebooks, one page per cell) to page-numbered text (and page images) for citing")
     s.add_argument("pdfs", nargs="+"); s.add_argument("-o", "--out", help="output folder"); s.add_argument("--module", help="write to modules/<id>/sources/text")
     s.add_argument("--pages", help="e.g. 1-20,25; with an existing text file only these pages are replaced, the rest are kept")
     s.add_argument("--images", choices=["none", "thin", "all"], default="none", help="render pages as PNG: those without text, or all (of --pages)")
     s.add_argument("--images-only", action="store_true", help="render page images (default all of --pages) and leave the text file alone")
-    s.add_argument("--dpi", type=int, default=80); s.add_argument("--toc", action="store_true", help="list the first line of every page")
+    s.add_argument("--dpi", type=int, help=f"page image resolution (default: {extract.LONG_SIDE_PX} px on the long side)"); s.add_argument("--toc", action="store_true", help="list the first line of every page")
     s.add_argument("--keep-builds", action="store_true", help="keep slides that only add a line to the previous one"); s.add_argument("--layout", action="store_true", help="keep the page layout (wider text)")
     s.set_defaults(fn=cmd_extract)
     return p

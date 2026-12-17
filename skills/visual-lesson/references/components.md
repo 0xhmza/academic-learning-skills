@@ -49,7 +49,7 @@ Counting: what the learner sees is counted from 1 (generated ids such as `c1`, `
 - **Captions add**: what this step adds, in the figure's own labels, then the reason or consequence.
 - **Every value is computed**, not estimated: grid cells, plotted points, bar heights (see
   `technical-fidelity.md` for lessons with numbers).
-- **Maths in labels**: `"$\\sigma(z)$"`, `"$x_1$"`; KaTeX typesets them in place. In right-to-left
+- **Maths in labels**: `"$\\sigma(z)$"`, `"$x_1$"`; KaTeX typesets them in place (not in a hand-written `diagram`). In right-to-left
   lessons drawings stay left to right, and labels may be in the lesson's language.
 
 ## Steps: builds accumulate
@@ -115,6 +115,8 @@ measured limit.
   step`; constants `pi`, `e`; operators `+ - * / ^`.
 - `scatter[]`: `data`, `label`, `style`, `shape` (`"o"` or `"x"`).
 - `lines[]`: `{ "x": v }` or `{ "y": v }` dashed guide with `label`. `points[]`: `at`, `label`.
+  Labels of close points take opposite corners automatically; more than four labels at one spot
+  still collide, so move a point or drop a label.
 - `notes[]`: text annotations in the plot, `[{ "at": [x, y], "text": "…" }]`. Only on `plot` slides is
   `notes` a list; everywhere else it is the presenter-notes string.
 - Options: `ticks: { "x": […], "y": […] }`, `grid: true`. The legend places itself in a free corner
@@ -194,6 +196,8 @@ A worked example from biology, a feedback loop whose arrows each mean "causes":
 - Complete the path end to end, so every node is reached and no branch stops halfway; the build warns
   on nodes with no edges.
 - Keep indices consistent across arrows: an edge from $x_i$ leads to $k_i$, not $k_j$.
+- An edge label wraps only at spaces outside `$…$`, so a formula stays whole: keep maths in an edge
+  label short (`$W_Q$`, `$\times 2$`) and put a longer formula in the caption.
 
 ## `grid`: matrices, tables of values
 
@@ -220,7 +224,7 @@ A worked example from biology, a feedback loop whose arrows each mean "causes":
   `label`, `rowLabels`, `colLabels`, `heat: true` (shading by value, positive in accent, negative in
   the bad colour).
 - Cells hold numbers or short strings (`"∞"`, `"NN"`, `"←"`, `"$x_1$"`); `heat` shades only the
-  numbers, and `null` leaves a cell empty.
+  numbers, and `null` leaves a cell empty. Name a cell by its index pair in text as `S[2,2]`.
 - To fill a table one cell per step (dynamic programming, a Viterbi trellis), name single cells in
   successive steps, e.g. `"steps": [["r1c1"], ["r1c2"], ["r2c1"], ["r2c2", "!r1c1"]]`; cells no step
   names show from the start, so the frame and given values are there before the first press.
@@ -234,7 +238,8 @@ A worked example from biology, a feedback loop whose arrows each mean "causes":
 ## `layers`: columns of connected units
 
 - `layers[]`: a number, or `{ n, label, sub, style, nodes: ["$x_1$", "$x_2$", …] }`; more than six
-  units draw `⋮`.
+  units draw `⋮`. A unit label of about six characters fits (`$x_1 = 1$`); a longer one is
+  reported as spilling out of its node, so longer values go in the caption or `explain`.
 - Ids: `L1, L2…` and `E1, E2…`. Auto steps: layer by layer.
 
 ## `tree`: hierarchies, recursion, decisions
@@ -271,6 +276,8 @@ For geometry or a drawing no component covers.
   `d-accent2`, `d-good`, `d-bad`; fills `d-fill`, `d-fill-accent`; solids `d-solid-accent`,
   `d-solid-accent2`, `d-solid-line`, `d-solid-muted`, `d-solid-good`, `d-solid-bad`; text `d-text`,
   `d-text-muted`, `d-text-accent`; `d-halo` outlines text drawn over lines.
+- Text inside the `svg` is drawn as written, never typeset: use Unicode (x₁, α); `$…$` there is
+  reported as an error.
 - Arrowheads: `marker-end="url(#als-arrow)"` (or `-accent`, `-accent2`, `-muted`, `-good`, `-bad`).
 - `ls-draw` on a `path` or `line` animates the stroke when it appears.
 - One `viewBox` with no width or height, no scripts, stepped parts grouped in `<g id="…">`, and one

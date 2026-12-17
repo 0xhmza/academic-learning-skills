@@ -1905,10 +1905,11 @@ ALS.boot(function (lesson) {
       if (s.layout === 'layers') return 'shorten the layer labels';
       return 'move one of the two labels in "svg" (change its x or y) or shorten it';
     }
-    function sizeFix(s, px, vbW, tall) {
-      if (tall) return 'the figure is scaled down to fit the screen height: ' + (s.layout === 'flow' ? (s.dir === 'down' ? 'fewer rows, or "dir": "right" if the labels are short' : 'fewer rows of nodes') : s.layout === 'tree' ? 'fewer levels, or split the tree' : 'a wider, less tall drawing (viewBox about 640 x 360)');
+    function sizeFix(s, px, vbW, tall, svg) {
+      var down = s.layout === 'flow' && (svg ? svg.getAttribute('data-dir') === 'down' : s.dir === 'down');
+      if (tall) return 'the figure is ' + Math.round(svg ? svg.viewBox.baseVal.height : 0) + ' units tall and scaled down to fit the screen height: ' + (s.layout === 'flow' ? (down ? 'fewer nodes or shorter "sub" lines' + (s.dir === 'down' ? ', or "dir": "right" if the labels are short' : '') : 'fewer rows of nodes') : s.layout === 'tree' ? 'fewer levels, or split the tree' : 'a wider, less tall drawing (viewBox about 640 x 360)');
       if (s.layout === 'diagram') return 'the drawing is ' + Math.round(vbW) + ' units wide and shown smaller: use font-size of at least 14 in a narrower viewBox (about 640 wide)';
-      if (s.layout === 'flow') return 'the flow is ' + Math.round(vbW) + ' units wide and scaled down: use fewer nodes per row, shorter labels, or "dir": "down"';
+      if (s.layout === 'flow') return 'the flow is ' + Math.round(vbW) + ' units wide and scaled down: ' + (down ? 'shorter node labels or edge labels' : 'use fewer nodes per row, shorter labels, or "dir": "down"');
       if (s.layout === 'grid') return 'the grid is scaled down: fewer columns, or split it into two grids';
       return 'the figure is ' + Math.round(vbW) + ' units wide and scaled down: fewer parts or shorter labels';
     }
@@ -1973,7 +1974,8 @@ ALS.boot(function (lesson) {
         var vb = vbRect(svg); if (!vb) return;
         var vbW = svg.viewBox.baseVal.width;
         /* scaled by height when the drawing is narrower on screen than the space it could take */
-        var holder = svg.closest('.ls-svg'), vbTall = !!holder && svg.getBoundingClientRect().width < holder.getBoundingClientRect().width - 40;
+        var holder = svg.closest('.ls-svg'), sr = svg.getBoundingClientRect(), mh = parseFloat(getComputedStyle(svg).maxHeight);
+        var vbTall = !!holder && (sr.width < holder.getBoundingClientRect().width - 40 || (mh > 0 && sr.height >= mh - 1.5));
         var labels = [];
         /* R-OVL-1: an edge ("a>b") that passes through the box of a node that is not one of its ends reads as a
            different link. Sampled along the drawn path, in drawing units, 3 units inside each box. */
@@ -2010,7 +2012,7 @@ ALS.boot(function (lesson) {
             add('R-CLIP-1', s, stepNo, { key: 'clip-t-' + labelText(t), field: partOf(t, svg), found: labelText(t), why: 'a label reaches outside the drawing area and is cut off or collides with the page', fix: s.layout === 'diagram' ? 'move the label inside the viewBox, or widen the viewBox' : 'shorten the label' + (s.layout === 'plot' ? ' or move it away from the edge of the axes' : '') });
           // R-FNT-1 for drawing labels: rendered size
           var px = parseFloat(getComputedStyle(t).fontSize) * vb.scale;
-          if (px < 13.5) add('R-FNT-1', s, stepNo, { key: 'svgfont', field: s.layout === 'diagram' ? 'svg' : '', found: labelText(t) + ' at ' + px.toFixed(1) + 'px', why: 'diagram labels are drawn below 14 px at the 1280 px reference size', fix: sizeFix(s, px, vbW, vbTall) });
+          if (px < 13.5) add('R-FNT-1', s, stepNo, { key: 'svgfont', field: s.layout === 'diagram' ? 'svg' : '', found: labelText(t) + ' at ' + px.toFixed(1) + 'px', why: 'diagram labels are drawn below 14 px at the 1280 px reference size', fix: sizeFix(s, px, vbW, vbTall, svg) });
           // R-CON-1 for labels
           var cs = getComputedStyle(t), fg = parse(t.classList.contains('d-fo') ? cs.color : cs.fill);
           if (fg) {
@@ -2062,6 +2064,19 @@ ALS.boot(function (lesson) {
             add('R-OVL-1', s, stepNo, { key: 'n-' + L.txt, field: [L.id, n.g.id].filter(Boolean).join(' / '), found: cut(L.txt, 40) + '" over node ' + n.g.id, why: 'a label lies over the box of a node', fix: s.layout === 'flow' ? 'shorten the edge label, give the nodes more room (another "at" row or column), or give the edge a "curve"' : overlapFix(s, L.id, n.g.id) });
             break;
           }
+        });
+        // R-OVL-1: a label written inside a node's own circle or box that spills out of it
+        labels.forEach(function (L) {
+          var g = L.el.closest('g.ls-node-in[id]'); if (!g || !svg.contains(g)) return;
+          var A = L.r, cx = (A.left + A.right) / 2, cy = (A.top + A.bottom) / 2;
+          $$(':scope > rect, :scope > circle, :scope > ellipse', g).some(function (sh) {
+            if (!shown(sh)) return false;
+            var B = sh.getBoundingClientRect();
+            if (cx < B.left || cx > B.right || cy < B.top || cy > B.bottom) return false;
+            var over = Math.max(B.left - A.left, A.right - B.right);
+            if (over > 2) add('R-OVL-1', s, stepNo, { key: 'spill-' + L.txt, field: g.getAttribute('id'), found: cut(L.txt, 40) + '" spills out of ' + g.getAttribute('id'), why: 'a label is wider than the node it is written in', fix: s.layout === 'layers' ? 'shorten the unit labels ("nodes"): about 6 characters fit; put a value in the caption or a note' : 'shorten the label' });
+            return true;
+          });
         });
         // R-CLIP-1 for marks, and R-CON-1 for strokes that carry meaning
         $$('path, line, circle, rect, polygon, polyline, ellipse', svg).forEach(function (g) {
@@ -2127,6 +2142,9 @@ ALS.boot(function (lesson) {
         if (el.closest(UI_SEL)) continue;
         var display = kt && kt.closest('.als-math-display');
         var min = display || el.closest(SECONDARY_SEL) ? 16 : (el.closest(BODY_SEL) ? 18 : 16);
+        /* inline code is set a little smaller than the text around it (a monospace face looks larger): judge the
+           text it sits in, which the lesson can change, not the template's ratio */
+        if (el.tagName === 'CODE' && !el.closest('pre') && el.parentElement) px = Math.max(px, parseFloat(getComputedStyle(el.parentElement).fontSize) || px);
         if (px < min - 0.5) add('R-FNT-1', s, stepNo, { key: 'f-' + (display ? 'math' : el.className + px), field: display ? 'math' : '', found: cut(text, 50) + ' at ' + px.toFixed(1) + 'px', why: display ? 'a display formula is shrunk to fit the width and drops below 16 px' : 'content text is below ' + min + ' px', fix: display ? 'split the formula over two rows of a steps slide, or shorten it (define a symbol for a repeated part)' : 'this is a template size: report it' });
       }
       /* R-MATH-1 */
@@ -2136,6 +2154,24 @@ ALS.boot(function (lesson) {
         var msg = String(m.getAttribute('title') || '').replace(/^ParseError: KaTeX parse error: /, '');
         add('R-MATH-1', s, stepNo, { key: 'm-' + src, found: src, why: 'this maths did not render' + (msg ? ': ' + cut(msg, 90) : ''), fix: 'check the TeX: unbalanced braces, an unknown command, or a macro that is not in "macros"' });
       });
+      /* R-MATH-1: visible text (prose or a drawing label) that still shows TeX: a $…$ pair or a command such as
+         \sigma, or half a formula cut from its other dollar ("$f_{out}(1"). Code, typeset maths and form fields are
+         left out; "$5 and $10" is not a pair (a space inside the dollars at either end). Maths that KaTeX could not
+         set stays inside .als-math and is reported above, so this needs no KaTeX */
+      (function () {
+        var RAW_PAIR = /\$(?![\s$])[^$\n]{1,80}?[^\s$\\]\$|\$[^\s$]\$/, RAW_CMD = /\\(?:[a-zA-Z]{2,}|[{}_^])|\$[^\s$]*[A-Za-z)}\]][_^][{\w]|[_^]\{[^}\s]*\}[^\s$]*\$/;
+        var tw = document.createTreeWalker(node, NodeFilter.SHOW_TEXT, null), tn2;
+        while ((tn2 = tw.nextNode())) {
+          var v = tn2.nodeValue; if (!v || (v.indexOf('$') < 0 && v.indexOf('\\') < 0)) continue;
+          var pe = tn2.parentElement;
+          if (!pe || pe.closest('code, pre, .katex, .als-math, script, style, textarea, title, desc, .ls-cap-sizer')) continue;
+          if (!pe.getClientRects().length) continue;
+          var raw = pe.closest('svg') && pe.closest('text') ? pe.closest('text').textContent : v; // a drawing line may be split into tspans
+          var m2 = raw.match(RAW_PAIR) || raw.match(RAW_CMD);
+          if (!m2) continue;
+          add('R-MATH-1', s, stepNo, { key: 'raw-' + cut(raw, 40), field: pe.closest('svg') ? partOf(pe, pe.closest('svg')) : '', found: cut(raw, 60), why: 'TeX is shown as raw text (' + m2[0] + '), not typeset', fix: s.layout === 'diagram' && pe.closest('svg') ? 'text in "svg" is drawn as written: use Unicode (x₁, α) there, or a generated layout whose labels take $…$' : m2[0].charAt(0) === '\\' ? 'put the command inside $…$; outside the dollars it is shown as written' : 'close every $…$ pair within one label or sentence' });
+        }
+      })();
     }
 
     var keep = { i: st.i, step: st.step, all: st.all, depth: st.depth };

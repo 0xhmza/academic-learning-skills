@@ -135,8 +135,9 @@ class TestInBrowser(unittest.TestCase):
         lesson = {
             "als": "1", "kind": "lesson", "title": "Render check", "mode": "present",
             "slides": [
-                {"layout": "plot", "title": "Two labels on one spot", "x": [0, 4], "y": [0, 4],
-                 "points": [{"at": [2, 2], "label": "first marked point"}, {"at": [2.04, 2.02], "label": "second marked point"}]},
+                # five labels on one spot: placement has four corners, so two must collide
+                {"layout": "plot", "title": "Five labels on one spot", "x": [0, 4], "y": [0, 4],
+                 "points": [{"at": [2 + k * 0.02, 2 + k * 0.01], "label": "marked point " + "abcde"[k]} for k in range(5)]},
                 {"layout": "diagram", "title": "A label off the edge",
                  "svg": "<svg viewBox='0 0 400 120' xmlns='http://www.w3.org/2000/svg'><text class='d-text' x='380' y='60'>Runs off the edge</text></svg>"},
                 {"layout": "text", "title": "Plain text", "body": "Nothing wrong here."},
@@ -227,6 +228,28 @@ class TestInBrowser(unittest.TestCase):
             page.write_text(build.render(lesson), encoding="utf-8")
             errs, _, _ = measure.measure_file(page, ["light"])
             self.assertIn('renews the transition" over node c', [f.found for f in errs if f.rule == "R-OVL-1"])
+
+    def test_raw_tex_spilled_labels_and_inline_code(self):
+        # raw TeX in a hand-drawn label and in prose is a failed formula; typeset maths and code are not; a layer
+        # unit label wider than its circle is reported; inline code is judged by the text it sits in
+        svg = ("<svg viewBox='0 0 400 120' xmlns='http://www.w3.org/2000/svg'>"
+               "<g id='a'><text class='d-text' x='20' y='60'>gain $x_1$ here</text></g></svg>")
+        lesson = {"als": "1", "kind": "lesson", "title": "Raw", "mode": "present", "slides": [
+            {"layout": "diagram", "title": "Raw label", "svg": svg},
+            {"layout": "text", "title": "Raw prose", "body": "The rate \\alpha is set by hand, $\\frac{a}{b}$ is typeset, `\\beta` is code, and $5 or $10 is money."},
+            {"layout": "layers", "title": "Units", "layers": [{"n": 2, "nodes": ["$x_1 = 1$", "$x_2 = 0$"]}, {"n": 1, "nodes": ["$y = 0.731 \\cdot w$"]}]},
+            {"layout": "steps", "title": "Code", "steps": [{"text": "Use `dim=-1` here.", "math": "p = 1", "why": "`dim=-1` names the last axis."}]}]}
+        with tempfile.TemporaryDirectory() as d:
+            page = Path(d) / "lesson.html"
+            page.write_text(build.render(lesson), encoding="utf-8")
+            errs, warns, _ = measure.measure_file(page, ["light"])
+            raw = [f for f in errs if f.rule == "R-MATH-1"]
+            self.assertEqual(sorted(f.slide for f in raw), [1, 2], [f.found for f in raw])
+            self.assertIn("text in \"svg\" is drawn as written", next(f.fix for f in raw if f.slide == 1))
+            spill = [f.found for f in errs if f.rule == "R-OVL-1" and f.slide == 3]
+            self.assertEqual(len(spill), 1, spill)            # x_1 = 1 fits a grown unit; the long one spills
+            self.assertIn("spills out of L2", spill[0])
+            self.assertFalse([f for f in warns if f.rule == "R-FNT-1" and f.slide == 4], "inline code follows its text")
 
     def test_code_with_an_explanation_gets_the_full_width_when_a_line_would_not_fit(self):
         line = "    v_next = v_prev + dt / tau * (v_rest - v_prev + r * i[k])"  # 62 characters

@@ -52,6 +52,16 @@ to the learner.
   side in `round(…, n)` when the slide shows a rounded value.
 - Values on the right count as computed for the number check (`L-SRC-4`) on that slide and every later
   slide, so put a line on the slide where a derived number first appears.
+- The given numbers of the lesson's own case are inputs, not results: name the case and them in the
+  slide's `ownCase`, one line that is never shown, and the number check accepts them on this slide
+  and later ones. Never restate an input as a calc line (`2.9 = 2.9`); name it in `ownCase`. Values
+  derived from the inputs still need a `steps` row or `calc`, and the slide's text still marks the
+  case as the lesson's own:
+
+  ```json
+  "ownCase": "made-up logits 1.8, 2.9 and -0.4",
+  "calc": ["round(exp(2.9) / (exp(1.8) + exp(2.9) + exp(-0.4)), 2) = 0.73"]
+  ```
 - Counts and complexity figures go through `calc` like any other number: how many multiplications,
   paths, comparisons or table cells (`"3 * 3 * 4 = 36"`), in explanations and check feedback as well
   as on teaching slides, because off-by-one counts are a common error.

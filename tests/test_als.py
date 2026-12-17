@@ -2086,6 +2086,142 @@ class TestRegradeRules(TempWS):
             self.assertFalse([w for w in warns if w.rule in ("L-FN-4", "L-TERM-4")], f)
 
 
+class TestPilotFixes(TempWS):
+    """Pilot of real course lessons: own cases and L-SRC-4, index pairs, conflict statements, page image size,
+    notebooks as sources."""
+
+    def srcwarn(self, *slides, lang="en", page="The lecture uses a learning rate of 0.1 throughout."):
+        from als_lib.validate import check_file
+        text = self.tmp / "text"
+        text.mkdir(exist_ok=True)
+        (text / "L01.txt").write_text(f"=== L01 p.1 ===\n{page}\n", encoding="utf-8")
+        path = self.tmp / "lesson.json"
+        path.write_text(json.dumps(mini(*slides, lang=lang), ensure_ascii=False), encoding="utf-8")
+        _, warns = check_file(path, partial=True, text_dirs=[text])
+        return {(w.slide, n.split(" (")[0]) for w in warns if w.rule == "L-SRC-4" for n in w.found.split(", ")}
+
+    def test_marked_own_case_numbers_are_inputs(self):
+        marked = teach("A step moves the weight against the gradient",
+                       explain="A new case, not from your notes: a weight of 2.5 and a gradient of 0.75, "
+                               "so the step leaves 2.425.")
+        # the inputs in the marking sentence pass; 2.425 follows 'so' and is derived without a computation
+        self.assertEqual(self.srcwarn(marked), {(1, "2.425")})
+        plain = teach("A step moves the weight against the gradient",
+                      explain="Take a weight of 2.5 and a gradient of 0.75; the step leaves 2.425.")
+        self.assertEqual(self.srcwarn(plain), {(1, "2.5"), (1, "0.75"), (1, "2.425")})
+        # a `given` problem statement: the sentences after the marking one are the inputs too
+        steps = {"layout": "steps", "title": "One update on the new case", "lead": "Work it line by line from the inputs.",
+                 "given": "A new case, not from your notes. Input $x = 4.5$. Weight $w = 0.7$.",
+                 "steps": [{"text": "Multiply", "math": "y = 3.15", "why": "the neuron is linear here"}],
+                 "explain": "The output follows from one multiplication of the input by the weight.", "src": "L1 p.1"}
+        self.assertEqual(self.srcwarn(steps), set())
+        steps["given"] = "Input $x = 4.5$. Weight $w = 0.7$."
+        self.assertEqual(self.srcwarn(steps), {(1, "4.5"), (1, "0.7")})
+        # German and Arabic markers
+        de = teach("Ein Schritt", explain="Ein neuer Fall, nicht aus deinen Unterlagen: ein Gewicht von 2,5.")
+        self.assertEqual(self.srcwarn(de, lang="de"), set())
+        ar = teach("خطوة واحدة", explain="مثال جديد ليس من موادك: وزن قدره 2.5 وتدرج قدره 0.75.")
+        self.assertEqual(self.srcwarn(ar, lang="ar"), set())
+
+    def test_own_case_field_names_the_given_numbers(self):
+        grid = {"layout": "grid", "title": "Softmax over the wrong axis", "lead": "Take made-up logits, a new case.",
+                "grids": [{"id": "z", "label": "logits", "cells": [[1.8, 2.9]]},
+                          {"id": "p", "label": "softmax", "cells": [[0.25, 0.75]]}],
+                "explain": "The left grid holds the logits and the right grid the probabilities they give.", "src": "L1 p.1"}
+        self.assertEqual(self.srcwarn(grid), {(1, "1.8"), (1, "2.9"), (1, "0.25"), (1, "0.75")})
+        grid["ownCase"] = "made-up logits 1.8 and 2.9"
+        later = teach("The same logits again", explain="With the logit 2.9 still the largest, the order holds.")
+        # the given logits pass here and on later slides; the derived probabilities still need calc
+        self.assertEqual(self.srcwarn(grid, later), {(1, "0.25"), (1, "0.75")})
+        grid["calc"] = ["round(exp(1.8)/(exp(1.8)+exp(2.9)), 2) = 0.25", "round(exp(2.9)/(exp(1.8)+exp(2.9)), 2) = 0.75"]
+        self.assertEqual(self.srcwarn(grid, later), set())
+        from als_lib.validate import validate_data
+        self.assertNotIn("SCHEMA", " ".join(validate_data(mini(grid), partial=True)[0]))
+
+    def test_predict_row_needs_something_to_reveal(self):
+        from als_lib.validate import Ctx, check_data
+        row = {"text": "Double the input $x = 3$.", "predict": "What do you get?"}
+        steps = {"layout": "steps", "title": "Doubling a number", "lead": "One step, predicted before it is shown.",
+                 "steps": [row], "explain": "Doubling adds the number to itself once.", "src": "L1 p.1"}
+
+        def stp3(mode):
+            errs, warns = check_data(mini(steps, mode=mode), Ctx(partial=True))
+            return [f for f in errs + warns if f.rule == "L-STP-3"]
+        self.assertTrue(stp3("learn"))
+        self.assertTrue(stp3("revise"))
+        self.assertFalse(stp3("present"))
+        row["math"] = "2 \\cdot 3 = 6"
+        self.assertFalse(stp3("learn"))
+        del row["math"]
+        row["why"] = "doubling gives 6"
+        self.assertFalse(stp3("learn"))
+
+    def test_index_pairs_are_not_numbers(self):
+        from als_lib import sourcetext
+        self.assertEqual(sourcetext.numbers_in("cell S[2,2] holds the largest weight", "de"), [])
+        self.assertEqual(sourcetext.numbers_in("entry A(1,3) and W_{1}[2,3]", "en"), [])
+        self.assertEqual([t for t, _ in sourcetext.numbers_in("x = (2,5) here", "de")], ["2,5"])
+
+    def test_conflict_statement_is_not_handout_talk(self):
+        from als_lib.lessoncheck import find_meta_phrases as meta
+        for text in ("The lecture labels this overfitting on page 4; the exercise sheet calls it underfitting.",
+                     "The lecture slides contain a sign error here: the gradient is negative.",
+                     "Die Vorlesung nennt das Überanpassung; das Übungsblatt nennt es Unteranpassung."):
+            lang = "de" if text.startswith("Die") else "en"
+            self.assertEqual(meta({"explain": text}, lang), [], text)
+        for text in ("The lecture slides show the model in one figure.", "The slides mention three cases.",
+                     "Die Vorlesung nennt drei Fälle."):
+            lang = "de" if text.startswith("Die") else "en"
+            self.assertTrue(meta({"explain": "Intro sentence here. " + text}, lang), text)
+
+    def test_page_images_are_large_by_default(self):
+        from als_lib import extract
+        import subprocess
+        calls = []
+        orig = (extract.find_tool, subprocess.run)
+        self.addCleanup(lambda: (setattr(extract, "find_tool", orig[0]), setattr(subprocess, "run", orig[1])))
+        extract.find_tool = lambda name: name
+
+        def fake_run(cmd, **kw):
+            calls.append(cmd)
+            Path(str(cmd[-1]) + ".png").write_bytes(b"png")
+            return subprocess.CompletedProcess(cmd, 0)
+        subprocess.run = fake_run
+        pdf = self.tmp / "deck.pdf"
+        extract.render_pages(pdf, [1], self.tmp / "img")
+        extract.render_pages(pdf, [2], self.tmp / "img", dpi=150)
+        self.assertIn("-scale-to", calls[0])
+        self.assertEqual(calls[0][calls[0].index("-scale-to") + 1], str(extract.LONG_SIDE_PX))
+        self.assertGreaterEqual(extract.LONG_SIDE_PX, 1600)
+        self.assertEqual(calls[1][calls[1].index("-r") + 1], "150")
+
+    def test_extract_reads_a_notebook(self):
+        nb = {"nbformat": 4, "cells": [
+            {"cell_type": "markdown", "source": ["# Gradient descent\n", "The step size is 0.1."]},
+            {"cell_type": "code", "source": "for i in range(3):\n    print(i * 0.1)",
+             "outputs": [{"output_type": "stream", "name": "stdout", "text": ["0.0\n", "0.1\n", "0.2\n"]},
+                         {"output_type": "display_data", "data": {"image/png": "iVBOR"}}]},
+            {"cell_type": "code", "source": "1/0", "outputs": [{"output_type": "error", "ename": "ZeroDivisionError",
+                                                                "evalue": "division by zero", "traceback": []}]}]}
+        path = self.tmp / "gd-demo.ipynb"
+        path.write_text(json.dumps(nb), encoding="utf-8")
+        import contextlib
+        import io
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = als.main(["extract", str(path), "--module", "opt", "--home", str(self.ws)])
+        self.assertEqual(rc, 0)
+        self.assertIn("3 cells", out.getvalue())
+        mod = self.ws / "modules" / "opt"
+        self.assertTrue((mod / "sources" / "gd-demo.ipynb").is_file())
+        text = (mod / "sources" / "text" / "gd-demo.txt").read_text(encoding="utf-8")
+        self.assertIn("=== gd-demo p.1 ===\n# Gradient descent\nThe step size is 0.1.", text)
+        self.assertIn("[code]\nfor i in range(3):\n    print(i * 0.1)\n[output]\n0.0\n0.1\n0.2\n[image output, not extracted]", text)
+        self.assertIn("=== gd-demo p.3 ===\n[code]\n1/0\n[output]\nZeroDivisionError: division by zero", text)
+        from als_lib import sourcetext
+        self.assertIn("0.2", sourcetext.source_numbers(text))
+
+
 class TestDesignMetrics(TempWS):
     """evals/lesson-bench/design_metrics.py: the measured rubric rows M1-M6."""
     SCRIPT = ROOT / "evals" / "lesson-bench" / "design_metrics.py"

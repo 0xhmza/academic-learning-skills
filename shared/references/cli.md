@@ -35,7 +35,7 @@ command) to use a workspace other than `$ALS_HOME` or `./study`.
 | `ALS new <kind> <out.json> --title T --module id --subject S` | Copy a valid starter (deck, lesson, quiz, exam, sheet, events) |
 | `ALS new lesson <out.json> … --outline "title,pre,points,steps,check,pitfall,summary" --source "L3=sources/L03.pdf" [--mode learn\|revise\|present --strict-only --lang de --subtitle S]` | Lesson skeleton with one slide per named layout; the envelope carries no `depth` or `explain` (the mode sets them) and no subtitle unless `--subtitle` is given; sourced slides get an empty `src` to fill in; `pre` is an opening guess (a check with `"pre": true`) and the first later `steps` slide gets `resolves`; each `--source` gets a `coverage` entry whose `pages` you fill in. `section` tokens are numbered in order and cost no budget; with more than 10 teaching tokens and no `section`, a one-line hint goes to stderr. Each `steps`/`pitfall` gets an id listed in the `tests` of the next check or recall. Mode, strict_only and lang default to `ALS settings` |
 | `ALS settings [key=value …] [--module id] [--json]` | Show the 3 lesson settings that apply (module, then profile, then default); with `key=value`, save them to `profile.md` or the module's `module.md`. Keys: `mode` (`learn`/`revise`/`present`), `strict_only` (`off`/`on`), `lang` |
-| `ALS extract <pdf…> [--module id \| -o dir] [--pages 1-20] [--images thin\|all] [--images-only] [--dpi 80] [--toc] [--keep-builds] [--layout]` | Page-numbered text (`=== <name> p.N ===`) for citing; reports pages without text and merges build-up slides. With `--pages` and an existing text file, only those pages are replaced and the rest are kept. `--images` renders pages as PNG (`thin` = pages without text, `all` = every page of `--pages`); `--images-only` renders (default `all`) without touching the text. Needs Poppler, `pypdf` or `pymupdf` |
+| `ALS extract <pdf\|ipynb…> [--module id \| -o dir] [--pages 1-20] [--images thin\|all] [--images-only] [--dpi N] [--toc] [--keep-builds] [--layout]` | Page-numbered text (`=== <name> p.N ===`) for citing; reports pages without text and merges build-up slides. With `--pages` and an existing text file, only those pages are replaced and the rest are kept. `--images` renders pages as PNG (`thin` = pages without text, `all` = every page of `--pages`), 1600 px on the long side unless `--dpi` sets the resolution; `--images-only` renders (default `all`) without touching the text. Needs Poppler, `pypdf` or `pymupdf`. A Jupyter notebook (`.ipynb`, standard library only) gives one page per cell: markdown and code as text, saved outputs after `[output]` (images marked, not extracted); cite cell N as `p.N`; `--module` copies it like a PDF; no page images |
 | `ALS validate <files…> [--json] [--partial] [--text-dir D]` | Schema + semantic checks (rules below). Folders and quoted globs (`"data/lesson-*.json"`) are expanded |
 | `ALS build <files…> [-o out.html] [--no-due] [--json] [--partial] [--text-dir D]` | Validate, then build self-contained HTML. Files in `modules/<id>/data/` build to `modules/<id>/out/`. Folders and quoted globs are expanded. On success stdout is two lines: the absolute output path and the counts (`lesson: 15 slides, 3 checks, 2 warnings`); warning details go to stderr |
 | `ALS outline <lesson.json> [--all]` | Read-only text view, one block per slide: layout, title, `src`, ids, `pre`/`resolves`/`tests` links, position in the retrieval sequence, `tested:` on each teaching slide (the later items whose `tests` name it, or `predict` for its own rows; `none` if nothing practises it), new terms, and the text visible at default depth (`--all` adds hidden slides and rows). For reviewing or grading a lesson without the page |
@@ -159,7 +159,7 @@ E = error (blocks the build), W = warning. Lesson rules start with `L-`; most te
 | `L-SRC-0` | W | no extracted text found, so grounding cannot be verified (once per lesson) |
 | `L-SRC-1` | E | src cites a page that is not in the extracted text (a warning when the text file was guessed) |
 | `L-SRC-2` | W | quote not found on the cited pages (nearest match shown) |
-| `L-SRC-4` | W | numbers appear nowhere on the cited pages and no shown computation (steps, calc) produces them |
+| `L-SRC-4` | W | numbers appear nowhere on the cited pages and no shown computation (steps, calc) produces them. Not flagged: the inputs of the lesson's own case, i.e. numbers in the sentence that marks it ("A new case, not from your notes: …", up to a consequence word such as "so"; en, de, ar), the rest of a `given` that marks it, and the numbers of the slide's `ownCase` line (these count on later slides too); `bridge`, `intuition` and `"grounded": false` slides; index pairs after a name (`S[2,2]`, `A(1,3)`) |
 | `L-SRC-5` | W | the only extracted text in reach was used for the lesson's one source; name it in sources[].text |
 | `L-SRC-6` | W | a cited page has almost no extractable text (a figure page); its numbers cannot be checked |
 | `L-CALC-1` | E | a calc line is not valid arithmetic, or its left side does not give its right side |
@@ -192,7 +192,7 @@ E = error (blocks the build), W = warning. Lesson rules start with `L-`; most te
 | `L-PIT-3` | W | pitfall ask without why (nothing to reveal after the guess) |
 | `L-STP-1` | W | a steps slide has rows with maths but no why on any of them (learn) |
 | `L-STP-2` | E | prose names a step number that is hidden or renumbered at default depth |
-| `L-STP-3` | W | predict on a row without math or why (nothing to reveal) |
+| `L-STP-3` | W | a steps row with `predict` has neither `math` nor `why`: the learner sees `text` and the prompt first, and the next press reveals nothing; put the row's result in `math` or `why` (learn, revise) |
 | `L-TCH-1` | E | teaching slide without lead (learn) |
 | `L-TCH-2` | E | teaching slide without explain / body / about (learn and revise) |
 | `L-TCH-3` | E | points item without detail (learn) |
@@ -213,7 +213,7 @@ E = error (blocks the build), W = warning. Lesson rules start with `L-`; most te
 | `L-TERM-2` | W | an acronym is used without its expansion |
 | `L-TERM-3` | E | a visible objectives/summary/check uses a term introduced only on a hidden slide |
 | `L-TERM-4` | W | the title slide's subtitle, the objectives or an opening (`pre`) question or its options use a term that a later slide defines (a definition slide's term, or a bolded term in a defining sentence); the lesson title is exempt, and a term in brackets after plain words passes (learn, revise) |
-| `L-META-1` | E | narrates the source with a reporting verb ('the lecture mentions…') |
+| `L-META-1` | E | narrates the source with a reporting verb ('the lecture mentions…'); a sentence stating a conflict or an error in the material (an error word, or two documents set against each other: "the lecture labels this overfitting; the exercise sheet calls it underfitting") is allowed, for L-META-2 too |
 | `L-META-2` | W | refers to the source document instead of teaching ('the slide', 'on page 3') |
 | `L-VIS-1` | E | a step names an id that is not in the visual |
 | `L-VIS-2` | E | captions do not match the steps (an error in learn, else a warning) |
@@ -233,8 +233,8 @@ E = error (blocks the build), W = warning. Lesson rules start with `L-`; most te
 | `L-IMG-1` | E | figure image file missing or of an unsupported type (build only) |
 | `L-IMG-2` | W | figure image larger than 1.5 MB (build only) |
 | `R-OVF-1` | W | a table or code box scrolls sideways, or the page itself is wider than the window (an error when a display formula is cut off even after it wraps at its operators and shrinks to half size). Slides taller than the window are info only (`ALS measure --verbose`), never a warning |
-| `R-OVL-1` | E | two labels in a drawing overlap; a label lies over a node's box; or an edge passes through the box of a node that is not one of its ends |
+| `R-OVL-1` | E | two labels in a drawing overlap; a label lies over a node's box or spills out of its own node (found text "… spills out of <node>"); or an edge passes through the box of a node that is not one of its ends |
 | `R-CLIP-1` | E | a drawing's label or mark reaches outside its viewBox |
 | `R-CON-1` | E | text below 4.5:1 (3:1 large) or a meaningful stroke below 3:1 against its real background, past steps included |
 | `R-FNT-1` | W | rendered text below the minimum: body 18 px, other content 16 px, diagram labels 14 px |
-| `R-MATH-1` | E | a maths expression failed to render |
+| `R-MATH-1` | E | a maths expression failed to render, or raw TeX is left in visible text, in prose or a drawing label (a `$…$` pair, half a formula, or a command outside dollars) |

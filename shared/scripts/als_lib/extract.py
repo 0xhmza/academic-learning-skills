@@ -1,16 +1,22 @@
 """Turn lecture PDFs into page-numbered text (and page images) so lessons can cite exact pages.
 
 Uses whatever is installed: `pdftotext`/`pdftoppm` (Poppler, also shipped with Git for Windows,
-TeX Live and MiKTeX), else the optional Python packages `pypdf` or `pymupdf`.
+TeX Live and MiKTeX), else the optional Python packages `pypdf` or `pymupdf`. A Jupyter notebook
+(.ipynb) is read with the standard library: one page per cell, cited as p.N = cell N.
 """
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import subprocess
 from pathlib import Path
 
 THIN_CHARS = 40  # fewer visible characters than this: the page is probably a figure
+# Page images: the long side in pixels unless --dpi is given. Small slide pages (a 5 in wide 4:3 deck) came out
+# at about 400 px at a fixed 80 dpi, too small to read a figure.
+LONG_SIDE_PX = 1600
+NOTEBOOK_OUTPUT_CHARS = 4000  # saved output kept per cell; longer output is cut with a note
 
 _EXTRA_DIRS = [
     r"C:\Program Files\Git\mingw64\bin", r"C:\Program Files\Git\usr\bin", r"C:\msys64\ucrt64\bin", r"C:\msys64\mingw64\bin",
@@ -104,7 +110,8 @@ def build_ups(pages: list[str]) -> dict[int, int]:
     return out
 
 
-def render_pages(pdf: Path, pages: list[int], out_dir: Path, dpi: int = 80) -> dict[int, Path]:
+def render_pages(pdf: Path, pages: list[int], out_dir: Path, dpi: int | None = None) -> dict[int, Path]:
+    """PNG per page: LONG_SIDE_PX on the long side, or `dpi` when given."""
     out: dict[int, Path] = {}
     if not pages:
         return out
@@ -113,7 +120,8 @@ def render_pages(pdf: Path, pages: list[int], out_dir: Path, dpi: int = 80) -> d
     if tool:
         for n in pages:
             base = out_dir / f"{pdf.stem}-p{n:03d}"
-            res = subprocess.run([tool, "-png", "-r", str(dpi), "-f", str(n), "-l", str(n), "-singlefile", str(pdf), str(base)], capture_output=True)
+            size = ["-r", str(dpi)] if dpi else ["-scale-to", str(LONG_SIDE_PX)]
+            res = subprocess.run([tool, "-png", *size, "-f", str(n), "-l", str(n), "-singlefile", str(pdf), str(base)], capture_output=True)
             if res.returncode == 0 and base.with_suffix(".png").exists():
                 out[n] = base.with_suffix(".png")
         if out:
@@ -125,7 +133,9 @@ def render_pages(pdf: Path, pages: list[int], out_dir: Path, dpi: int = 80) -> d
     with fitz.open(str(pdf)) as doc:
         for n in pages:
             target = out_dir / f"{pdf.stem}-p{n:03d}.png"
-            doc[n - 1].get_pixmap(dpi=dpi).save(str(target))
+            page = doc[n - 1]
+            res_dpi = dpi or max(1, round(LONG_SIDE_PX * 72 / max(page.rect.width, page.rect.height, 1)))
+            page.get_pixmap(dpi=res_dpi).save(str(target))
             out[n] = target
     return out
 
@@ -146,7 +156,51 @@ def read_blocks(path: Path) -> dict[int, str]:
     return out
 
 
-def extract(pdf: Path, out_dir: Path, pages: str | None = None, images: str = "none", dpi: int = 80,
+def _cell_text(cell: dict) -> str:
+    src = cell.get("source") or ""
+    body = "".join(src) if isinstance(src, list) else str(src)
+    kind = cell.get("cell_type") or "cell"
+    parts = [body.rstrip()] if kind == "markdown" else [f"[{kind}]", body.rstrip()]
+    out: list[str] = []
+    for o in cell.get("outputs") or []:
+        if not isinstance(o, dict):
+            continue
+        if o.get("output_type") == "stream":
+            txt = o.get("text") or ""
+        elif o.get("output_type") == "error":
+            txt = f"{o.get('ename', 'Error')}: {o.get('evalue', '')}"
+        else:
+            data = o.get("data") or {}
+            txt = data.get("text/plain") or ""
+            if not txt and any(k.startswith("image/") for k in data):
+                txt = "[image output, not extracted]"
+        out.append("".join(txt) if isinstance(txt, list) else str(txt))
+    shown = "\n".join(x.rstrip() for x in out if x.strip())
+    if shown:
+        if len(shown) > NOTEBOOK_OUTPUT_CHARS:
+            shown = shown[:NOTEBOOK_OUTPUT_CHARS].rstrip() + "\n[output cut]"
+        parts += ["[output]", shown]
+    lines = [ln.rstrip() for ln in "\n".join(parts).replace("\r", "").split("\n")]
+    return "\n".join(lines).strip()
+
+
+def notebook_texts(path: Path) -> tuple[list[str], str]:
+    """One text per notebook cell (markdown, code and saved outputs), in order."""
+    try:
+        nb = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"cannot read the notebook: {exc}") from None
+    cells = nb.get("cells") if isinstance(nb, dict) else None
+    if not isinstance(cells, list):  # nbformat 3 kept cells in worksheets
+        cells = [c for w in (nb.get("worksheets") or []) if isinstance(w, dict) for c in w.get("cells") or []]
+    return [_cell_text(c) for c in cells if isinstance(c, dict)], "notebook"
+
+
+def is_notebook(path: Path) -> bool:
+    return Path(path).suffix.lower() == ".ipynb"
+
+
+def extract(pdf: Path, out_dir: Path, pages: str | None = None, images: str = "none", dpi: int | None = None,
             keep_builds: bool = False, layout: bool = False, text: bool = True) -> dict:
     """Write <out_dir>/<stem>.txt with `=== <stem> p.N ===` headers and return a report.
 
@@ -157,11 +211,15 @@ def extract(pdf: Path, out_dir: Path, pages: str | None = None, images: str = "n
     pdf = Path(pdf)
     if not pdf.is_file():
         raise FileNotFoundError(pdf)
-    raw, engine = page_texts(pdf, layout)
-    texts = [clean(t) for t in raw]
+    notebook = is_notebook(pdf)
+    if notebook:  # cells keep their indentation; a cell is never a build-up of the previous one
+        texts, engine = notebook_texts(pdf)
+    else:
+        raw, engine = page_texts(pdf, layout)
+        texts = [clean(t) for t in raw]
     wanted = parse_pages(pages, len(texts))
-    merged = {} if keep_builds else build_ups(texts)
-    thin = [n for n in wanted if len(re.sub(r"\s", "", texts[n - 1])) < THIN_CHARS]
+    merged = {} if keep_builds or notebook else build_ups(texts)
+    thin = [] if notebook else [n for n in wanted if len(re.sub(r"\s", "", texts[n - 1])) < THIN_CHARS]
     out_dir.mkdir(parents=True, exist_ok=True)
     target = out_dir / f"{pdf.stem}.txt"
     blocks: dict[int, str] = {}
@@ -187,13 +245,13 @@ def extract(pdf: Path, out_dir: Path, pages: str | None = None, images: str = "n
             blocks = old
         target.write_text("\n".join(blocks[n] for n in sorted(blocks)), encoding="utf-8")
     shots: dict[int, Path] = {}
-    if images != "none":
+    if images != "none" and not notebook:
         shots = render_pages(pdf, wanted if images == "all" else thin, out_dir, dpi)
     return {
         "pdf": str(pdf), "text": target if text or target.exists() else None, "text_written": text, "kept": kept,
         "engine": engine, "pages": len(texts), "written": len(toc) if text else 0,
         "chars": sum(c for _, _, c in toc), "thin": thin, "merged": {k: v for k, v in merged.items() if k in wanted},
-        "images": shots, "toc": toc,
+        "images": shots, "toc": toc, "notebook": notebook,
     }
 
 

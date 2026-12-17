@@ -92,6 +92,11 @@ definition or list can appear in one or two steps.
   maths needs at least one such row, not a `why` on every row. Turn one or two of them per derivation
   into a `predict`, since producing the reason teaches more than reading it. In an argument every
   premise row says where it comes from or why it holds, since an unsupported premise cannot be judged.
+- **A `predict` row takes two presses.** First the learner sees the row's `text`, the `predict` prompt
+  and a one-line answer field; the next press reveals `math` and `why`. So `text` sets up the step
+  without its result, `predict` asks, and `math` or `why` (at least one) is the answer: "Multiply the
+  three local derivatives: the result is −0.0168" leaks it; "Multiply the three local derivatives",
+  with $-0.0168$ in `math`, does not.
 - **`compare` asks what changes together and why**, and states the principle after the comparison.
 - **Prompts ask for something the learner can do on the page** (predict, choose, explain), rather than
   "imagine this, then look at the figure".

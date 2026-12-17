@@ -45,7 +45,7 @@ RULES: dict[str, tuple[str, str]] = {
     "L-SRC-0": (WARNING, "no extracted text found, so grounding cannot be verified (once per lesson)"),
     "L-SRC-1": (ERROR, "src cites a page that is not in the extracted text (a warning when the text file was guessed)"),
     "L-SRC-2": (WARNING, "quote not found on the cited pages (nearest match shown)"),
-    "L-SRC-4": (WARNING, "numbers appear nowhere on the cited pages and no shown computation (steps, calc) produces them"),
+    "L-SRC-4": (WARNING, "numbers appear nowhere on the cited pages, no shown computation (steps, calc) produces them, and they are not the inputs of a marked own case (its marking sentence, given, ownCase)"),
     "L-SRC-5": (WARNING, "the only extracted text in reach was used for the lesson's one source; name it in sources[].text"),
     "L-SRC-6": (WARNING, "a cited page has almost no extractable text (a figure page); its numbers cannot be checked"),
     "L-CALC-1": (ERROR, "a calc line is not valid arithmetic, or its left side does not give its right side"),
@@ -83,7 +83,7 @@ RULES: dict[str, tuple[str, str]] = {
     # lesson: steps
     "L-STP-1": (WARNING, "a steps slide has rows with maths but no why on any of them (learn)"),
     "L-STP-2": (ERROR, "prose names a step number that is hidden or renumbered at default depth"),
-    "L-STP-3": (WARNING, "predict on a row without math or why (nothing to reveal)"),
+    "L-STP-3": (WARNING, "a steps row with predict has neither math nor why, so the press after the prompt reveals nothing (learn, revise)"),
     # lesson: teaching text
     "L-TCH-1": (ERROR, "teaching slide without lead (learn)"),
     "L-TCH-2": (ERROR, "teaching slide without explain / body / about (learn and revise)"),
@@ -110,7 +110,7 @@ RULES: dict[str, tuple[str, str]] = {
     "L-TERM-4": (WARNING, "the subtitle, objectives or opening question use a term that a later slide defines (learn, revise)"),
     # lesson: meta-reporting
     "L-META-1": (ERROR, "narrates the source with a reporting verb ('the lecture mentions…')"),
-    "L-META-2": (WARNING, "refers to the source document instead of teaching ('the slide', 'on page 3')"),
+    "L-META-2": (WARNING, "refers to the source document instead of teaching ('the slide', 'on page 3'); a sentence stating a conflict or error in the material is allowed"),
     # lesson: visuals
     "L-VIS-1": (ERROR, "a step names an id that is not in the visual"),
     "L-VIS-2": (ERROR, "captions do not match the steps (an error in learn, else a warning)"),
@@ -131,11 +131,11 @@ RULES: dict[str, tuple[str, str]] = {
     "L-IMG-2": (WARNING, "figure image larger than 1.5 MB (build only)"),
     # rendered page (als.py measure, and build when a browser is found): measured at a 1280x800 window
     "R-OVF-1": (WARNING, "a table or code box scrolls sideways (an error when a display formula is cut off); a slide taller than the window is info only"),
-    "R-OVL-1": (ERROR, "two labels in a drawing overlap, a label lies over a node's box, or an edge passes through a box that is not one of its ends"),
+    "R-OVL-1": (ERROR, "two labels in a drawing overlap, a label lies over a node's box or spills out of its own node, or an edge passes through a box that is not one of its ends"),
     "R-CLIP-1": (ERROR, "a drawing's label or mark reaches outside its viewBox"),
     "R-CON-1": (ERROR, "text below 4.5:1 (3:1 large) or a meaningful stroke below 3:1 against its real background, past steps included"),
     "R-FNT-1": (WARNING, "rendered text below the minimum: body 18 px, other content 16 px, diagram labels 14 px"),
-    "R-MATH-1": (ERROR, "a maths expression failed to render"),
+    "R-MATH-1": (ERROR, "a maths expression failed to render, or raw TeX is left in visible text or a drawing label (a $…$ pair, half a formula, or a command outside dollars)"),
 }
 
 FOUND_WORDS = 15  # contract: quote the offending 10-15 words, no more

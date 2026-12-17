@@ -318,4 +318,39 @@ function labelsOverBoxes(svg) {
   });
 })();
 
+// (k) pilot fixes: maths in a wrapped edge label stays whole; the flow says which way it runs; layer units grow
+// to hold their labels; point labels keep clear of labels placed for earlier points
+(function () {
+  const f = V.flow({ layout: 'flow', nodes: ['a: Output', 'b: Input'], edges: ['a>b: times the slope $f_{out}(1 - f_{out})$ of the sigmoid'] });
+  const texs = (f.svg.match(/data-tex="[^"]*"/g) || []);
+  assert.deepStrictEqual(texs, ['data-tex="f_{out}(1 - f_{out})"'], 'one formula, typeset whole: ' + texs.join(' '));
+  assert.ok(!/<text[^>]*>[^<]*\$/.test(f.svg), 'no dollar left in plain text');
+  assert.ok(/data-dir="right"/.test(f.svg), 'a left-to-right flow says so');
+  assert.ok(/data-dir="down"/.test(V.flow({ layout: 'flow', dir: 'down', nodes: ['a: A', 'b: B'], edges: ['a>b'] }).svg), 'a top-to-bottom flow says so');
+  const radius = (svg) => Math.max.apply(null, (svg.match(/<circle[^>]* r="([\d.]+)"/g) || []).map((c) => +c.match(/ r="([\d.]+)"/)[1]));
+  assert.strictEqual(radius(V.layers({ layout: 'layers', layers: [{ n: 2, nodes: ['$x_1$', '$x_2$'] }, 1] }).svg), 15, 'short labels keep the 15-unit units');
+  const big = V.layers({ layout: 'layers', layers: [{ n: 2, nodes: ['$x_1 = 1$', '$x_2 = 0$'] }, 1] }).svg;
+  assert.ok(radius(big) >= 28 && radius(big) <= 30, 'a value label grows the units: r=' + radius(big));
+  const col = (big.match(/<circle[^>]*cx="[\d.]+" cy="[\d.]+"/g) || []).map((c) => c.match(/cx="([\d.]+)" cy="([\d.]+)"/).slice(1).map(Number));
+  const first = col.filter((c) => c[0] === col[0][0]).map((c) => c[1]);
+  assert.strictEqual(first.length, 2, 'two units in the first layer');
+  assert.ok(first[1] - first[0] >= 2 * radius(big) + 10, 'grown units in a layer do not touch');
+  const pl = V.plot({ layout: 'plot', x: [0, 10], y: [0, 10], points: [{ at: [5, 5], label: '$\\lambda = 1$' }, { at: [5.4, 5.2], label: '$\\lambda = 10$' }, { at: [5.2, 4.7], label: 'start' }] }).svg;
+  const boxes = [];
+  const re = /<g id="p\d"><circle[^>]*\/><g class="ls-fade-in">(?:<foreignObject x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)"[^>]*>.*?a-(\w+).*?data-tex="([^"]*)"|<text[^>]*x="([-\d.]+)" y="([-\d.]+)"[^>]*text-anchor="(\w+)">([^<]*))/g;
+  let m;
+  while ((m = re.exec(pl))) {
+    // the anchor point of the label and its width as viz.js estimates it
+    const fo = m[1] != null, x = fo ? +m[1] + (m[4] === 'end' ? +m[3] : 0) : +m[6], y = fo ? +m[2] + 4 : +m[7];
+    const anchor = fo ? (m[4] === 'end' ? 'end' : 'start') : m[8], w = (fo ? m[5].replace(/\\[a-zA-Z]+/g, 'x').replace(/[${}^_\\]/g, '') : m[9]).length * 7.6;
+    const x0 = anchor === 'end' ? x - w : x;
+    boxes.push([x0, y - 13, x0 + w, y + 4]);
+  }
+  assert.strictEqual(boxes.length, 3, 'three point labels found');
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+    const A = boxes[i], B = boxes[j];
+    assert.ok(!(A[0] < B[2] - 1 && A[2] > B[0] + 1 && A[1] < B[3] - 1 && A[3] > B[1] + 1), 'point labels ' + i + ' and ' + j + ' do not overlap: ' + JSON.stringify([A, B]));
+  }
+})();
+
 console.log('ok: viz sizing, grid titles, flow auto-wrap, edges clear of boxes, two loops, edge labels clear of boxes, and ' + checked + ' example/starter figures <= 805 wide');

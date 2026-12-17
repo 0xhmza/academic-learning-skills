@@ -19,7 +19,7 @@ ORDER = ["kicker", "subtitle", "lead", "question", "term", "kind", "definition",
 SKIP = {"layout", "title", "src", "id", "level", "grounded", "style", "shape", "reveal", "pre", "resolves", "tests",
         "notes", "options", "feedback", "svg", "image", "alt", "lang", "x", "y", "dir", "focus", "cell", "max", "grid",
         "legend", "ticks", "highlight", "steps_tokens", "number", "unit", "heat", "rowLabels", "colLabels", "label",
-        "op", "scatter", "xlabel", "ylabel", "fn", "labels", "values", "cells", "curves", "calc"}
+        "op", "scatter", "xlabel", "ylabel", "fn", "labels", "values", "cells", "curves", "calc", "ownCase"}
 WIDTH = 4
 
 
@@ -184,6 +184,8 @@ def outline(data: dict, show_all: bool = False) -> str:
                 continue
             out += _lines(key, s[key], s, def_rank, show_all)
         out += _visual_extra(s)
+        if s.get("ownCase"):
+            out.append(" " * WIDTH + f"own case (author's note, not shown): {_one(s['ownCase'])}")
         for line in s.get("calc") or []:
             out.append(" " * WIDTH + f"calc (author's check, not shown): {_one(line)}")
     return "\n".join(out) + "\n"

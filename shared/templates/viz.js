@@ -379,23 +379,29 @@
       }
       out += group(id, body); last.push(id);
     });
+    var ptBoxes = [], dots = (s.points || []).map(function (p) { return [sx(p.at[0]), sy(p.at[1])]; }); // labels placed so far, and every point
     (s.points || []).forEach(function (p, k) {
       var id = p.id || 'p' + (k + 1), px = sx(p.at[0]), py = sy(p.at[1]), left = px > W - R - 110;
       var lab = '';
       if (p.label) {
         var lw = textW(p.label), spots = [[9, -9, 'start'], [-9, -9, 'end'], [9, 20, 'start'], [-9, 20, 'end']], pick = null;
         if (left) spots = [spots[1], spots[0], spots[3], spots[2]];
-        /* the corner with the least in the way: a tick number or the edge of the drawing counts far more than a
-           curve running under the label (its halo keeps it readable) */
+        /* the corner with the least in the way: the edge of the drawing, a tick number, a label placed for an
+           earlier point or another point's dot count far more than a curve running under the label (its halo
+           keeps it readable) */
         var best = Infinity;
         for (var q = 0; q < spots.length && best > 0; q++) {
           var o = spots[q], bx0 = o[2] === 'start' ? px + o[0] - 2 : px + o[0] - lw - 2, by = py + o[1];
           var box = [bx0, by - 13, bx0 + lw + 4, by + 4], cost = 0;
           if (box[0] < 0 || box[2] > W || box[1] < 0 || box[3] > H) cost += 1000;
           tickBoxes.forEach(function (t) { if (box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1]) cost += 100; });
+          ptBoxes.forEach(function (t) { if (box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1]) cost += 100; });
+          dots.forEach(function (d, j) { if (j !== k && d[0] + 5 > box[0] && d[0] - 5 < box[2] && d[1] + 5 > box[1] && d[1] - 5 < box[3]) cost += 50; });
           curveXY.forEach(function (c) { if (c[0] > box[0] && c[0] < box[2] && c[1] > box[1] && c[1] < box[3]) cost += 1; });
           if (cost < best) { best = cost; pick = o; }
         }
+        var pb0 = pick[2] === 'start' ? px + pick[0] - 2 : px + pick[0] - lw - 2;
+        ptBoxes.push([pb0, py + pick[1] - 13, pb0 + lw + 4, py + pick[1] + 4]);
         lab = '<g class="ls-fade-in">' + text(px + pick[0], py + pick[1], p.label, 'd-text-accent d-halo', pick[2]) + '</g>';
       }
       var body = '<circle class="' + solidCls(p.style) + ' ls-pop" cx="' + r1(px) + '" cy="' + r1(py) + '" r="5"/>' + lab;
@@ -718,8 +724,9 @@
       for (var k = 0; k < placed.length; k++) { var q = placed[k]; if (x0 < q[2] && x1 > q[0] && y0 < q[3] && y1 > q[1]) return false; }
       return true;
     }
+    /* wrapped only at spaces outside maths: "$f_{out}(1 - f_{out})$" is one word, typeset whole */
     function wrapLines(label, maxW) {
-      var words = String(label).split(/\s+/), lines = [], cur = '';
+      var words = String(label).match(/(?:\$[^$]*\$|[^\s$])+|\$[^$]*$/g) || [], lines = [], cur = '';
       words.forEach(function (w) { var t = cur ? cur + ' ' + w : w; if (cur && textW(t, GLYPH) > maxW) { lines.push(cur); cur = w; } else cur = t; });
       if (cur) lines.push(cur);
       return lines;
@@ -934,7 +941,7 @@
     edges.forEach(function (e) { out += e._svg; });
     var vx = ext.x0 < 0 ? Math.floor(ext.x0 - 6) : 0, vy = ext.y0 < 0 ? Math.floor(ext.y0 - 6) : 0;
     W = (ext.x1 > W ? Math.ceil(ext.x1 + 6) : W) - vx; H = (ext.y1 > H ? Math.ceil(ext.y1 + 6) : H) - vy;
-    out = '<svg viewBox="' + vx + ' ' + vy + ' ' + r1(W) + ' ' + r1(H) + '" xmlns="http://www.w3.org/2000/svg">' + out;
+    out = '<svg viewBox="' + vx + ' ' + vy + ' ' + r1(W) + ' ' + r1(H) + '" data-dir="' + (down ? 'down' : 'right') + '" xmlns="http://www.w3.org/2000/svg">' + out;
     /* one node per step with the edges that reach it; an edge back to a node shown earlier (a feedback loop)
        comes one step after its source, where the text usually turns to it (with the source on the last step) */
     var shown = {}, auto = [], later = [];
@@ -1024,7 +1031,11 @@
   /* ---------------- layers: fully connected columns of units ---------------- */
   V.layers = function (s) {
     var layers = (s.layers || []).map(function (l) { return typeof l === 'number' ? { n: l } : l; });
-    var cap = s.max || 6, rad = 15, gapY = 44, colW = Math.max(120, 620 / Math.max(1, layers.length)), pad = 20;
+    /* the units grow to hold their labels ("$x_1 = 1$"), up to a radius of 30; a longer label spills out of its
+       circle and the render check reports it */
+    var widest = 0;
+    layers.forEach(function (l) { (l.nodes || []).forEach(function (n) { if (n != null) widest = Math.max(widest, textW(String(n))); }); });
+    var cap = s.max || 6, rad = Math.max(15, Math.min(30, Math.ceil(widest / 2 + 5))), gapY = Math.max(44, 2 * rad + 14), colW = Math.max(120, 4 * rad + 40, 620 / Math.max(1, layers.length)), pad = 20;
     var maxShown = 0;
     layers.forEach(function (l) { l._k = Math.min(l.n, cap); l._cut = l.n > cap; maxShown = Math.max(maxShown, l._k); });
     var H = maxShown * gapY + pad * 2 + 34, W = layers.length * colW, out = svgOpen(W, H), auto = [];
