@@ -58,6 +58,19 @@ and headers/footers off, or run the browser headless:
 If you change a handout's numbers, re-run its `compute.py` and paste the output into `key.json`
 as `computed` (the build fails until they agree), and update the questions and `must_have`.
 
+## Design metrics
+
+`design_metrics.py` measures the countable half of the grader's design rubric (rows M1-M6: slide-face
+density, title length, structured main elements, stepwise reveal, learner-turn cadence, tested teaching
+slides) with the validator's own helpers, so the grader does not count by eye. `prepare_packet.py` writes
+its output to `grader/design-metrics.json`. Rows M3 (structured main element) and M4 (stepwise reveal) gave
+all ten lessons of the first design re-grade full marks, so for now they separate nothing. For a lesson split
+into parts, run it on all parts in order:
+
+```
+python evals/lesson-bench/design_metrics.py lesson-1.json lesson-2.json -o design-metrics.json
+```
+
 ## Sources
 
 The Hume quotations were checked word for word against two public-domain copies that agree on

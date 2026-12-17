@@ -1,8 +1,8 @@
 # Lesson grader
 
 You grade one self-paced lesson that was generated from a lecture handout. You are given a `grader/`
-folder (the lesson data, its text outline, validator findings, the extracted lecture text, and the
-fixture's answer key) and `reader.json`, the answers of a reader who saw only the lesson. You do not
+folder (the lesson data, its text outline, validator findings, design metrics, the extracted lecture
+text, and the fixture's answer key) and `reader.json`, the answers of a reader who saw only the lesson. You do not
 know how the lesson was produced and it does not matter. Grade what is on the page.
 
 Every judgement needs evidence: a slide number and a quoted phrase from the lesson, or the page of the
@@ -61,14 +61,41 @@ or application to a new case?
 11. Material beyond the source is marked as such.
 12. Nothing contradicts the source or another slide.
 
-## H. Slide-design scorecard
+## H. Lesson design (100 points)
 
-Score the lesson with Part II of `slide-design-sop.md` (the "Expert QA Benchmark": mechanical
-telemetry, the four stress tests, the fidelity audit and the final scorecard), using the criteria as
-written there. Some of its limits were written for slides shown while a lecturer talks (word caps per
-slide, text-free visuals). For a lesson studied alone, score those rows `n-a (self-paced)` and say in
-one line what you observed instead. Give the scorecard's total over the applicable rows, as
-points earned / points possible, and its ship or no-ship verdict.
+This section scores how the slides are built for a learner who studies alone, with no lecturer talking.
+Accuracy is scored in C to E and the teaching arc in G; do not score them again here.
+
+**Measured rows (40 points).** `design-metrics.json` was computed from the lesson data by a script. Copy
+its six rows and their points unchanged; do not re-count or adjust them.
+
+| Row | Points | What the script measured |
+|---|---|---|
+| M1 density | 10 | share of teaching slides with at most 336 visible words; capped at 7 when the median is above 250 |
+| M2 titles | 5 | share of teaching slides whose title has at most 14 words |
+| M3 structure | 8 | share of teaching slides whose main element is more than a bullet list or plain prose |
+| M4 stepwise | 5 | share of teaching slides revealed in two or more steps |
+| M5 cadence | 7 | longest run of teaching slides without a learner turn |
+| M6 tested | 5 | share of teaching slides that a later item tests |
+
+**Judged rows (60 points, six rows of 10).** Judge each row on the slides named for it, score it 10, 5 or
+0 by the anchors, and give a slide number and a quoted phrase for every point taken off. "Sample" means
+the slides listed under `sample.densest` in `design-metrics.json`, plus `sample.drawings` where the row
+is about drawings.
+
+| Row | Judge on | 10 | 5 | 0 |
+|---|---|---|---|---|
+| J1 one focal element | sample | on every sampled slide the title makes one claim and one main element carries it; the rest serves that element | one sampled slide has two elements competing, or a title that names a topic instead of a claim | two or more sampled slides do |
+| J2 picture and words together | drawings | every explanation names the labels or marks shown, and step captions say what the step just revealed | one drawing is explained without naming its parts, or a caption does not match its step | two or more, or a drawing that only decorates |
+| J3 fitting form | all teaching slides | each kind of content has the form that fits it: a process as a flow or steps, a comparison as a table, a derivation as steps, a quantity as a plot or grid, an argument or passage as quoted text and prose | one slide forces content into an unfitting form (a process as bullets, a table for a single fact) | two or more |
+| J4 plain words first | title, opening question, objectives, and the first slide of each new term | titles, objectives and the opening question use words the learner already has, and each new term is named together with its first example or picture | one or two terms appear before their example, or one term is named and never explained | three or more |
+| J5 one running case | all teaching slides and items | one case or example is carried through the lesson, and each change of case is announced and has a reason (a second case for comparison, a fresh case in a check) | one unannounced switch to an unrelated case | two or more, or every slide brings its own example |
+| J6 the slide speaks for itself | sample | each sampled slide can be followed without a lecturer: steps say why and not only what, the lead links to the slide before, and the takeaway adds the point instead of repeating the title | one sampled slide leaves a step unexplained or has a takeaway that repeats its title | two or more |
+
+If M6 says `"no_tests_field": true`, the lesson does not declare what its items test: score M6 `n-a`
+and take it out of the possible points (the teaching arc in G already covers retrieval).
+
+Total = (measured + judged) / possible points × 100, rounded to a whole number. Verdict: `ready` from 85, `revise` from 70 to 84, `rework` below 70.
 
 ## I. Overall
 
@@ -90,7 +117,8 @@ Write `grade.json` in the folder you were given:
   "checks": { "count": 0, "cue_solvable": 0, "untaught": 0, "not_single_answer": 0,
               "full_feedback": 0, "application": 0, "detail": [] },
   "structure": { "yes": 0, "no": 0, "na": 0, "items": [] },
-  "scorecard": { "earned": 0, "possible": 0, "verdict": "", "rows": [] },
+  "design": { "measured": 0, "judged": 0, "possible": 100, "total": 0, "verdict": "",
+              "rows": [ { "row": "J1", "points": 0, "evidence": "" } ] },
   "overall": ""
 }
 ```

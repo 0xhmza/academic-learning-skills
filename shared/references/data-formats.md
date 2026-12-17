@@ -75,4 +75,7 @@ Full contracts: `shared/schemas/*.schema.json` and `shared/schemas/common.md`. T
 - Lesson slide face: at most ~336 words visible at default depth without a click (title, lead, the layout's
   text, `given`, explain, takeaway, badged `bridge` and `intuition`; not `more`, notes, `calc`, `alt`, feedback or
   hidden answers) or `L-TCH-8` warns; a title of at most 14 words outside maths
-  (`L-TCH-9`). A `steps` slide needs a `why` on at least one maths row (`L-STP-1`), not on every row.
+  (`L-TCH-9`); a `takeaway` that says something the title does not: 80 % of its content words in the title, or
+  at most two new ones while more are shared, warns (`L-FN-4`). A `steps` slide needs a `why` on at least one
+  maths row (`L-STP-1`), not on every row. The subtitle, objectives and opening question use plain words for a
+  term a later slide defines, or the plain words first and the term in brackets (`L-TERM-4`).

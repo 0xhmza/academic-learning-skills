@@ -10,6 +10,7 @@ The packet separates what each grader may see:
     grader/lesson.json     the lesson data
     grader/outline.txt     same outline
     grader/validate.json   the current validator's findings on the lesson
+    grader/design-metrics.json  the measured rubric rows M1-M6 (design_metrics.py)
     grader/source.txt      the extracted lecture text
     grader/key.json        the fixture's hidden key
 
@@ -27,6 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 ALS = ROOT / "shared" / "scripts" / "als.py"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
+METRICS = Path(__file__).resolve().parent / "design_metrics.py"
 
 
 def run(args: list[str]) -> str:
@@ -83,6 +85,7 @@ def main() -> int:
     if text:
         vargs += ["--text-dir", str(text.parent)]
     (grader / "validate.json").write_text(run(vargs), encoding="utf-8")
+    subprocess.run([sys.executable, str(METRICS), str(lesson), "-o", str(grader / "design-metrics.json")], check=True)
 
     print(packet)
     return 0

@@ -26,7 +26,7 @@
       "layout": "objectives",
       "title": "After this lesson you can",
       "points": [
-        "decide whether a vector is an eigenvector of a matrix",
+        "decide whether a matrix only stretches a given vector, keeping its direction (an eigenvector)",
         "find the eigenvalues of a $2\\times2$ matrix from its characteristic equation",
         "find the matching eigenvectors",
         "check your result with the trace and the determinant"

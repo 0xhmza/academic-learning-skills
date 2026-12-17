@@ -70,8 +70,11 @@ Paste these into the prompt in place of `<the twelve items>`.
    example or picture, and no earlier title, objective or question names it. Every symbol is defined
    where it first appears. No term is named without a plain explanation where it is named.
 5. **Order.** Basic ideas come before the ideas that build on them.
-6. **Focus.** Nothing on the slides is off the stated objectives (tangents, trivia, material the
-   source does not cover).
+6. **Focus and form.** Nothing on the slides is off the stated objectives (tangents, trivia, material the
+   source does not cover). Each slide makes one claim (no title joining two with "and" or "but"), and
+   its form fits the content: a comparison or factors with a direction in a table, a process in a
+   flow or steps, a takeaway that adds to the title rather than repeating it, and a drawing that shows
+   the contrast its title claims.
 7. **Analogies and models.** Each analogy names one aspect, maps each familiar element to exactly one
    element of the concept, states where it stops, and contains no wrong mapping. Each simplified model
    or method states where it stops holding.

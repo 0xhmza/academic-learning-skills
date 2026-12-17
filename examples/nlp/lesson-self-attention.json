@@ -56,8 +56,8 @@
       "title": "After this lesson you can",
       "points": [
         "explain why RNNs struggle on long-range dependencies and why separate learned Queries, Keys, and Values create asymmetric $O(1)$ token links",
-        "trace a full scaled dot-product self-attention pass—from raw scores through scaling, masking, and softmax to contextual outputs and PyTorch code",
-        "prove why unscaled dot-product variance equals $d_k$ and show how dividing by $\\sqrt{d_k}$ prevents softmax saturation and vanishing gradients",
+        "trace a full scaled dot-product self-attention pass—from raw scores through scaling, masking, and turning scores into weights that sum to one (softmax) to contextual outputs and PyTorch code",
+        "prove why unscaled dot-product variance equals $d_k$ and show how dividing by $\\sqrt{d_k}$ keeps the weights from saturating and the gradients from vanishing",
         "compare self-attention against RNNs on compute, memory, sequential steps, and path length, and place it inside a full Transformer block"
       ],
       "src": "L5 p.1"
@@ -507,7 +507,7 @@
         ]
       ],
       "explain": "Read each row by tracing the actual matrix multiplies (taking $d_k \\sim d_v \\sim d$). Computing $Q K^\\top$ and $A V$ costs $O(n^2 \\cdot d)$ time and $O(n^2)$ memory for the $n \\times n$ weight matrix, while projecting $X$ into $Q, K, V$ (and output $W_O$) adds $O(n \\cdot d^2)$—making full-layer compute $O(n^2 d + n d^2)$. Thus when $n < d$ (typical sentences), the core attention step is cheaper than an RNN's $O(n \\cdot d^2)$ recurrence while executing in $O(1)$ sequential steps and $O(1)$ path length. On very long documents ($n \\gg d$), quadratic $O(n^2 \\cdot d)$ compute and especially $O(n^2)$ attention-matrix memory become the dominant hardware bottleneck.",
-      "takeaway": "Self-attention delivers $O(1)$ parallelism and path length, but pays $O(n^2 \\cdot d)$ core compute and $O(n^2)$ memory when $n \\gg d$.",
+      "takeaway": "For sentences shorter than the model width, attention is both cheaper and more parallel than a recurrence; on very long documents its $n \\times n$ weight matrix becomes the memory limit.",
       "src": "L5 p.7"
     },
     {
@@ -534,7 +534,7 @@
       ],
       "explain": "Seeing all four components together shows how every weakness of a lone attention layer gets closed. Running $h$ parallel heads lets one head resolve pronouns like \"it\" $\\to$ \"animal\" while another tracks syntax; stacking attention with a nonlinear FFN lets deeper layers perform multi-hop reasoning (like absorbing \"wide\" before redirecting \"it\" to \"street\"); Residual Connections and LayerNorm keep gradients healthy through dozens of stacked blocks; and Positional Encodings supply the word order that permutation-equivariant dot products lack.",
       "bridge": "Historical attention lineage: earlier **additive attention** (Bahdanau et al., 2015) scored $v_a^\\top \\tanh(W_1 q + W_2 k)$, whereas **multiplicative attention** (Luong et al., 2015) scored $q W k^\\top$—leading directly to scaled dot-product attention because pure matrix multiplications run far faster on GPUs.",
-      "takeaway": "A Transformer block combines Multi-Head Attention, a per-token FFN, residual + LayerNorm highways, and Positional Encodings.",
+      "takeaway": "Each companion closes one gap of a lone attention layer: several relations at once, per-token transformation, trainable depth, and word order.",
       "src": "L5 p.8"
     },
     {

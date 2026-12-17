@@ -33,6 +33,10 @@ LONG_LESSON = 14
 DENSE_SLIDE = 336
 # Assertion titles of 16-23 words competed with the slide body in grading; 14 keeps a claim to one line or two.
 MAX_TITLE_WORDS = 14
+# Takeaway that restates the title (L-FN-4; graders docked it on five of six re-graded lessons): at least this share of its
+# content words are in the title, or at most TAKEAWAY_NEW words are new while most of it is in the title. Convention.
+TAKEAWAY_IN_TITLE = 0.8
+TAKEAWAY_NEW = 2
 # Pitfall slides per lesson: one or two distinct, common misconceptions; a third dilutes them. Convention.
 MAX_PITFALLS = 2
 # A point longer than this is a paragraph; it belongs in `detail` or `explain`. Convention.
@@ -1368,10 +1372,11 @@ def check_lesson(data: dict, ctx: Ctx | None = None) -> list[Finding]:
                 elif _near(lead, title):
                     o.add("L-FN-3", "lead repeats the title instead of linking from the previous slide", i, "lead", excerpt(lead),
                           '"lead": "Because …, the next question is …"')
-            if str(s.get("takeaway") or "").strip() and _near(s.get("takeaway"), title):
-                o.add("L-FN-4", "takeaway repeats the title; it should state the rule to remember", i, "takeaway",
-                      excerpt(s.get("takeaway")),
-                      'a rule to act on, in other words than the title (e.g. "Differentiate first, then substitute.")')
+            tk = s.get("takeaway")
+            rep = "a near-copy" if str(tk or "").strip() and _near(tk, title) else takeaway_repeats_title(title, tk, lang)
+            if rep:
+                o.add("L-FN-4", f"the takeaway repeats the title ({rep})", i, "takeaway", excerpt(tk),
+                      "the takeaway states the consequence or the point to remember, not the claim again")
 
     # ---- lesson-level
     if whole and len(check_keys) >= KEY_POS_MIN_CHECKS and len({a for _, a, _ in check_keys}) == 1:
@@ -1406,18 +1411,44 @@ _STOP = {
 }
 
 
+def _singular(w: str) -> str:
+    if w.endswith("ies"):
+        return w[:-3] + "y"
+    if w.endswith(("sses", "xes", "zes", "ches", "shes")):
+        return w[:-2]
+    if w.endswith("s") and not w.endswith(("ss", "us", "is")):
+        return w[:-1]
+    return w
+
+
 def _content_keys(text: str, lang: str) -> set[str]:
     """Content words of a text as loose keys: lower-cased, maths and markup dropped, Arabic proclitics stripped,
-    cut to five letters so 'saturates' and 'saturation' meet."""
-    t = re.sub(r"\$[^$]*\$", " ", str(text or "")).lower()
+    English plurals singular ('copies' meets 'copy', 'ideas' meets 'idea'), cut to five letters so 'saturates' and
+    'saturation' meet. Words of three letters or fewer are dropped in every language."""
+    t = MATH_SEG.sub(" ", str(text or "")).lower()
     out = set()
     for w in re.findall(r"[^\W\d_]+", t):
         if lang == "ar":
             w = re.sub(r"^(?:وال|بال|فال|كال|لل|ال|و|ف|ب)(?=\w{3})", "", w)
         if len(w) < 4 or w in _STOP.get(lang, _STOP["en"]):
             continue
+        if lang == "en" and len(w) > 4:
+            w = _singular(w)
         out.add(w[:5])
     return out
+
+
+def takeaway_repeats_title(title, takeaway, lang: str) -> str:
+    """'' unless the takeaway restates the title: at least TAKEAWAY_IN_TITLE of its content words are in the title,
+    or no more than TAKEAWAY_NEW are new and more of them are shared than new (so a short takeaway that shares one
+    word with the title but says something else passes). Otherwise a short account of the overlap."""
+    t, k = _content_keys(title, lang), _content_keys(takeaway, lang)
+    if not k or not t:
+        return ""
+    shared, new = k & t, k - t
+    if len(shared) / len(k) >= TAKEAWAY_IN_TITLE or (len(new) <= TAKEAWAY_NEW and len(shared) > len(new)):
+        return f"{len(shared)} of its {len(k)} content words are in the title"
+    return ""
 
 
 def _unanswered_options(pre: dict, answer_slide: dict, lang: str) -> list[str]:
@@ -1578,10 +1609,41 @@ def _expanded(ac: str, text: str) -> bool:
     return all(re.search(r"\*\*" + ch + r"\*\*[a-z]", text) for ch in ac if ch.isalpha())
 
 
+_OPENING_NAME = {"subtitle": "subtitle", "objectives": "objectives", "question": "opening question",
+                 "options": "opening question's options"}
+
+
+def _opening_texts(s: dict) -> list[tuple[str, str]]:
+    """(field, text) a learner reads before any teaching: the title slide's subtitle (not the lesson title, which may
+    name the topic), the objectives, an opening (`pre`) question and its options."""
+    lay = s.get("layout")
+    if lay == "title":
+        return [("subtitle", str(s.get("subtitle") or ""))]
+    if lay == "objectives":
+        return [("objectives", _text_of(s))]
+    if lay in ("check", "recall") and s.get("pre") is True:
+        return [("question", str(s.get("question") or s.get("prompt") or "")),
+                ("options", "\n".join(str(x) for x in s.get("options") or []))]
+    return []
+
+
 def _terms(o: _Out, slides: list[dict], visible, def_depth: str, def_rank: int, lang: str = "en") -> None:
     vis = [(i, s) for i, s in enumerate(slides) if visible(s)]
     texts = {i: _text_of(s) for i, s in vis}
-    teach = {i for i, s in vis if s.get("layout") not in ("title", "objectives", "section")}
+    # opening questions are judged by L-TERM-4, which also covers the subtitle and objectives
+    teach = {i for i, s in vis if s.get("layout") not in ("title", "objectives", "section") and s.get("pre") is not True}
+    # L-TERM-4: the subtitle, objectives or opening question use a term a later slide defines
+    first_def: dict[str, tuple[int, str]] = {}
+    for j, s in vis:
+        for term in _defining_terms(s, lang):
+            first_def.setdefault(term.lower(), (j, term))
+    for i, s in vis:
+        for field, text in _opening_texts(s):
+            plain = re.sub(r"\([^()]*\)|\[[^\[\]]*\]", " ", text)  # 'plain words (term)' is the fix
+            for j, term in first_def.values():
+                if j > i and _has_term(plain, term):
+                    o.add("L-TERM-4", f"'{term}' is used in the {_OPENING_NAME[field]} before slide {j + 1} defines it",
+                          i, field, term, f"say it in plain words here, or put the plain words first and '{term}' in brackets")
     # L-TERM-1: used two or more slides before the slide that defines it
     reported: set[str] = set()
     for pos, (j, s) in enumerate(vis):

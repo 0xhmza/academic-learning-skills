@@ -207,3 +207,29 @@ Template and components
 Scope
 14. Every run landed on 17–18 slides for a 12–14 page range: the 10–15 target and the cap of 18 are
     tight for "one lesson on this range", and the new arc adds an opening question and its answer slide.
+
+## Lesson-design score (replaces the SOP scorecard as section H)
+
+Section H of the grader brief is now our own rubric for self-paced lessons: 40 points measured by
+`evals/lesson-bench/design_metrics.py`, 60 judged (six rows, anchors 10 / 5 / 0). The SOP scorecard
+numbers above stay as recorded; they are no longer part of the benchmark. Graded once, section H only,
+one Opus grader per lesson. For old-skill lessons M6 is n-a (no `tests` field) and the total is scaled
+from 95.
+
+| Packet | Arm, fixture | Measured | Judged | Total | Verdict | J1 J2 J3 J4 J5 J6 |
+|---|---|---|---|---|---|---|
+| K3 | old, viterbi | 24.7 / 35 | 40 | 68 | rework | 5 10 10 0 10 5 |
+| N9 | new r2, viterbi | 39.0 | 45 | 84 | revise | 5 10 5 5 10 10 |
+| X7 | Sonnet, viterbi | 36.4 | 50 | 86 | ready | 10 10 10 5 10 5 |
+| W4 | Haiku, viterbi | 38.0 | 40 | 78 | revise | 5 10 5 5 10 5 |
+| M7 | old, hume | 28.2 / 35 | 20 | 51 | rework | 5 10 5 0 0 0 |
+| Q5 | new r3, hume | 39.3 | 35 | 74 | revise | 5 10 10 5 5 0 |
+| R2 | old, action potential | 23.6 / 35 | 35 | 62 | rework | 5 10 5 0 10 5 |
+| U8 | new r3, action potential | 39.2 | 40 | 79 | revise | 5 10 5 5 10 5 |
+| T5 | old, p-values | 33.0 / 35 | 50 | 87 | ready | 5 10 10 5 10 10 |
+| V2 | new r2, p-values | 40.0 | 45 | 85 | ready | 10 5 5 10 10 5 |
+
+Notes: M3 (structured main element) and M4 (stepwise reveal) are at maximum for all ten lessons. J2 is 10
+for nine of ten. J4 (plain words before terms) is the weakest row. Recurring deductions in new lessons: a
+takeaway that repeats the title (J6), a comparison written as bullets instead of a table (J3), a title
+with two claims (J1).

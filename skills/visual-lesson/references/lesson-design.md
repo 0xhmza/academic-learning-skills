@@ -42,7 +42,7 @@ refutation · "Meet the parts" slide · Layouts · Subject patterns and outlines
 | `title` | heading | the claim as one sentence ("An eigenvector keeps its direction under $A$"), not a topic label. On `check` and `recall`: a short topic name that does not give the answer away; it shows only in the outline and slide list. On `quote` and `definition` it is the visible heading |
 | `lead` | under the heading | one or two sentences linking the previous slide to this claim with a connective |
 | `explain` | tutor panel beside the visual | meaning, reason and connections, naming the labels shown (`about` on `code`, `body` on `text`) |
-| `takeaway` | anchor line at the end of the slide | the one sentence to remember |
+| `takeaway` | anchor line at the end of the slide | the consequence or the thing to remember, never the title's claim again, which the reader has just read |
 | `bridge` | side panel, badged "beyond your notes" | one to three sentences defining a term the notes use without defining (strict_only off only) |
 | `intuition` | drawer, badged "tutor's own" | optional analogy in the shape below |
 | `more` | on demand | a deeper derivation or edge case for curious readers |
@@ -90,20 +90,23 @@ definition or list can appear in one or two steps.
   what makes an explanation easy to follow.
 - **`why` goes on rows where a principle is applied**, not on routine algebra: a `steps` slide with
   maths needs at least one such row, not a `why` on every row. Turn one or two of them per derivation
-  into a `predict`, since producing the reason teaches more than reading it.
+  into a `predict`, since producing the reason teaches more than reading it. In an argument every
+  premise row says where it comes from or why it holds, since an unsupported premise cannot be judged.
 - **`compare` asks what changes together and why**, and states the principle after the comparison.
 - **Prompts ask for something the learner can do on the page** (predict, choose, explain), rather than
   "imagine this, then look at the figure".
 - **`points` use full sentences**, about four items, each `detail` adding a reason or an example.
 - **Objectives say what the learner will be able to do, in words they already have**, because a row
   of new terms ("TTX, lidocaine, TEA, hyperkalaemia") means nothing before they are taught. Write
-  "predict how blocking one channel changes the spike", not "explain TTX, TEA and lidocaine". Each
+  "predict how blocking one channel changes the spike", not "explain TTX, TEA and lidocaine"; "fill in
+  the table of best scores and remember where each came from", not "fill every cell of the trellis with
+  its back-pointer". The term may follow in brackets once it has been taught. Each
   part of each objective is tested by a later item whose `tests` lists the slide that teaches it; the
   opening question does not count, and the build cannot check the match, so check it yourself.
 - **Name a term where its first instance is.** A new term first appears on the slide that shows its
   first example or picture: the example first, then the name ("this table of best scores is a
-  **trellis**"). Until then the title, objectives, opening question and earlier slides use plain words
-  ("a table of best scores"), not the name. A recursion is named ("dynamic programming", "optimal
+  **trellis**"). Until then the subtitle, title, objectives, opening question and earlier slides use
+  plain words ("a table of best scores"), not the name. A recursion is named ("dynamic programming", "optimal
   substructure") after the first worked cell, not before it. A term the lesson will not use again is
   explained in passing in plain words or left out; a term the lecture uses and the exam may ask for
   ("delayed rectifier") is kept, with one plain clause of explanation where it is named. A term with
@@ -114,9 +117,12 @@ definition or list can appear in one or two steps.
   bold as "defined here", so bold is not for emphasising jargon that is not being defined.
 - **One focal element per slide.** Questions do not count against the slide budget, so there is no
   reason to merge two ideas (a cost and a space bound) onto one slide. The title is one claim of at
-  most 14 words. A slide whose visible text, its `bridge` and `takeaway` included, passes about 320
-  words is split, or its side detail moves into `more`; a `points` slide that also needs a long `explain` and a `bridge` is two slides. The
-  build warns on both lengths.
+  most 14 words, not two joined by "and" or "but": the second claim is the next slide or the
+  takeaway. A slide whose visible text, its `bridge` and `takeaway` included, passes about 320 words
+  is split, or its side detail moves into `more`; a `points` slide that also needs a long `explain`
+  and a `bridge` is two slides. The build warns on both lengths.
+- **The drawing shows the claim's contrast itself**: both states, or a step that moves the line, not
+  only the starting state with the change in the text (a plot for "smaller α raises β" draws both α).
 - **A table the learner looks values up in is on the page**: show it, or quote the rows the lesson
   needs (`table` or `given`), rather than telling the reader to use a $\Phi$ table they cannot see.
   The rows shown cover every value any slide or question uses, plus one neighbour on each side.
@@ -220,6 +226,11 @@ on how they interact. It helps novices on high-interactivity material; keep it a
 skip it when the parts are already familiar.
 
 ## Layouts
+
+Choose the form from the content's shape, since the form tells the reader how to read it: two things
+compared on the same attributes go in a `table` or `compare`; factors with a direction and a reason go
+in a `table` (factor, direction, why); a process goes in `flow` or `steps`. Bullets are for parallel
+points that are none of these.
 
 | Layout | Key fields | One press reveals | Use for |
 |---|---|---|---|

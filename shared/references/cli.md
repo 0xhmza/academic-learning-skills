@@ -205,13 +205,14 @@ E = error (blocks the build), W = warning. Lesson rules start with `L-`; most te
 | `L-FN-1` | W | explain names fewer than two labels that are in the visual |
 | `L-FN-2` | W | a step's why repeats its text or math |
 | `L-FN-3` | W | lead repeats the previous takeaway or this slide's title |
-| `L-FN-4` | W | takeaway repeats the title |
+| `L-FN-4` | W | takeaway repeats the title: a near-copy of it, or at least 80 % of its content words (maths and markup stripped, stop words and words of three letters or fewer dropped, English plurals singular, cut to five letters) in the title, or at most two new while more are shared than new; state the consequence or the point to remember (learn, revise) |
 | `L-RET-1` | W | more than 6 teaching slides in a row without check or recall (whole-lesson) |
 | `L-RET-2` | W | no check or recall before the summary (whole-lesson) |
 | `L-RET-3` | W | a computed worked example (steps with math) is followed by a new idea before any learner turn (whole-lesson) |
 | `L-TERM-1` | W | a term is used two or more slides before the slide that defines it |
 | `L-TERM-2` | W | an acronym is used without its expansion |
 | `L-TERM-3` | E | a visible objectives/summary/check uses a term introduced only on a hidden slide |
+| `L-TERM-4` | W | the title slide's subtitle, the objectives or an opening (`pre`) question or its options use a term that a later slide defines (a definition slide's term, or a bolded term in a defining sentence); the lesson title is exempt, and a term in brackets after plain words passes (learn, revise) |
 | `L-META-1` | E | narrates the source with a reporting verb ('the lecture mentions…') |
 | `L-META-2` | W | refers to the source document instead of teaching ('the slide', 'on page 3') |
 | `L-VIS-1` | E | a step names an id that is not in the visual |

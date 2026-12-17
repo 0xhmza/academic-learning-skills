@@ -2019,5 +2019,131 @@ class TestBenchmarkRoundFour(TempWS):
         self.assertEqual(scaffold.section_hint(["title"] + ["points"] * 10), "")
 
 
+class TestRegradeRules(TempWS):
+    """Design re-grade: a takeaway that restates the title (L-FN-4), and a term in the opening slides before the
+    slide that defines it (L-TERM-4)."""
+
+    @staticmethod
+    def found(*slides, partial=True, **env):
+        from als_lib.validate import Ctx, check_data
+        errs, warns = check_data(mini(*slides, **env), Ctx(partial=partial))
+        return errs + warns
+
+    def fn4(self, title, takeaway, **env):
+        return [f for f in self.found(teach(title, takeaway=takeaway), **env) if f.rule == "L-FN-4"]
+
+    def test_takeaway_repeats_title(self):
+        # the graders' example: different words, the same claim
+        self.assertTrue(self.fn4("Every idea in the mind is a fainter copy of an impression",
+                                 "Impressions are lively, ideas are their faint copies."))
+        # a consequence, not the claim again
+        self.assertFalse(self.fn4("Every idea in the mind is a fainter copy of an impression",
+                                  "So a word with no impression behind it names no idea at all, and can be dropped."))
+        # short takeaway sharing one word with the title says something else
+        self.assertFalse(self.fn4("Softmax turns raw scores into weights", "Weights always sum to one."))
+        self.assertFalse(self.fn4("Substituting before differentiating always gives slope zero",
+                                  "Differentiate first, substitute second."))
+        # German and Arabic
+        self.assertTrue(self.fn4("Jede Vorstellung ist eine schwächere Kopie einer Empfindung",
+                                 "Vorstellungen sind schwächere Kopien von Empfindungen.", lang="de"))
+        self.assertTrue(self.fn4("كل فكرة في الذهن نسخة باهتة من انطباع حسي",
+                                 "الفكرة نسخة باهتة من الانطباع الحسي.", lang="ar"))
+        self.assertFalse(self.fn4("كل فكرة في الذهن نسخة باهتة من انطباع حسي",
+                                  "لذلك فالكلمة التي لا يقف وراءها انطباع لا تحمل معنى ويمكن إسقاطها.", lang="ar"))
+        # present mode is not checked
+        self.assertFalse(self.fn4("Every idea in the mind is a fainter copy of an impression",
+                                  "Impressions are lively, ideas are their faint copies.", mode="present"))
+
+    def term4(self, *slides, **env):
+        return [f for f in self.found(*slides, **env) if f.rule == "L-TERM-4"]
+
+    def test_term_in_opening_slides(self):
+        define = teach("Viterbi fills a table of best scores",
+                       explain="The **trellis** is the table of best scores, one column per word and one row per tag.")
+        objectives = {"layout": "objectives", "title": "After this lesson you can",
+                      "points": ["fill every cell of the Viterbi trellis together with its back-pointer"]}
+        hits = self.term4({"layout": "title", "title": "The trellis"}, objectives, teach("A first idea"), define)
+        self.assertEqual([(h.slide, h.found) for h in hits], [(2, "trellis")])
+        self.assertIn("slide 4", hits[0].why)
+        # plain words first, the term in brackets
+        bracket = dict(objectives, points=["fill every cell of the table of best scores (the trellis)"])
+        self.assertFalse(self.term4({"layout": "title", "title": "The trellis"}, bracket, define))
+        # the subtitle and an opening question count; the lesson title does not
+        self.assertTrue(self.term4({"layout": "title", "title": "Decoding", "subtitle": "Filling the trellis"}, define))
+        pre = {"layout": "check", "pre": True, "id": "guess", "question": "What does each trellis cell hold?",
+               "options": ["the best score so far", "a word"], "answer": 0, "feedback": "See below."}
+        self.assertTrue(self.term4(pre, define))
+        # defined first: nothing to report
+        self.assertFalse(self.term4(define, objectives))
+        self.assertFalse(self.term4(objectives, define, mode="present"))
+
+    def test_examples_quiet(self):
+        import glob
+        for f in sorted(glob.glob(str(ROOT / "examples" / "**" / "lesson-*.json"), recursive=True)):
+            data = json.loads(Path(f).read_text(encoding="utf-8"))
+            from als_lib.validate import Ctx, check_data
+            errs, warns = check_data(data, Ctx())
+            self.assertFalse([w for w in warns if w.rule in ("L-FN-4", "L-TERM-4")], f)
+
+
+class TestDesignMetrics(TempWS):
+    """evals/lesson-bench/design_metrics.py: the measured rubric rows M1-M6."""
+    SCRIPT = ROOT / "evals" / "lesson-bench" / "design_metrics.py"
+    ROWS = {"M1_density": 10, "M2_titles": 5, "M3_structure": 8, "M4_stepwise": 5, "M5_cadence": 7, "M6_tested": 5}
+
+    def run_script(self, *files: Path) -> dict:
+        import subprocess
+        out = self.tmp / "dm.json"
+        res = subprocess.run([sys.executable, str(self.SCRIPT), *map(str, files), "-o", str(out)], capture_output=True)
+        self.assertEqual(res.returncode, 0, res.stderr.decode("utf-8", "replace"))
+        return json.loads(out.read_text(encoding="utf-8"))
+
+    def check_shape(self, d: dict) -> None:
+        for k in ("slides_total", "teaching", "items", "per_slide", "rows", "measured_points", "measured_max", "sample"):
+            self.assertIn(k, d)
+        self.assertEqual(set(d["rows"]), set(self.ROWS))
+        for name, mx in self.ROWS.items():
+            row = d["rows"][name]
+            self.assertEqual(row["max"], mx)
+            self.assertTrue(0 <= row["points"] <= mx, (name, row))
+        self.assertEqual(d["measured_max"], 40)
+        self.assertAlmostEqual(d["measured_points"], sum(r["points"] for r in d["rows"].values()), places=6)
+        self.assertEqual(len(d["per_slide"]), d["slides_total"])
+        self.assertEqual(sum(1 for r in d["per_slide"] if r["role"] == "teaching" and not r.get("hidden")), d["teaching"])
+        for r in d["per_slide"]:
+            self.assertGreaterEqual(r["steps"], 1)
+        self.assertLessEqual(len(d["sample"]["densest"]), 5)
+
+    def test_starter_and_gallery(self):
+        starter = self.run_script(ROOT / "shared" / "starters" / "lesson.json")
+        self.check_shape(starter)
+        self.assertNotIn("no_tests_field", starter["rows"]["M6_tested"])
+        g1 = ROOT / "examples" / "gallery" / "lesson-all-layouts-1.json"
+        gallery = self.run_script(g1)
+        self.check_shape(gallery)
+        both = self.run_script(g1, ROOT / "examples" / "gallery" / "lesson-all-layouts-2.json")
+        self.check_shape(both)
+        n1 = gallery["slides_total"]
+        self.assertEqual(both["per_slide"][n1]["n"], n1 + 1)
+        self.assertEqual(both["per_slide"][n1]["part"], 2)
+
+    def test_old_skill_lesson(self):
+        # an older lesson: no pre, tests or predict, and a slide that is not an object
+        data = json.loads((ROOT / "shared" / "starters" / "lesson.json").read_text(encoding="utf-8"))
+        for s in data["slides"]:
+            for k in ("pre", "tests", "resolves"):
+                s.pop(k, None)
+            for r in s.get("steps") or []:
+                if isinstance(r, dict):
+                    r.pop("predict", None)
+        data["slides"].append("stray")
+        p = self.tmp / "old.json"
+        p.write_text(json.dumps(data), encoding="utf-8")
+        d = self.run_script(p)
+        self.check_shape(d)
+        self.assertTrue(d["rows"]["M6_tested"]["no_tests_field"])
+        self.assertEqual(d["rows"]["M6_tested"]["points"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -98,7 +98,7 @@ RULES: dict[str, tuple[str, str]] = {
     "L-FN-1": (WARNING, "explain names fewer than two labels that are in the visual"),
     "L-FN-2": (WARNING, "a step's why repeats its text or math"),
     "L-FN-3": (WARNING, "lead repeats the previous takeaway or this slide's title"),
-    "L-FN-4": (WARNING, "takeaway repeats the title"),
+    "L-FN-4": (WARNING, "takeaway repeats the title: a near-copy, or 80 % of its content words in the title, or at most two new while more are shared (learn, revise)"),
     # lesson: retrieval structure (pre questions never count)
     "L-RET-1": (WARNING, "more than 6 teaching slides in a row without check or recall (whole-lesson)"),
     "L-RET-2": (WARNING, "no check or recall before the summary (whole-lesson)"),
@@ -107,6 +107,7 @@ RULES: dict[str, tuple[str, str]] = {
     "L-TERM-1": (WARNING, "a term is used two or more slides before the slide that defines it"),
     "L-TERM-2": (WARNING, "an acronym is used without its expansion"),
     "L-TERM-3": (ERROR, "a visible objectives/summary/check uses a term introduced only on a hidden slide"),
+    "L-TERM-4": (WARNING, "the subtitle, objectives or opening question use a term that a later slide defines (learn, revise)"),
     # lesson: meta-reporting
     "L-META-1": (ERROR, "narrates the source with a reporting verb ('the lecture mentions…')"),
     "L-META-2": (WARNING, "refers to the source document instead of teaching ('the slide', 'on page 3')"),

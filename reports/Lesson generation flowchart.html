@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How a visual lesson is generated</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color: #18181b; background: #fafafa; }
+  main { max-width: 1240px; margin: 0 auto; padding: 32px 24px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  p.lead { color: #52525b; margin: 0 0 20px; max-width: 70ch; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+  .bar a, .bar button { font: inherit; font-size: .875rem; padding: 6px 12px; border: 1px solid #d4d4d8; border-radius: 6px;
+    background: #fff; color: #18181b; text-decoration: none; cursor: pointer; }
+  .bar a:hover, .bar button:hover { background: #f4f4f5; }
+  .bar a:focus-visible, .bar button:focus-visible, summary:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+  #diagram { background: #fff; border: 1px solid #e4e4e7; border-radius: 8px; padding: 12px; overflow: auto; min-height: 120px; }
+  #status { color: #52525b; font-size: .875rem; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 14px 0 0; padding: 0; list-style: none; font-size: .875rem; color: #3f3f46; }
+  .legend span { display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-inline-end: 6px; vertical-align: -2px; border: 1px solid; }
+  details { margin-top: 24px; }
+  summary { cursor: pointer; font-weight: 600; }
+  pre { background: #fff; border: 1px solid #e4e4e7; border-radius: 8px; padding: 12px; overflow: auto; max-height: 420px;
+    font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre; }
+</style>
+</head>
+<body>
+<main>
+  <h1>How a visual lesson is generated</h1>
+  <p class="lead">The nine steps of the visual-lesson skill, from the student's request to the handover, with the three
+  loops that send a lesson back to the build. The diagram is stored on this page in draw.io format.</p>
+  <div class="bar">
+    <a id="dl" download="Lesson generation flowchart.drawio" href="#">Download .drawio</a>
+    <button id="copy" type="button">Copy draw.io XML</button>
+    <a href="https://app.diagrams.net/" target="_blank" rel="noopener">Open draw.io</a>
+  </div>
+  <div id="diagram"><p id="status">Loading the draw.io viewer…</p></div>
+  <ul class="legend">
+    <li><span style="background:#dae8fc;border-color:#6c8ebf"></span>step</li>
+    <li><span style="background:#fff2cc;border-color:#d6b656"></span>decision</li>
+    <li><span style="background:#f8cecc;border-color:#b85450"></span>fix, then build again</li>
+    <li><span style="background:#ffe6cc;border-color:#d79b00"></span>question to the student</li>
+    <li><span style="background:#d5e8d4;border-color:#82b366"></span>start and end</li>
+    <li><span style="background:#e1d5e7;border-color:#9673a6"></span>part of the lesson</li>
+  </ul>
+  <details id="src">
+    <summary>draw.io source (XML)</summary>
+    <pre id="xmlview"></pre>
+  </details>
+</main>
+<script type="text/plain" id="drawio-xml"><mxfile host="app.diagrams.net" type="device">
+  <diagram id="lesson-generation" name="Lesson generation">
+    <mxGraphModel dx="1200" dy="1800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="1169" pageHeight="1800" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <mxCell id="start" value="Student's request and lecture file (slides, script or PDF)" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="270" y="20" width="260" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="settings" value="&lt;b&gt;Settings&lt;/b&gt;&lt;br&gt;ALS settings: mode (learn, revise, present), strict-only, language" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="260" y="100" width="280" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="d0" value="Only a settings change?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="290" y="200" width="220" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="stop" value="Report the three values and stop" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="620" y="215" width="200" height="60" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="s1" value="&lt;b&gt;1 Scope&lt;/b&gt;&lt;br&gt;Teach every requested page. Warning above 14 teaching slides, stop above 18; questions and signposts are unlimited" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="260" y="320" width="280" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="s2" value="&lt;b&gt;2 Extract&lt;/b&gt;&lt;br&gt;ALS extract: page-numbered text; a PNG for each figure-only page" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="260" y="420" width="280" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="d3" value="Does anything block the lesson?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="290" y="520" width="220" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="ask" value="&lt;b&gt;3 Ask once&lt;/b&gt;&lt;br&gt;Wrong file, unreadable figure, contradiction. Unattended: decide and report" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="620" y="530" width="200" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="s4" value="&lt;b&gt;4 Quote and compute&lt;/b&gt;&lt;br&gt;Pull the exact source lines; compute every number in Python and record it in calc" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="260" y="640" width="280" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="s5" value="&lt;b&gt;5 Scaffold&lt;/b&gt;&lt;br&gt;ALS new lesson --outline …: a JSON skeleton with the teaching arc and page coverage" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="260" y="740" width="280" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="s6" value="&lt;b&gt;6 First chunk&lt;/b&gt;&lt;br&gt;Write four or five slides, then ALS build --partial" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="260" y="840" width="280" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="d6" value="Problems reported?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="290" y="940" width="220" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="fix6" value="Fix each problem by its rule id, so the mistake is not repeated" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="620" y="955" width="200" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="s7" value="&lt;b&gt;7 Build loop&lt;/b&gt;&lt;br&gt;Write the rest, then ALS build: rules first, then a check of the rendered page" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="260" y="1060" width="280" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="d7" value="Exit 0 and every warning dealt with?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="290" y="1160" width="220" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="fix7" value="Fix what the build lists; name a false positive in the handover" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="620" y="1175" width="200" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="s8" value="&lt;b&gt;8 Look&lt;/b&gt;&lt;br&gt;ALS shot for every slide with a drawing, figure or wide table; open every PNG" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="260" y="1280" width="280" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="d8" value="Something the checks cannot judge?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="290" y="1380" width="220" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="fix8" value="Fix cramped or empty space, a wrong emphasis, a mark over printed text" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="30" y="1395" width="190" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="s9" value="&lt;b&gt;9 Review&lt;/b&gt;&lt;br&gt;A reviewer in a fresh context gets the outline, the build report, the source text and the reviewer brief" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="260" y="1500" width="280" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="d9" value="Findings confirmed against the source?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="290" y="1600" width="220" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="fix9" value="Fix the confirmed findings; leave the others with a reason" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="30" y="1615" width="190" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="end" value="&lt;b&gt;Hand over&lt;/b&gt;&lt;br&gt;Lesson path, source coverage, next lesson, what was left out, warnings left, print command" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="250" y="1720" width="300" height="70" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="arc" value="What gets written: the teaching arc" style="swimlane;whiteSpace=wrap;html=1;startSize=30;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="880" y="730" width="260" height="454" as="geometry"/>
+        </mxCell>
+        <mxCell id="a1" value="Opening question: the learner guesses, no answer yet" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;" vertex="1" parent="arc">
+          <mxGeometry x="10" y="40" width="240" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="a2" value="Objectives in plain words" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;" vertex="1" parent="arc">
+          <mxGeometry x="10" y="86" width="240" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="a3" value="Worked example, revealed step by step" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;" vertex="1" parent="arc">
+          <mxGeometry x="10" y="132" width="240" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="a4" value="Learner's turn of the same kind, at once" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;" vertex="1" parent="arc">
+          <mxGeometry x="10" y="178" width="240" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="a5" value="Second, different-looking case to compare" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;" vertex="1" parent="arc">
+          <mxGeometry x="10" y="224" width="240" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="a6" value="Pitfall: the wrong belief and why it fails" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;" vertex="1" parent="arc">
+          <mxGeometry x="10" y="270" width="240" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="a7" value="Retrieval of every taught block" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;" vertex="1" parent="arc">
+          <mxGeometry x="10" y="316" width="240" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="a8" value="Cumulative item across the lesson" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;" vertex="1" parent="arc">
+          <mxGeometry x="10" y="362" width="240" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="a9" value="Summary" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;" vertex="1" parent="arc">
+          <mxGeometry x="10" y="408" width="240" height="36" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="checks" value="&lt;b&gt;What ALS build checks&lt;/b&gt;&lt;br&gt;1. The data format&lt;br&gt;2. Every claim against the source text&lt;br&gt;3. Every calc line, recomputed&lt;br&gt;4. Every requested page accounted for&lt;br&gt;5. Teaching rules: arc, questions, density&lt;br&gt;6. The rendered page: overlapping or clipped labels, contrast, failed maths" style="shape=note;size=14;whiteSpace=wrap;html=1;align=left;spacingLeft=10;spacingRight=6;verticalAlign=top;spacingTop=6;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="880" y="1210" width="260" height="170" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="start" target="settings"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="settings" target="d0"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" value="yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=12;" edge="1" parent="1" source="d0" target="stop"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" value="no" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=12;" edge="1" parent="1" source="d0" target="s1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="s1" target="s2"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="s2" target="d3"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e7" value="yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=12;" edge="1" parent="1" source="d3" target="ask"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e8" value="no" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=12;" edge="1" parent="1" source="d3" target="s4"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=1;entryY=0.5;" edge="1" parent="1" source="ask" target="s4"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="s4" target="s5"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="s5" target="s6"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="s6" target="d6"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e13" value="yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=12;" edge="1" parent="1" source="d6" target="fix6"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;exitX=0.5;exitY=0;entryX=1;entryY=0.5;" edge="1" parent="1" source="fix6" target="s6"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e15" value="no" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=12;" edge="1" parent="1" source="d6" target="s7"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="s7" target="d7"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e17" value="no" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=12;" edge="1" parent="1" source="d7" target="fix7"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;exitX=0.5;exitY=0;entryX=1;entryY=0.75;" edge="1" parent="1" source="fix7" target="s7"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e19" value="yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=12;" edge="1" parent="1" source="d7" target="s8"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e20" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="s8" target="d8"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e21" value="yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=12;" edge="1" parent="1" source="d8" target="fix8"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e22" value="rebuild" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;exitX=0.5;exitY=0;entryX=0;entryY=0.75;fontSize=12;" edge="1" parent="1" source="fix8" target="s7"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e23" value="no" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=12;" edge="1" parent="1" source="d8" target="s9"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e24" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="s9" target="d9"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e25" value="yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=12;" edge="1" parent="1" source="d9" target="fix9"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e26" value="rebuild" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;exitX=0;exitY=0.5;entryX=0;entryY=0.25;fontSize=12;" edge="1" parent="1" source="fix9" target="s7">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="10" y="1645"/>
+              <mxPoint x="10" y="1078"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e27" value="none left" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;fontSize=12;" edge="1" parent="1" source="d9" target="end"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e28" value="writes the skeleton of" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=open;endFill=0;exitX=1;exitY=0.5;entryX=0;entryY=0.1;fontSize=11;" edge="1" parent="1" source="s5" target="arc"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e29" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=open;endFill=0;exitX=1;exitY=0.25;entryX=0;entryY=0.5;" edge="1" parent="1" source="s7" target="checks">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="850" y="1078"/>
+              <mxPoint x="850" y="1295"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
+</script>
+<script>
+(function () {
+  var xml = document.getElementById('drawio-xml').textContent.trim();
+  document.getElementById('xmlview').textContent = xml;
+  document.getElementById('dl').href = URL.createObjectURL(new Blob([xml], { type: 'application/xml' }));
+  var copy = document.getElementById('copy');
+  copy.addEventListener('click', function () {
+    var done = function () { copy.textContent = 'Copied'; setTimeout(function () { copy.textContent = 'Copy draw.io XML'; }, 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(xml).then(done, function () { document.getElementById('src').open = true; }); }
+    else { document.getElementById('src').open = true; }
+  });
+  var holder = document.getElementById('diagram');
+  var status = document.getElementById('status');
+  function fail() {
+    status.textContent = 'The draw.io viewer could not be loaded (it needs an internet connection). ' +
+      'Download the .drawio file or copy the XML below and open it in draw.io.';
+    document.getElementById('src').open = true;
+  }
+  var box = document.createElement('div');
+  box.className = 'mxgraph';
+  box.style.maxWidth = '100%';
+  box.setAttribute('data-mxgraph', JSON.stringify({
+    highlight: '#2563eb', nav: true, resize: true, 'auto-fit': false, toolbar: 'zoom layers lightbox', lightbox: false, xml: xml
+  }));
+  var s = document.createElement('script');
+  s.src = 'https://viewer.diagrams.net/js/viewer-static.min.js';
+  s.onload = function () { status.remove(); holder.appendChild(box); if (window.GraphViewer) { GraphViewer.processElements(); } else { fail(); } };
+  s.onerror = fail;
+  document.head.appendChild(s);
+})();
+</script>
+</body>
+</html>
