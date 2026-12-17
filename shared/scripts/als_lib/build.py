@@ -9,7 +9,9 @@ from pathlib import Path
 
 from . import progress
 from .paths import DESIGN, TEMPLATE_FOR_KIND, TEMPLATES, module_of, read_json, version
-from .validate import validate_data
+from .findings import Finding
+from .lessoncheck import default_depth_name
+from .validate import Ctx, check_data
 
 EARLY = (
     "(function(){try{var m=localStorage.getItem('als:mode')||'auto';"
@@ -19,7 +21,10 @@ EARLY = (
 
 
 class BuildError(Exception):
-    pass
+    def __init__(self, msg: str, errors: list | None = None, warnings: list | None = None):
+        super().__init__(msg)
+        self.errors = errors or []
+        self.warnings = warnings or []
 
 
 def _safe_json(data) -> str:
@@ -45,6 +50,8 @@ def is_rtl(data: dict) -> bool:
 
 def render(data: dict) -> str:
     kind = data.get("kind")
+    if kind == "lesson" and not data.get("depth"):
+        data = dict(data, depth=default_depth_name(data))  # the mode sets the default depth the page opens at
     tpl_name = TEMPLATE_FOR_KIND.get(kind)
     if not tpl_name:
         raise BuildError(f"no template for kind {kind!r}")
@@ -105,18 +112,53 @@ def default_output(src: Path) -> Path:
     return src.with_suffix(".html")
 
 
-def build_file(src: Path, out: Path | None = None, ws: Path | None = None, embed_due: bool = True) -> tuple[Path, list[str]]:
-    data = read_json(src)
-    errs, warns = validate_data(data)
+def module_title(src: Path, module_id: str, ws: Path | None = None) -> str:
+    """The module's readable title for page headers: module.md's title when the module exists (next to the data
+    file, or in the workspace), else one read from the id ('linear-algebra' -> 'Linear algebra')."""
+    from .workspace import frontmatter, readable_title
+    cands = []
+    parts = src.resolve().parts
+    if "modules" in parts:
+        k = len(parts) - 1 - parts[::-1].index("modules")
+        if k + 1 < len(parts) and parts[k + 1] == module_id:
+            cands.append(Path(*parts[:k + 2]) / "module.md")
+    if ws is not None:
+        cands.append(Path(ws) / "modules" / module_id / "module.md")
+    for mf in cands:
+        if mf.is_file():
+            title = str(frontmatter(mf.read_text(encoding="utf-8")).get("title") or "").strip()
+            if title and title != module_id:
+                return title
+    return readable_title(module_id)
+
+
+def build_file(src: Path, out: Path | None = None, ws: Path | None = None, embed_due: bool = True,
+               partial: bool = False, text_dirs=()) -> tuple[Path, list]:
+    """Validate and build one data file. Returns (output path, warnings as Finding objects).
+
+    Raises BuildError carrying `.errors` and `.warnings` (Finding lists) when the data is invalid.
+    """
+    try:
+        data = read_json(src)
+    except ValueError as exc:
+        err = Finding("JSON", f"invalid JSON: {exc}")
+        raise BuildError(str(err), [err], []) from exc
+    errs, warns = check_data(data, Ctx(Path(src).resolve().parent, text_dirs, partial))
     if errs:
-        raise BuildError("data file is invalid:\n  " + "\n  ".join(errs))
+        raise BuildError("data file is invalid:\n  " + "\n  ".join(str(e) for e in errs), errs, warns)
     if ws is not None and not ws.exists():
         ws = None
     if embed_due and ws and data.get("kind") == "deck" and data.get("module"):
         ids = progress.due(ws, data["module"]).get(data["module"], [])
         known = {c["id"] for c in data["cards"]}
         data["_due"] = [i for i in ids if i in known]
-    warns = warns + embed_images(data, Path(src).resolve().parent)
+    if data.get("kind") == "lesson" and data.get("module"):
+        data["_moduleTitle"] = module_title(Path(src), str(data["module"]), ws)
+    try:
+        warns = warns + [Finding("L-IMG-2", w) for w in embed_images(data, Path(src).resolve().parent)]
+    except BuildError as exc:
+        err = Finding("L-IMG-1", str(exc))
+        raise BuildError(str(exc), [err], warns) from exc
     page = render(data)
     out = (out or default_output(src)).resolve()
     out.parent.mkdir(parents=True, exist_ok=True)

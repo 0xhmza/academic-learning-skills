@@ -1,8 +1,10 @@
 """Layout skeletons for `als.py new lesson --outline ...`.
 
 Every teaching layout includes the required Study-view fields (`lead`, `explain`/`about`, per-point
-`detail`, step `why`, visual `captions`, `takeaway`, `src`) so a scaffolded file guides the author
-to satisfy every pedagogical gate from the start.
+`detail`, step `why`, visual `captions`, `takeaway`, `src`) and the learner turns (`predict` on a step
+row, per-option `feedback` on a check, `ask` on a pitfall), so a scaffolded file guides the author to
+satisfy every gate from the start. The token `pre` adds an opening guess (a check with `"pre": true`);
+the first `steps` slide after it (else the next teaching slide) gets `resolves` pointing at it.
 """
 from __future__ import annotations
 
@@ -85,11 +87,13 @@ LAYOUTS: dict[str, dict] = {
     "steps": {
         "layout": "steps",
         "title": "State what this derivation or worked example establishes",
+        "calc": [],  # optional, hidden: "<arithmetic> = <value>" for every computed number, checked by ALS validate
         "lead": "State the goal and the core strategy before revealing the first line.",
         "given": "State the exact starting inputs or assumptions from the material.",
         "steps": [
             {"text": "First step", "math": "a = b", "why": "state the rule used and why it applies here"},
-            {"text": "Second step", "math": "b = c", "why": "explain how this follows from line 1"},
+            {"text": "Second step", "predict": "Ask what the learner expects this step to give before it is shown.",
+             "math": "b = c", "why": "explain how this follows from line 1"},
         ],
         "result": "State the final result and what it means for the concrete case.",
         "explain": "Explain the logic tying the steps together, highlight the pivotal step where learners usually get stuck, and interpret the final result.",
@@ -139,6 +143,7 @@ LAYOUTS: dict[str, dict] = {
     "grid": {
         "layout": "grid",
         "title": "State the matrix or table operation traced below",
+        "calc": [],  # optional, hidden: "<arithmetic> = <value>" for every computed number, checked by ALS validate
         "lead": "Explain what the rows and columns represent before stepping through the highlighted cells.",
         "grids": [
             {"id": "in", "label": "input", "rowLabels": ["r1", "r2", "r3"], "colLabels": ["c1", "c2", "c3"], "cells": [[1, 2, 0], [0, 1, 3], [2, 1, 0]]},
@@ -212,6 +217,7 @@ LAYOUTS: dict[str, dict] = {
     "table": {
         "layout": "table",
         "title": "State the trade-off or classification this table resolves",
+        "calc": [],  # optional, hidden: "<arithmetic> = <value>" for every computed number, checked by ALS validate
         "lead": "Tell the reader which dimensions are being compared across the columns before walking through each row.",
         "columns": ["Method", "Cost", "Use when"],
         "rows": [
@@ -320,6 +326,7 @@ LAYOUTS: dict[str, dict] = {
         "title": "State the specific misconception to avoid as a claim",
         "lead": "Now that you know the rule, watch out for the exact trap that breaks it on real problems.",
         "wrong": "State the tempting but incorrect reasoning clearly.",
+        "ask": "Ask the learner why this reasoning fails before the reason is shown.",
         "why": "Explain the exact mechanism or counterexample that makes it fail.",
         "right": "State the correct procedure or reasoning to use instead.",
         "explain": "Show how to spot this trap early when solving an exam or real-world case, and why the correction fixes the root cause.",
@@ -328,6 +335,7 @@ LAYOUTS: dict[str, dict] = {
     },
     "recall": {
         "layout": "recall",
+        "title": "Name the idea being recalled",
         "lead": "Pause and test your understanding before moving to the next idea.",
         "question": "Ask a 'why' or 'what happens if' question on a concept explicitly defined on an earlier slide.",
         "answer": "Give a clear, self-contained explanation connecting the answer back to the earlier concept.",
@@ -335,11 +343,28 @@ LAYOUTS: dict[str, dict] = {
     },
     "check": {
         "layout": "check",
+        "title": "Name the case being checked",
         "lead": "Apply what you just learned to a fresh case before continuing.",
         "question": "Pose a transfer question testing concepts defined earlier (never ask for rote recall of a handout).",
         "options": ["Plausible distractor A", "Correct answer B", "Plausible distractor C"],
         "answer": 1,
+        "feedback": [
+            "Name the error that leads to A and why it fails.",
+            "Say why B holds.",
+            "Name the error that leads to C and why it fails.",
+        ],
         "explain": "Explain why B is right and name the exact misconception behind distractors A and C.",
+        "src": "",
+    },
+    "pre": {
+        "layout": "check",
+        "pre": True,
+        "id": "pre-1",
+        "title": "Name the question, not its answer",
+        "lead": "Commit to a guess before any explanation. A wrong guess is expected and helps the answer stick.",
+        "question": "Ask one answerable question about the running example that the lesson answers later.",
+        "options": ["Tempting wrong guess A", "Correct answer B", "Tempting wrong guess C"],
+        "answer": 1,
         "src": "",
     },
     "summary": {
@@ -357,3 +382,56 @@ def slide_for(layout: str) -> dict:
     if layout not in LAYOUTS:
         raise ValueError(f"unknown layout {layout!r} in --outline; choose from {', '.join(LAYOUTS)}")
     return copy.deepcopy(LAYOUTS[layout])
+
+
+NO_SRC = ("title", "section", "summary")
+NOT_TEACHING = ("title", "section", "objectives", "summary", "check", "recall", "pre")
+# An outline with more teaching slides than this and no section gets a hint to group them. Convention.
+SECTION_HINT = 10
+
+
+def section_hint(names: list[str]) -> str:
+    """One line for a long outline without sections (sections do not count against the slide budget)."""
+    teaching = sum(1 for n in names if n not in NOT_TEACHING)
+    if teaching > SECTION_HINT and "section" not in names:
+        return (f"hint: {teaching} teaching slides and no section; add 'section' tokens at the natural breaks "
+                "(sections do not count against the slide budget)")
+    return ""
+
+
+def outline_slides(names: list[str]) -> list[dict]:
+    """Skeleton slides for an --outline list; 'pre' questions get ids and a resolving slide."""
+    slides = []
+    n_pre = n_section = 0
+    for name in names:
+        slide = slide_for(name)
+        if name == "section":  # sections cost no budget: number them in order
+            n_section += 1
+            slide["number"] = n_section
+        for key in ("notes", "more", "level"):
+            slide.pop(key, None)
+        if name not in NO_SRC:
+            slide["src"] = ""  # must be filled in: grounded lessons fail validation without it
+        if name == "pre":
+            n_pre += 1
+            slide["id"] = f"pre-{n_pre}"
+        slides.append(slide)
+    for i, (name, slide) in enumerate(zip(names, slides)):
+        if name != "pre":
+            continue
+        later = [j for j in range(i + 1, len(names)) if names[j] not in NOT_TEACHING and "resolves" not in slides[j]]
+        target = next((j for j in later if names[j] == "steps"), later[0] if later else None)
+        if target is not None:
+            slides[target]["resolves"] = slide["id"]
+    # a pitfall or worked example is practised by the next check or recall: give it an id and link it in `tests`
+    count = {"pitfall": 0, "steps": 0}
+    for i, name in enumerate(names):
+        if name not in count:
+            continue
+        nxt = next((j for j in range(i + 1, len(names)) if names[j] in ("check", "recall")), None)
+        if nxt is None:
+            continue  # nothing after it practises it; the validator says so (L-TST-2)
+        count[name] += 1
+        slides[i]["id"] = f"{'worked' if name == 'steps' else 'pitfall'}-{count[name]}"
+        slides[nxt].setdefault("tests", []).append(slides[i]["id"])
+    return slides

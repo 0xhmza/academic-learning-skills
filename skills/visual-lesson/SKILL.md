@@ -1,131 +1,147 @@
 ---
 name: visual-lesson
-description: Build a self-contained, animated, step-by-step HTML lesson from the student's own lecture slides or script so it can be studied without the lecturer. Use when a student wants a topic explained "visually", "step by step", "animated", "as a presentation", "slides", "walk me through the derivation", "show me how the algorithm works", wants lessons made from lecture slides or a script, or wants to switch lesson settings ("learn mode", "revise mode", "present mode", "strict only", "in Arabic"). Produces a themed, self-contained HTML lesson from JSON using a reusable template with assertion-evidence headlines, lead bridges, side-by-side prose explanations, labelled background bridges and analogies, progressive reveal, plots, grids, flows, trees, layers, bars, spotlighted lecture figures, line-by-line derivations, symbol-by-symbol formulas, code focus, transfer checks, study/present views, outline sidebar, RTL languages, and PDF print. Fail-closed build validation enforces standalone teaching quality.
+description: Builds a self-paced, step-by-step HTML lesson that teaches one topic from a student's lecture slides, script or PDF, so they can learn it without the lecturer. Use when a student wants a topic taught visually, step by step or animated, wants a lesson or study page made from their lecture material, or says things like "walk me through this derivation", "show me how the algorithm works" or "I missed lecture 5, teach it to me", even without the word lesson. Also use to change lesson settings (learn, revise or present mode, strict-only, lesson language). Not for PowerPoint or .pptx files, chat explanations or summaries, flashcards, or quizzes.
+allowed-tools: Bash(python "${CLAUDE_PLUGIN_ROOT}/shared/scripts/als.py" *)
 ---
 
 # Visual lesson
 
-A lesson is a compact JSON list of slides rendered by `shared/templates/lesson.html`. Write only the
-JSON; `ALS build` validates pedagogical quality (fail-closed) and builds the self-contained HTML page.
+You write one JSON file; `ALS build` checks it against the student's source and renders an
+HTML page. The student studies that page alone, so each slide carries what a lecturer
+would have said. Two aims share first place: every claim, number and method is supported by the source,
+and the learner guesses, retrieves and explains instead of only reading.
 
-**Toolkit.** `ALS` = `python "<this skill's base directory>/../../shared/scripts/als.py"`.
-Before writing the first lesson in a session, read these three local references (all one level deep):
-- `references/lesson-design.md` — presets, assertion-evidence, concreteness fading, layouts, checks.
-- `references/grounding.md` — source citations, self-contained quoting, zero meta-reporting, tagged gap-bridging.
-- `references/components.md` — visual components, spatial contiguity captions, anti-decorative-flowchart rule.
+`ALS` = `python "${CLAUDE_PLUGIN_ROOT}/shared/scripts/als.py"`. If that path is not a real folder in
+this session, use `python "<this skill's base directory>/../../shared/scripts/als.py"`.
 
-Do not read the HTML template, schema, or starter; `ALS new lesson --outline …` scaffolds valid
-skeletons with every required teaching field in place.
+The workspace is `$ALS_HOME`, else `./study` (`--home <dir>` picks another). `<id>` is a short
+lowercase module id (`ALS module list` shows existing ones). `extract`, `settings` and `new` with
+`--module <id>` create the workspace and module; paths starting `modules/` resolve inside it.
 
-## Standalone Study Beats Live-Talk Rules
+## Settings
 
-The student studies this page alone, at their own pace. Unlike live talks (minimal text + spoken voice),
-self-paced study requires permanent, structured prose on the page. Every teaching slide in `learn` mode
-carries:
-
-- **`title`**: a full-sentence claim (**Assertion-Evidence**), not a bare topic label.
-- **`lead`**: 1–2 sentences bridging from the previous slide (renders on `definition`, `quote`, `check`, and `recall` too).
-- **the main element**: concrete example, schematic visual, formal definition/formula, derivation, or comparison.
-- **`explain`** (`about` on `code`, `body` on `text`): full-sentence tutor prose — what it means, why it holds, how to read exact labels in the visual, how it connects.
-- **inline details**: `detail` on every `points` item, `why` on every mathematical `steps` row, substantive per-step `captions` directly beneath every stepped visual.
-- **`takeaway`**: one anchor sentence to remember.
-
-**Guided** mode (default) applies Mayer's Segmenting and Signaling principles: it reveals strictly one visual piece, bullet, or derivation step per press, softly dims previous elements so the active piece holds focus, shows per-step captions directly beneath visuals, and reveals the full `Explanation` and `Key point` (`takeaway`) on the closing `★ Summary` synthesis step (with on-demand peek keys `X` explanation, `I` intuition, `B` background). Press `V` to cycle **Guided → Study → Present** (**Study** shows everything side by side for reference/skimming; **Present** hides teaching prose for live speaking). Write for Guided + Study.
-
-## Resolving the Grounding Paradox
-
-University handouts are telegraphic — they expect a lecturer to fill spoken gaps. Stay faithful to the
-course's notation, scope, and claims without stranding a solo reader (`references/grounding.md`):
-
-1. **Self-contained quoting.** Whenever a slide analyses a passage, sentence, dataset, or problem from
-   the material, show that exact excerpt verbatim on screen. Never debate unseen text.
-2. **Zero meta-reporting.** Teach directly in second person ("you"). Never narrate the PDF ("the slide
-   mentions…", "the slides name… without specifying…", "source example"). The build rejects meta-reporting.
-3. **Tagged gap-bridging.** When a handout names a term or metric without explaining it:
-   - Default (`strict_only=off`, `grounding: "bridged"`): cite `src` on every source slide and add a
-     concise, badged `bridge` (`beyond your notes`) micro-explanation or `intuition` (`tutor's own`)
-     analogy so a novice actually understands the term while seeing clearly what came beyond the notes.
-   - Strict-only (`strict_only=on`, `grounding: "strict"`): never use `bridge` or `grounded: false`.
-     Ask if interactive; in unattended runs, omit the unexplained term from the slides and list it under
-     **Left out or unclear** in the handover.
-
-## Three Presets (No Option Overload)
-
-Run `ALS settings --module <id>` first. The student's wording in the request overrides saved settings
-for that run only.
+Run `ALS settings --module <id>` once per lesson. Words in the request ("revise mode", "in Arabic")
+override them for this run.
 
 | Setting | Values (default first) | Effect |
 |---|---|---|
-| `lesson_mode` (`mode`) | `learn`, `revise`, `present` | **`learn`**: full standalone teaching (45+ words/slide, `lead` + `explain` + `detail` + `takeaway`, concreteness fading, checks every 4–5 slides, 10–15 slides). **`revise`**: compact exam review (20+ words/slide, frequent checks). **`present`**: live-talk deck (opens in Present view, prose floors off). |
-| `lesson_strict_only` (`strict_only`) | `off`, `on` | **`off`**: source-cited (`bridged`) with badged `bridge`/`intuition` gap-fills. **`on`**: strict-only (`strict`), zero `bridge`/`grounded: false`. |
-| `lesson_lang` (`lang`) | `source`, or code (`en`, `de`, `ar`, …) | Lesson text and interface language (`ar`/`he`/`fa`/`ur` mirror RTL automatically). |
+| `mode` | `learn`, `revise`, `present` | `learn`: full teaching for a first encounter; `revise`: compact exam review; `present`: live-talk deck |
+| `strict_only` | `off`, `on` | `off`: badged `bridge` text may fill gaps in the notes; `on`: nothing beyond the notes |
+| `lang` | `source`, or a code (`en`, `de`, `ar`, …) | Lesson and interface language; `ar`, `he`, `fa`, `ur` lay out right to left |
 
-**Settings mode** (`/als-settings`, "switch to revise mode", "turn strict only on"): run
-`ALS settings [mode=… strict_only=… lang=…] [--module <id>]`, report the 3 active values, and stop.
-Build nothing.
+If the request only changes settings ("turn strict only on", `/als-settings`), run
+`ALS settings key=value … [--module <id>]`, report the three values and stop.
 
-## Scope & Workflow
+## Workflow
 
-1. **Settings & single-idea scope.** Run `ALS settings --module <id>`. One lesson file = **one core
-   concept (10–15 slides; hard cap 18)**. Split multi-concept lectures into separate lessons, list the
-   planned lessons with their page ranges, and build the first one.
-2. **Extract text cheaply.** `ALS extract <pdf> --module <id> --toc` writes page-numbered text and flags
-   figure-only pages. Read only the `.txt` pages for this topic; render figure-only pages with
-   `ALS extract <pdf> --pages <n> --images thin` and inspect the PNGs before referencing them.
-3. **Clarify only blocking ambiguities.** If interactive and a file choice, unreadable figure, or
-   contradiction blocks the lesson, collect all open points and ask once (always offering "leave it out").
-   In unattended/batch runs, never emit dangling references or meta-reporting — bridge with a badged
-   `bridge` (if `strict_only=off`) or omit and log under handover.
-4. **Plan the arc before scaffolding.** For `learn` mode:
-   - **Motivate & Activate**: concrete motivating problem + brief prior-knowledge prompt + `objectives`.
-   - **Concreteness Fading**: concrete worked example (verbatim context) → stripped schematic visual →
-     formal `definition`/`formula` → contrasting `pitfall`.
-   - **Interpolated Transfer Checks**: a `check` or `recall` every 4–5 slides testing *transfer* on a
-     fresh case using only concepts defined on earlier slides.
-   - **Integrate**: `summary` tied back to the opening objectives.
-5. **Scaffold.** `ALS new lesson modules/<id>/data/lesson-<topic>.json --title "…" --module <id> --subject "…" --source "L3=sources/L03.pdf" --outline "title,objectives,points,grid,definition,formula,steps,plot,pitfall,check,summary"` (add `--mode revise|present`, `--strict-only`, `--lang ar` as needed).
-6. **Write the slides.** Replace skeleton placeholders slide by slide. Keep every LaTeX expression inside
-   `$…$` (doubled backslashes in JSON: `"$\\frac{a}{b}$"`; bare LaTeX in `math`, `formula`, `sym`), and
-   only define `macros` that are actually used in slides. Keep one consistent vector/matrix convention and
-   valid indices across diagrams and equations. Choose components from `references/components.md` (use
-   `rowLabels`/`colLabels` and `heat: true` on labeled matrices/weight grids; complete end-to-end `flow`
-   pipelines; never draw decorative word-box flowcharts). For CS/ML/algorithmic lessons, include a short
-   `code` slide bridging formulas to executable lines.
-7. **Build (fail-closed gate).** Run `ALS build modules/<id>/data/lesson-<topic>.json`. The validator
-   exits non-zero on: missing `lead`, missing `explain`/`about`, thin slides (`< 45` words in `learn`),
-   bare `points` without `detail`, missing visual captions or step mismatches, mismatched grid
-   `rowLabels`/`colLabels`, banned meta-reporting, unused `macros`, broken LaTeX, missing `src`,
-   `> 18` slides, `steps` line/step references shifted by hidden `level` rows, or visible
-   `objectives`/`summary`/`check`/`recall` citing terms introduced only on hidden deeper slides. It also
-   warns on isolated `flow` nodes and giveaway-longest MCQ options. Fix every error and warning until exit
-   code is `0` cleanly.
-8. **Blind 5-check audit (pretend you do not have the PDF).** Read your JSON/HTML alone and verify:
-   - **(a) Default-depth & prerequisite closure:** Can every `objectives` item, `check`, `recall`,
-     `summary` anchor, and `"line N"` / `"step N"` reference be satisfied **at default depth** strictly
-     from earlier visible slides? Never tag prerequisite slides or cited derivation steps as `level: "deep"`.
-   - **(b) Conceptual, mathematical & notation fidelity:** Verify every concrete count, coordinate, and
-     calculation on your own examples; keep one consistent vector/matrix convention and valid indices
-     across diagrams and equations; never smuggle multi-stage or future-context effects into a single-step
-     example without naming the stage boundary; state what simplified complexity/asymptotic formulas omit
-     (e.g., projection costs alongside core ops, memory alongside compute).
-   - **(c) Core mechanism completeness & depth:** Explain *why* each structural component exists (what breaks if
-     simplified or removed), key invariances/equivariances and constraints (e.g., order-blindness,
-     masking, boundary conditions, parameter sharing), full-object behavior after a 1-row concrete trace,
-     pair tough or foundational mechanisms with an illuminating `intuition` analogy (badged `tutor's own`)
-     and optional `more` deep-dive derivations (`E`), and — for CS/ML/algorithmic lessons — bridge equations
-     to a concise `code` slide.
-   - **(d) Visual quality, single-component pacing & spatial contiguity:** Does every visual show real data,
-     math, architecture, or mechanism (no decorative word-box flows, no dangling unused branches), reveal
-     **one logical component per step** (avoid bundling 3+ unrelated elements into one step), label matrix
-     rows/columns directly (`rowLabels`/`colLabels`/`heat`), and pair step-linked `captions` with
-     label-matched `explain`?
-   - **(e) Assessment balance & slide focus:** Do `check` MCQs test transfer with balanced-length options
-     (no giveaway longest choice) and diagnostic distractors? Does every bullet and slide avoid cramming
-     3+ distinct mechanisms into one unillustrated list?
-   Fix any failure and rebuild.
-9. **Hand over** the output HTML path; keyboard controls (`→`/`Space` next, `←` back, `V` guided/study/present,
-   `X` peek explanation, `I` intuition drawer, `B` background drawer, `A` all at once, `D` depth, `E` more
-   detail, `T` outline, `Z` focus, `O` overview, `F` fullscreen);
-   **source coverage** (pages used, pages skipped and why); and **left out or unclear** (including any
-   badged `bridge` gap-fills added). PDF handout: `ALS pdf <out.html> --query print=1` (prints every depth
-   level with all steps revealed; add `&depth=medium` or `&depth=brief` only if a filtered handout is wanted).
+1. **Scope: teach every requested page.** Learn mode warns above 14 teaching slides and the build
+   stops above 18; `title`, `section`, `objectives`, `summary`, `check` and `recall` are unlimited,
+   so never cut a question or signpost for room. Too much for one sitting, or two concepts? Build it
+   anyway and propose the split in the handover, or build two lessons; never defer requested pages to
+   a "next lesson". Skip only build-ups, administration and pages outside the request.
+2. **Extract.** `ALS extract <pdf> --module <id> --toc` copies the PDF into `sources/` and writes
+   page-numbered text to `sources/text/<stem>.txt`. Read only this lesson's pages; for a figure-only page,
+   `--pages <n> --images-only` adds a PNG beside the text. Look at it.
+3. **Ask once** about everything that blocks the lesson (a wrong file, an unreadable figure, a
+   contradiction), offering "leave it out" for each. Unattended, decide and report it.
+4. **Quote and compute** before writing (see "Ground every claim").
+5. **Scaffold.**
+   `ALS new lesson modules/<id>/data/lesson-<topic>.json --title "…" --module <id> --subject "…" --source "L3=sources/L03.pdf" --outline "title,pre,objectives,points,steps,check,compare,pitfall,recall,summary"`
+   (`--mode`, `--strict-only`, `--lang` override the settings). Fill in each `coverage` entry's `pages`.
+   Outlines for other subjects and every field are in `references/lesson-design.md`; read it for the
+   first lesson of a session.
+6. **First chunk, so mistakes don't repeat.** Write four or five slides, run
+   `ALS build <file> --partial` and fix what it reports.
+7. **Build loop.** Write the rest and run `ALS build <file>`. It lists every problem with its rule id
+   and fix, then checks the rendered page: overlapping or clipped labels, cut-off formulas, low
+   contrast and failed maths are errors (exit 1); a table or code block that scrolls sideways and
+   small text are warnings. Repeat until it exits 0. Fix warnings too, except false positives; name
+   those, and "render check skipped" if printed, in the handover.
+8. **Look.** One call for every slide with a drawing, figure or wide table:
+   `ALS shot <html> --slide 3,5,8` writes each at its last step to `<stem>-shots/`. Open every PNG and
+   fix what the checks cannot judge: cramped or empty space, a wrong emphasis, a mark over printed text.
+9. **Review** in a fresh context (below): not optional, since the build cannot judge teaching.
+   Then **hand over** with the template at the end.
+
+## Teach actively: the arc
+
+- **Open with a question the learner answers** (`"pre": true`, an `id`, a short `title` that does not
+  give the answer away). The learner commits a guess and sees no answer yet, because early feedback
+  weakens the priming; the `lead` says a wrong guess is expected. A later slide with `"resolves"`
+  gives the answer.
+- **Objectives** follow, in words the learner already has.
+- **Worked example, then at once a learner turn of the same kind** (after a calculation the learner
+  calculates; after an argument, argues): a `predict` on one or two pivotal `steps` rows, or a
+  `check`/`recall` on a parallel problem on the next slide, because producing a step teaches more than
+  reading one.
+- **A second, surface-different case** (`compare`). Ask what the two share before stating the
+  principle, so it transfers beyond one example.
+- **Retrieve every taught block after it is taught**, worked examples and pitfalls included, and close
+  with a cumulative item before `summary`. List in each item's `tests` the slides it tests; `ALS outline`
+  marks a teaching slide no item tests `tested: none`. The opening question does not count.
+- **A short `pitfall` after the correct case** (one belief each): the wrong belief, an
+  `ask` for why it fails, then the reason and the fix. Refute the opening guess if it was predictably wrong.
+- **Checks explain every option:** three options, each distractor a named error, and `feedback` with
+  one line per option. Give every `check` and `recall` a short topic `title`, not the answer. Solve
+  each item from its stem alone.
+
+## Ground every claim
+
+- **Quote first, then teach.** Pull the exact lines each slide rests on from the extracted text. A
+  slide that analyses a passage, problem, dataset or lookup table shows it verbatim (`quote`, `given`).
+- **Follow the source's method**, steps, notation and answer format. When it has no worked solution,
+  compute the final value first and write the explanation to reach it.
+- **Compute every number, count, grid cell and plotted point in Python** and paste the output.
+  Record each derived number in the slide's `calc`, e.g. `"calc": ["0.06 * 0.2 * 0.2 = 0.0024"]`: the
+  build re-checks every line and never shows it.
+- **Account for every page** in `coverage`: cited by a slide's `src` or `skipped` with a `why`.
+- **Teach the subject, not the handout.**
+- **Mark the lesson's own cases.** An example or number the source lacks goes in a `bridge`, on a
+  `"grounded": false` slide, or is called a new case in the sentence; checks on fresh cases are exempt.
+- **Fill gaps by setting.** `strict_only` off: a short badged `bridge` for a term or symbol the notes
+  use without defining. On: leave the term out and list it under "Left out or unclear".
+
+Read `references/source-grounding.md` when strict_only is on, a term is undefined, sources conflict, or
+you need the citation format, and `references/technical-fidelity.md` before maths, code or
+quantitative slides.
+
+## Write for Guided and Study
+
+A `learn` teaching slide has a claim `title`, a `lead` linking it to the previous slide, the main
+element, `explain` naming the visual's labels, and a `takeaway`. For a drawing, add an `alt` line and
+read only its component's section of `references/components.md`. One focal element per slide; the
+title is one claim of at most 14 words; a `points` slide that also needs a long `explain` and a
+`bridge` is two slides.
+
+**Name a new term on the slide with its first example or picture**, example first; before that,
+titles, objectives and the opening question use plain words. A term used once gets a plain clause
+where it is named; define each symbol where it first appears.
+
+## Review in a fresh context
+
+Save `ALS outline <file>` and `ALS build <file> --json` output to a scratch folder and give one
+subagent the brief in `references/reviewer.md`, those files and the extracted text, and nothing else.
+Confirm each finding against the source before fixing it. Without a subagent tool, answer the items
+yourself.
+
+## Gotchas
+
+- Write files that contain LaTeX with the file tool; shell heredocs and `python -c` strings can halve
+  backslashes. JSON strings double them (`"$\\frac{a}{b}$"`); `math`, `formula` and `sym` take bare LaTeX.
+- Bold only a term being defined ("**Entropy** is…"): the build counts bold as a definition.
+- Skip reading the template, schema and starter; the scaffold has every field.
+- Prerequisites: Python 3.9+; PDF extraction needs Poppler (`pdftotext`) or `pip install pypdf`;
+  `shot` and the render check need Chrome or Edge.
+
+## Handover
+
+Reply in this form:
+
+```
+Lesson: <path to the .html>
+Source coverage: <source> pages <range>; skipped <pages> (<reason>)
+Next lesson: <proposed split, or a concept beyond the request> or "none"
+Left out or unclear: <terms, figures, conflicts; bridge text added> or "nothing"
+Warnings left: <rule: why it is a false positive> or "none"
+Print: ALS pdf <path to the .html> --query print=1
+```

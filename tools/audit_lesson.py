@@ -1,7 +1,8 @@
 """Pedagogical quality auditor for ALS visual lessons (.json or built .html).
 
 Computes quantitative metrics mirroring the forensic audit criteria:
-  - Slide counts and scope adherence (<= 18 slides)
+  - Slide counts and scope adherence (teaching slides at default depth: warning above 14, error above 18;
+    questions, title, section, objectives and summary do not count and have no limit)
   - Teaching-slide explanation word counts (mean, median, min, max)
   - Coverage of lead, explain/about, points[].detail, takeaway, visual explain & per-step captions
   - Banned meta-reporting phrase count (with slide + phrase details)
@@ -95,8 +96,9 @@ def audit_data(data: dict) -> dict:
 
     meta_hits: list[dict] = []
     for idx, s in enumerate(slides):
-        for field_path, phrase in validate.find_meta_phrases(s):
-            meta_hits.append({"slide": idx + 1, "field": field_path, "phrase": phrase})
+        for field_path, phrase, has_verb in validate.find_meta_phrases(s, str(data.get("lang") or "en").split("-")[0].lower()):
+            meta_hits.append({"slide": idx + 1, "field": field_path, "phrase": phrase,
+                              "severity": "error" if has_verb else "warning"})
 
     macros = data.get("macros") or {}
     buf: list[str] = []
@@ -111,6 +113,7 @@ def audit_data(data: dict) -> dict:
     def_depth = validate.default_depth_name(data)
     def_rank = validate.DEPTH_RANK.get(def_depth, 1)
     hidden_slides = sum(1 for s in slides if validate.level_rank(s) > def_rank)
+    budget = sum(1 for s in teaching if validate.level_rank(s) <= def_rank)  # what L-SCOPE-1/2 count
     hidden_steps = sum(
         1
         for s in slides
@@ -133,6 +136,7 @@ def audit_data(data: dict) -> dict:
         "explain_setting": data.get("explain", ""),
         "total_slides": len(slides),
         "teaching_slides": len(teaching),
+        "budget_slides": budget,
         "check_recall_slides": len(checks),
         "visual_slides": len(visuals),
         "flow_visuals": len(flows),
@@ -188,7 +192,8 @@ def _ratio(a: int, b: int) -> str:
 def format_compare(name_a: str, a: dict, name_b: str, b: dict) -> str:
     rows = [
         ("Envelope (`mode` / `grounding` / `explain`)", f"{a['mode']} / {a['grounding'] or '-'} / {a['explain_setting'] or '-'}", f"{b['mode']} / {b['grounding'] or '-'} / {b['explain_setting'] or '-'}"),
-        ("Total slides (cap 18)", str(a["total_slides"]), str(b["total_slides"])),
+        ("Total slides (no cap)", str(a["total_slides"]), str(b["total_slides"])),
+        ("Teaching slides at default depth (warn > 14, cap 18)", str(a["budget_slides"]), str(b["budget_slides"])),
         ("Teaching / Check+Recall slides", f"{a['teaching_slides']} / {a['check_recall_slides']}", f"{b['teaching_slides']} / {b['check_recall_slides']}"),
         ("Explanation words/slide (mean / median / min–max)", f"{a['words_mean']} / {a['words_median']} / {a['words_min']}–{a['words_max']}", f"{b['words_mean']} / {b['words_median']} / {b['words_min']}–{b['words_max']}"),
         ("Side-panel `explain`/`about` mean words", str(a["explain_prose_mean"]), str(b["explain_prose_mean"])),
@@ -241,7 +246,7 @@ def main(argv=None) -> int:
             print(json.dumps(res, indent=2, ensure_ascii=False))
         else:
             print(f"=== {f} ===")
-            print(f"  slides: {res['total_slides']} total ({res['teaching_slides']} teaching, {res['check_recall_slides']} check/recall, {res['code_slides']} code, {res['visual_slides']} visual: {res['visual_layouts']})")
+            print(f"  slides: {res['total_slides']} total ({res['teaching_slides']} teaching ({res['budget_slides']} at default depth count against the budget), {res['check_recall_slides']} check/recall, {res['code_slides']} code, {res['visual_slides']} visual: {res['visual_layouts']})")
             print(f"  words/teaching slide: mean {res['words_mean']}, median {res['words_median']}, range {res['words_min']}-{res['words_max']} (explain mean {res['explain_prose_mean']})")
             print(f"  coverage: lead {_ratio(res['lead_covered'], res['lead_total'])}, explain {_ratio(res['explain_covered'], res['explain_total'])}, points.detail {_ratio(res['points_detail_covered'], res['points_detail_total'])}, visual captions {_ratio(res['visual_captions_covered'], res['visual_slides'])}")
             print(f"  depth: {res['hidden_slides_at_default_depth']} hidden slide(s), {res['hidden_steps_at_default_depth']} hidden step(s) at default depth")

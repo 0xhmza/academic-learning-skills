@@ -7,7 +7,10 @@
 <meta name="generator" content="academic-learning-skills 0.3.0 · sheet">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script>(function(){try{var m=localStorage.getItem('als:mode')||'auto';var d=m==='dark'||(m==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-als-mode',d?'dark':'light');}catch(e){}})();</script>
-<style>/* ALS component contract, shaped after shadcn/ui (cards, buttons, inputs, tabs, badges, alerts).
+<style>/* ALS component contract, shaped after shadcn/ui "new-york" (button, badge, card, input, textarea, switch,
+   popover, dialog, tooltip, kbd, toggle group, progress, separator, alert, toast).
+   Focus indicators: a 2px ring in --ring with a 2px gap in the surface colour (at least 3:1 on every surface),
+   not shadcn's translucent ring/50 halo, which falls below 3:1.
    Every template uses only these classes plus template-specific classes built on the same tokens.
    theme.css defines the tokens for light, dark and right-to-left.
    Layout uses logical properties (inline-start/end) only, so every page mirrors correctly in RTL. */
@@ -34,6 +37,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 a { color: var(--accent-text, var(--accent)); text-underline-offset: 3px; }
 ::selection { background: var(--accent-soft); }
 :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+/* one focus ring for every control: 2px gap in the page colour, then 2px of --ring */
+.als-btn:focus-visible, .als-switch:focus-visible, .als-seg button:focus-visible, .als-toggle:focus-visible,
+.als-menu-item:focus-visible, .als-seg-btn:focus-visible, .als-handle:focus-visible {
+  outline: 2px solid var(--ring); outline-offset: 2px; box-shadow: none;
+}
 
 /* ---------- scrollbars follow the theme (and dark mode) ---------- */
 * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--text-faint) 60%, transparent) transparent; }
@@ -56,9 +64,7 @@ a { color: var(--accent-text, var(--accent)); text-underline-offset: 3px; }
 /* ---------- top bar ---------- */
 .als-topbar {
   position: sticky; top: 0; z-index: 20;
-  background: color-mix(in srgb, var(--bg) 92%, transparent);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: var(--bg); /* opaque: text scrolling under it must not show through */
   border-bottom: 1px solid var(--border);
 }
 .als-topbar .als-shell { display: flex; align-items: center; gap: .25rem; min-height: 3.5rem; max-width: none; }
@@ -103,8 +109,8 @@ a { color: var(--accent-text, var(--accent)); text-underline-offset: 3px; }
 }
 .als-btn svg { width: 1rem; height: 1rem; flex: none; }
 .als-btn:hover { background: var(--bg-sunken); }
-.als-btn:focus-visible { outline: none; border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
 .als-btn[disabled] { opacity: .5; cursor: not-allowed; }
+.als-btn--outline { background: var(--bg); border-color: var(--border); }
 .als-btn--primary { background: var(--primary); border-color: var(--primary); color: var(--primary-contrast); }
 .als-btn--primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
 .als-btn--ghost { background: transparent; border-color: transparent; box-shadow: none; }
@@ -119,22 +125,29 @@ a { color: var(--accent-text, var(--accent)); text-underline-offset: 3px; }
 
 .als-input, .als-select, .als-textarea {
   width: 100%; min-height: 2.25rem; padding: .375rem .75rem;
-  background: transparent; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  background: transparent; border: 1px solid var(--input); border-radius: var(--radius-sm); color: var(--text);
   box-shadow: var(--shadow-xs, none); font-size: .9375rem;
   transition: border-color .15s, box-shadow .15s;
 }
-html[data-als-mode="dark"] .als-input, html[data-als-mode="dark"] .als-select, html[data-als-mode="dark"] .als-textarea { background: color-mix(in srgb, var(--border-strong) 30%, transparent); }
+html[data-als-mode="dark"] .als-input, html[data-als-mode="dark"] .als-select, html[data-als-mode="dark"] .als-textarea { background: color-mix(in srgb, var(--input) 18%, transparent); }
 .als-select option { background: var(--bg-elev); color: var(--text); }
-.als-textarea { min-height: 7rem; resize: vertical; line-height: 1.5; padding: .5rem .75rem; }
+.als-textarea { min-height: 4.5rem; resize: vertical; line-height: 1.5; padding: .5rem .75rem; field-sizing: content; }
+.als-input[disabled], .als-textarea[disabled] { opacity: .5; cursor: not-allowed; }
+.als-input[readonly], .als-textarea[readonly] { background: var(--bg-sunken); }
+.als-label { display: inline-flex; align-items: center; gap: .5rem; font-size: .875rem; font-weight: 500; line-height: 1.25; color: var(--text); }
+.als-field { display: grid; gap: .5rem; }
+.als-field-hint { font-size: .875rem; color: var(--text-muted); }
 .als-input::placeholder, .als-textarea::placeholder { color: var(--text-muted); }
-.als-input:focus, .als-select:focus, .als-textarea:focus { outline: none; border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+.als-input:focus-visible, .als-select:focus-visible, .als-textarea:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; border-color: var(--ring); box-shadow: none; }
 
 /* segmented control = shadcn tabs list */
 .als-seg { display: inline-flex; align-items: center; gap: 0; padding: 3px; background: var(--bg-sunken); border-radius: var(--radius-md, .625rem); }
 .als-seg button { border: 1px solid transparent; background: transparent; min-height: 1.75rem; padding: .25rem .75rem; border-radius: calc(var(--radius-md, .625rem) - 3px); cursor: pointer; font-size: .8125rem; font-weight: 500; color: var(--text-muted); white-space: nowrap; transition: background-color .15s, color .15s, box-shadow .15s; }
 .als-seg button:hover { color: var(--text); }
-.als-seg button[aria-pressed="true"] { background: var(--bg); color: var(--text); box-shadow: var(--shadow, none); }
-html[data-als-mode="dark"] .als-seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--border-strong) 60%, transparent); border-color: var(--border-strong); }
+/* on a narrow screen a segmented control wraps its labels instead of pushing the page sideways */
+@media (max-width: 480px) { .als-seg { display: flex; max-width: 100%; } .als-seg button { flex: 1 1 0; min-width: 0; white-space: normal; line-height: 1.25; } }
+.als-seg button[aria-pressed="true"], .als-seg button[aria-checked="true"] { background: var(--bg); color: var(--text); box-shadow: var(--shadow, none); border-color: var(--border); }
+html[data-als-mode="dark"] .als-seg button[aria-pressed="true"], html[data-als-mode="dark"] .als-seg button[aria-checked="true"] { background: color-mix(in srgb, var(--border-strong) 60%, transparent); border-color: var(--border-strong); }
 
 /* chip = shadcn badge */
 .als-chip {
@@ -147,20 +160,93 @@ html[data-als-mode="dark"] .als-seg button[aria-pressed="true"] { background: co
 .als-chip--good { background: var(--good-soft); color: var(--good-text, var(--good)); border-color: transparent; }
 .als-chip--bad { background: var(--bad-soft); color: var(--bad-text, var(--bad)); border-color: transparent; }
 .als-chip--warn { background: var(--warn-soft); color: var(--warn-text, var(--warn)); border-color: transparent; }
-.als-src { font-family: var(--font-mono); font-size: .6875rem; color: var(--text-faint); }
-.als-beyond { font-size: .6875rem; font-weight: 500; color: var(--warn-text, var(--warn)); border: 1px dashed color-mix(in srgb, var(--warn) 55%, transparent); border-radius: var(--radius-chip, .375rem); padding: .05rem .45rem; }
+.als-src { font-family: var(--font-mono); font-size: .8125rem; color: var(--text-muted); }
+.als-beyond { font-size: .75rem; font-weight: 500; color: var(--warn-text, var(--warn)); border: 1px dashed color-mix(in srgb, var(--warn) 55%, transparent); border-radius: var(--radius-chip, .375rem); padding: .05rem .45rem; }
 
-.als-kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 1.25rem; height: 1.25rem; padding: 0 .25rem; font-family: var(--font-body); font-size: .75rem; font-weight: 500; border-radius: .25rem; background: var(--bg-sunken); color: var(--text-muted); }
+.als-kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 1.25rem; height: 1.25rem; padding: 0 .25rem; font-family: var(--font-body); font-size: .75rem; font-weight: 500; line-height: 1; border-radius: .25rem; border: 1px solid var(--border); background: var(--bg-sunken); color: var(--text); white-space: nowrap; }
 
 .als-progress { height: .5rem; background: color-mix(in srgb, var(--primary) 18%, transparent); border-radius: 999px; overflow: hidden; }
 .als-progress > span { display: block; height: 100%; width: 0; background: var(--primary); border-radius: inherit; transition: width .35s ease; }
 
-/* callout = shadcn alert */
+/* separator */
+.als-sep { flex: none; border: 0; background: var(--border); height: 1px; width: 100%; margin: 0; }
+.als-sep--v { width: 1px; height: auto; align-self: stretch; }
+
+/* callout = shadcn alert (title + description; role="status" or "alert" when it reports a result) */
 .als-callout { border: 1px solid var(--border); background: var(--bg-elev); border-radius: var(--radius-md, .625rem); padding: .75rem 1rem; font-size: .9375rem; }
 .als-callout--good { border-color: color-mix(in srgb, var(--good) 35%, transparent); background: var(--good-soft); }
 .als-callout--bad { border-color: color-mix(in srgb, var(--bad) 35%, transparent); background: var(--bad-soft); }
 .als-callout--warn { border-color: color-mix(in srgb, var(--warn) 40%, transparent); background: var(--warn-soft); }
 .als-callout--info { border-color: color-mix(in srgb, var(--accent) 30%, transparent); background: var(--accent-soft); }
+.als-callout--neutral { background: var(--bg-sunken); }
+.als-callout-title { display: flex; align-items: center; gap: .5rem; font-weight: 600; line-height: 1.35; margin: 0 0 .25rem; }
+.als-callout-title svg { width: 1rem; height: 1rem; flex: none; }
+.als-callout-desc { color: var(--text-muted); }
+
+/* switch = shadcn switch: <button role="switch" aria-checked> with a thumb */
+.als-switch {
+  position: relative; display: inline-flex; flex: none; align-items: center; width: 2.25rem; height: 1.25rem; padding: 1px;
+  border-radius: 999px; border: 1px solid var(--input); background: var(--bg-sunken); cursor: pointer;
+  transition: background-color .15s, border-color .15s;
+}
+.als-switch::before {
+  content: ""; display: block; width: 1rem; height: 1rem; border-radius: 999px; background: var(--text-muted);
+  transition: transform .15s ease, background-color .15s;
+}
+.als-switch[aria-checked="true"] { background: var(--primary); border-color: var(--primary); }
+.als-switch[aria-checked="true"]::before { background: var(--primary-contrast); transform: translateX(1rem); }
+[dir="rtl"] .als-switch[aria-checked="true"]::before { transform: translateX(-1rem); }
+.als-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .375rem 0; }
+.als-switch-row .als-label { font-weight: 400; }
+
+/* toggle group = shadcn toggle group (outline): one pressed item among several */
+.als-toggle-group { display: inline-flex; align-items: stretch; border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow-xs, none); overflow: hidden; }
+.als-toggle { display: inline-flex; align-items: center; justify-content: center; gap: .375rem; min-height: 2rem; padding: .25rem .75rem; border: 0; background: transparent; color: var(--text); font-size: .8125rem; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.als-toggle + .als-toggle { border-inline-start: 1px solid var(--border); }
+.als-toggle:hover { background: var(--bg-sunken); }
+.als-toggle[aria-pressed="true"], .als-toggle[aria-checked="true"] { background: var(--accent-soft); color: var(--accent-text, var(--accent)); }
+
+/* popover = shadcn popover: a small non-modal panel anchored to its trigger */
+.als-popover {
+  position: fixed; z-index: 45; width: min(20rem, calc(100vw - 16px)); padding: 1rem;
+  background: var(--bg-elev); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-md, .625rem);
+  box-shadow: var(--shadow-lg); font-size: .875rem; line-height: 1.5;
+}
+.als-popover[hidden] { display: none; }
+.als-popover-title { font-weight: 600; font-size: .9375rem; margin: 0 0 .25rem; }
+.als-popover-desc { color: var(--text-muted); margin: 0 0 .75rem; }
+
+/* dialog = shadcn dialog: native <dialog> opened with showModal() (focus trap and Escape for free) */
+.als-dialog {
+  width: min(34rem, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow: auto; padding: 1.5rem;
+  background: var(--bg-elev); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-md, .625rem);
+  box-shadow: var(--shadow-lg);
+}
+.als-dialog::backdrop { background: var(--overlay); }
+.als-dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.als-dialog-title { font-family: var(--font-display); font-weight: 600; font-size: 1.125rem; line-height: 1.3; margin: 0; }
+.als-dialog-desc { color: var(--text-muted); font-size: .875rem; margin: .25rem 0 0; }
+.als-dialog h3 { font-size: .875rem; font-weight: 600; margin: 1.25rem 0 .5rem; }
+.als-keys { display: grid; grid-template-columns: max-content 1fr; gap: .375rem .75rem; margin: 0; font-size: .875rem; align-items: center; }
+.als-keys dt { display: flex; gap: .25rem; flex-wrap: wrap; }
+.als-keys dd { margin: 0; color: var(--text-muted); }
+.als-keys .is-off { text-decoration: line-through; }
+/* a phone: settings rows stack (label above its control) and each key sits above what it does */
+@media (max-width: 480px) {
+  .als-dialog .als-switch-row:has(.als-seg, .als-toggle-group) { flex-wrap: wrap; gap: .35rem; }
+  .als-dialog .als-switch-row .als-seg, .als-dialog .als-switch-row .als-toggle-group { flex: 1 1 100%; display: flex; }
+  .als-dialog .als-switch-row .als-toggle-group .als-toggle { flex: 1 1 0; min-width: 0; white-space: normal; }
+  .als-keys { grid-template-columns: minmax(0, 1fr); gap: .15rem; }
+  .als-keys dd { margin-bottom: .45rem; }
+}
+
+/* tooltip = shadcn tooltip: one shared bubble for [data-tip] elements, shown on hover and keyboard focus */
+.als-tooltip {
+  position: fixed; z-index: 60; max-width: 18rem; padding: .375rem .75rem; border-radius: var(--radius-sm);
+  background: var(--primary); color: var(--primary-contrast); font-size: .75rem; font-weight: 500; line-height: 1.35;
+  pointer-events: none; opacity: 0; transition: opacity .12s;
+}
+.als-tooltip[data-show="true"] { opacity: 1; }
 
 /* ---------- menu = shadcn dropdown/popover ---------- */
 .als-menu { position: relative; }
@@ -199,22 +285,40 @@ html[data-als-mode="dark"] .als-seg button[aria-pressed="true"] { background: co
 .als-seg-group { padding: 0; gap: 0; }
 .als-seg-item + .als-seg-item, .als-seg-group + .als-seg-item, .als-seg-item + .als-seg-group { border-inline-start: 1px solid var(--border); }
 .als-status-info .als-seg-item:first-child, .als-seg-group .als-seg-item { border-inline-start: 0; }
-.als-seg-item .k { color: var(--text-faint); }
+.als-seg-item .k { color: var(--text-muted); }
 .als-seg-item .v { color: var(--text); }
 .als-seg-item .i { display: inline-grid; }
 .als-seg-item .i svg { width: .85rem; height: .85rem; }
 .als-seg-btn { cursor: pointer; transition: background-color .15s, color .15s; }
 .als-seg-btn:hover { background: var(--accent-soft); color: var(--text); }
-.als-seg-btn[aria-pressed="false"] { color: var(--text-faint); }
-.als-seg-btn[aria-pressed="false"] .i { opacity: .55; }
+.als-seg-btn[aria-pressed="false"] { color: var(--text-muted); }
 .als-seg-btn[aria-pressed="true"] { color: var(--accent-text, var(--accent)); }
 #als-zen[aria-pressed="true"] { background: var(--accent); color: var(--accent-contrast); }
-#als-timer.is-paused .v { color: var(--text-faint); text-decoration: line-through; }
-#als-focus.is-on { background: var(--accent-soft); }
-#als-focus.is-on .v { color: var(--accent-text, var(--accent)); font-weight: 600; }
-#als-focus.is-done { background: var(--good-soft); animation: als-blink 1s ease 6; }
-@keyframes als-blink { 50% { background: var(--good); color: var(--bg); } }
+#als-timer.is-paused .v { color: var(--text-muted); text-decoration: line-through; }
+
+/* Pomodoro: status-bar control, popover and a quiet notice that never covers the page centre */
+#als-pomo.is-on { background: var(--accent-soft); }
+#als-pomo.is-on .v { color: var(--accent-text, var(--accent)); font-weight: 600; }
+#als-pomo.is-break { background: var(--good-soft); }
+#als-pomo.is-break .v { color: var(--good-text); font-weight: 600; }
+#als-pomo.is-paused .v { color: var(--text-muted); }
+.als-pomo-phase { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; margin-bottom: .75rem; }
+.als-pomo-time { font-family: var(--font-mono); font-size: 1.75rem; font-weight: 600; font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
+.als-pomo-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: .75rem 0; }
+.als-pomo-lens { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin: .75rem 0 .25rem; }
+.als-pomo-lens .als-field { align-content: end; }
+.als-pomo-lens .als-input { min-height: 2rem; padding: .25rem .5rem; font-variant-numeric: tabular-nums; }
+.als-pomo-lens .als-label { font-size: .75rem; color: var(--text-muted); font-weight: 500; }
+.als-pomo-notice {
+  position: fixed; z-index: 44; inset-inline-end: 12px; inset-block-end: 3.25rem; width: min(22rem, calc(100vw - 24px));
+  background: var(--bg-elev); color: var(--text); border: 1px solid var(--border); border-inline-start: 3px solid var(--good);
+  border-radius: var(--radius-md, .625rem); box-shadow: var(--shadow-lg); padding: .75rem 1rem; font-size: .875rem;
+}
+.als-pomo-notice[hidden] { display: none; }
+.als-pomo-notice p { margin: 0 0 .5rem; }
+.als-pomo-notice .als-row { justify-content: flex-end; }
 @media (max-width: 720px) { .als-hide-sm { display: none !important; } .als-status-info .als-seg-item:nth-child(n+3) { display: none; } }
+@media (max-width: 480px) { .als-status-info { display: none; } }
 
 /* ---------- collapsible panels ---------- */
 [data-als-hide~="header"] [data-als-panel="header"],
@@ -238,13 +342,17 @@ html[data-als-mode="dark"] .als-seg button[aria-pressed="true"] { background: co
 .als-rich p { margin: 0 0 .75em; }
 .als-rich ul, .als-rich ol { margin: 0 0 .75em; padding-inline-start: 1.35em; }
 .als-rich li + li { margin-top: .25em; }
-.als-rich code { font-family: var(--font-mono); font-size: .875em; font-weight: 500; background: var(--bg-sunken); border-radius: .25rem; padding: .15em .35em; }
+.als-rich code { font-family: var(--font-mono); font-size: .94em; font-weight: 500; background: var(--bg-sunken); border-radius: .25rem; padding: .15em .35em; }
 .als-rich strong { font-weight: 600; color: var(--text-strong, var(--text)); }
 .als-rich a { color: var(--text); text-decoration: underline; text-underline-offset: 4px; font-weight: 500; }
 
 /* ---------- maths: left-to-right in every language, never a scrollbar of its own ---------- */
 .als-math, .katex { direction: ltr; unicode-bidi: isolate; }
 .als-math-display { display: block; margin: .6em 0; padding: .15em 0; text-align: center; max-width: 100%; overflow: hidden; }
+.als-math:not(.als-math-display) .katex { white-space: nowrap; }
+.als-math.may-break .katex { white-space: normal; }
+.als-math-display.is-wrapped { line-height: 2.1; }
+.als-math-display.is-wrapped .katex { white-space: normal; }
 .als-math-raw { font-family: var(--font-mono); font-size: .9em; color: var(--accent-text, var(--accent)); }
 .katex { font-size: 1.08em; }
 .katex-display { margin: 0 !important; }
@@ -258,11 +366,13 @@ html[data-als-mode="dark"] .als-seg button[aria-pressed="true"] { background: co
   padding: .9rem 0; overflow-x: auto; margin: 0; direction: ltr; text-align: left;
 }
 .als-code .ln { display: block; padding: 0 1rem; border-left: 3px solid transparent; transition: background-color .25s, opacity .25s, border-color .25s; white-space: pre; }
-.als-code.has-focus .ln { opacity: .4; }
+/* lines outside the current step are quieter in colour, never faded: comments and keywords keep 4.5:1 */
+.als-code.has-focus .ln:not(.is-focus), .als-code.has-focus .ln:not(.is-focus) span { color: var(--text-muted); font-weight: 400; }
 .als-code.has-focus .ln.is-focus { opacity: 1; background: var(--accent-soft); border-left-color: var(--accent); }
+.als-code.has-focus .ln.is-focus .tok-c { color: var(--text); } /* muted comments fall to 4.46:1 on the highlight */
 .tok-k { color: var(--code-keyword, var(--accent)); font-weight: 500; }
 .tok-s { color: var(--code-string, var(--good)); }
-.tok-c { color: var(--text-faint); font-style: italic; }
+.tok-c { color: var(--text-muted); font-style: italic; }
 .tok-n { color: var(--code-number, var(--accent-2)); }
 code, pre, kbd, .als-mono, .als-src, .als-kbd { direction: ltr; unicode-bidi: isolate; }
 
@@ -290,15 +400,27 @@ code, pre, kbd, .als-mono, .als-src, .als-kbd { direction: ltr; unicode-bidi: is
   html { font-size: 100% !important; }
   body { background: #fff !important; color: #000; font-size: 11pt; }
   #app { display: block; min-height: 0; }
-  .als-noprint, .als-topbar, .als-dock, .als-handles { display: none !important; }
+  .als-noprint, .als-topbar, .als-dock, .als-handles, .als-popover, .als-pomo-notice, .als-tooltip, .als-dialog { display: none !important; }
   .als-card { box-shadow: none; break-inside: avoid; }
   a { color: inherit; }
 }
+.als-dialog-title:focus { outline: none; } /* focused on open only to start reading there */
 
 /* The design system: tokens in the spirit of shadcn/ui (MIT-licensed), "neutral" base colour.
    Neutral greys, near-black primary actions, hairline borders, small shadows, Geist type. One accent
    (blue) and a second accent (violet) are kept for highlights in diagrams, progress and selection.
-   base.css builds every component from these tokens; nothing else defines colours. */
+   base.css builds every component from these tokens; nothing else defines colours.
+
+   Contrast rules (computed, WCAG 2.x; see shared/references/design-systems.md for the numbers):
+   - --text and --text-muted are the only colours for words. --text-muted reaches 4.5:1 on --bg, --bg-elev,
+     --bg-sunken, --accent-soft and the -soft fills in both modes.
+   - --text-faint is decoration only (rules, disabled icons, placeholders of decoration). Never use it for
+     words a learner has to read: option letters, source locators, hints, numbers and code comments use
+     --text-muted.
+   - Where green or red carries words, use --good-text / --bad-text; --good / --bad are for strokes, fills
+     and borders (at least 3:1 against the page). They sit on a bluish-green / vermillion axis so they
+     differ in more than red against green, and they are never the only cue (icons and words go with them).
+   - --ring and --input are at least 3:1 against every surface (focus indicators, field borders). */
 
 :root {
   --font-body: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -317,11 +439,13 @@ code, pre, kbd, .als-mono, .als-src, .als-kbd { direction: ltr; unicode-bidi: is
   --bg-sunken: #f5f5f5;
   --text: #0a0a0a;
   --text-strong: #0a0a0a;
-  --text-muted: #737373;
-  --text-faint: #a3a3a3;
+  --text-muted: #6b6b6b;   /* 5.33:1 on --bg, 4.63:1 on --accent-soft */
+  --text-faint: #a3a3a3;   /* decoration only: 2.52:1 */
   --border: #e5e5e5;
   --border-strong: #d4d4d4;
-  --ring: #a3a3a3;
+  --ring: #737373;         /* focus ring, 4.74:1 on --bg */
+  --input: #8a8a8a;        /* field and switch borders, 3.45:1 on --bg */
+  --overlay: rgb(0 0 0 / .45);
   --primary: #171717;
   --primary-hover: #404040;
   --primary-contrast: #fafafa;
@@ -331,8 +455,8 @@ code, pre, kbd, .als-mono, .als-src, .als-kbd { direction: ltr; unicode-bidi: is
   --accent-text: #1d4ed8;
   --accent-soft: rgb(37 99 235 / .10);
   --accent-2: #7c3aed;
-  --good: #16a34a;   --good-text: #15803d;  --good-soft: rgb(22 163 74 / .10);
-  --bad: #dc2626;    --bad-text: #b91c1c;   --bad-soft: rgb(220 38 38 / .08);
+  --good: #059669;   --good-text: #047857;  --good-soft: rgb(5 150 105 / .10);   /* bluish green */
+  --bad: #d9480f;    --bad-text: #b93a0a;   --bad-soft: rgb(217 72 15 / .08);    /* vermillion */
   --warn: #d97706;   --warn-text: #b45309;  --warn-soft: rgb(217 119 6 / .10);
   --shadow: 0 1px 3px 0 rgb(0 0 0 / .06), 0 1px 2px -1px rgb(0 0 0 / .06);
   --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / .05);
@@ -342,8 +466,8 @@ code, pre, kbd, .als-mono, .als-src, .als-kbd { direction: ltr; unicode-bidi: is
   --code-bg: #fafafa;
   --code-text: #0a0a0a;
   --code-keyword: #7c3aed;
-  --code-string: #15803d;
-  --code-number: #c2410c;
+  --code-string: #047857;   /* 4.59:1 on a highlighted code line */
+  --code-number: #b3380a;   /* 5.04:1 on a highlighted code line */
 }
 
 :root[data-als-mode="dark"] {
@@ -356,18 +480,20 @@ code, pre, kbd, .als-mono, .als-src, .als-kbd { direction: ltr; unicode-bidi: is
   --text-faint: #737373;
   --border: rgb(255 255 255 / .10);
   --border-strong: rgb(255 255 255 / .15);
-  --ring: #737373;
+  --ring: #7a7a7a;
+  --input: #6b6b6b;
+  --overlay: rgb(0 0 0 / .6);
   --primary: #e5e5e5;
   --primary-hover: #d4d4d4;
   --primary-contrast: #171717;
   --accent: #3b82f6;
   --accent-hover: #60a5fa;
-  --accent-contrast: #ffffff;
+  --accent-contrast: #0f172a; /* white on #3b82f6 is 3.7:1; this dark ink is 4.85:1 (shadcn's dark blue foreground) */
   --accent-text: #93c5fd;
   --accent-soft: rgb(59 130 246 / .16);
   --accent-2: #a78bfa;
-  --good: #4ade80;   --good-text: #86efac;  --good-soft: rgb(74 222 128 / .12);
-  --bad: #f87171;    --bad-text: #fca5a5;   --bad-soft: rgb(248 113 113 / .12);
+  --good: #34d399;   --good-text: #6ee7b7;  --good-soft: rgb(52 211 153 / .12);
+  --bad: #ff7a45;    --bad-text: #ff9466;   --bad-soft: rgb(255 122 69 / .12);
   --warn: #fbbf24;   --warn-text: #fcd34d;  --warn-soft: rgb(251 191 36 / .12);
   --shadow: none;
   --shadow-xs: none;
@@ -454,10 +580,7 @@ window.ALS_I18N = {
     "Status bar": "شريط الحالة",
     "Toolbar": "شريط الأدوات",
     "Study time on this page ({0} in total). Click to pause or resume.": "وقت الدراسة في هذه الصفحة (المجموع {0}). انقر للإيقاف المؤقت أو المتابعة.",
-    "Focus block finished. Take a short break.": "انتهت جلسة التركيز. خذ استراحة قصيرة.",
     "Focus mode: hide all panels (Z)": "وضع التركيز: إخفاء كل اللوحات (Z)",
-    "Focus countdown. Click to start or stop a 25-minute block; Shift+click for 50 minutes.": "مؤقت التركيز. انقر لبدء أو إيقاف جلسة من 25 دقيقة، و Shift+نقرة لجلسة من 50 دقيقة.",
-    "Focus block started: {0} minutes": "بدأت جلسة تركيز: {0} دقيقة",
     "Time": "الوقت",
     "Smaller text": "تصغير الخط",
     "Reset text size": "حجم الخط الأصلي",
@@ -558,7 +681,6 @@ window.ALS_I18N = {
     "Why it fails": "لماذا هو خطأ",
     "Correct": "الصحيح",
     "Recall": "استرجاع",
-    "Answer in your head or aloud, then press {0}": "أجب في ذهنك أو بصوت مسموع ثم اضغط {0}",
     "Quick check": "سؤال سريع",
     "Definition": "تعريف",
     "Example": "مثال",
@@ -600,9 +722,7 @@ window.ALS_I18N = {
     "Change depth (D)": "تغيير العمق (D)",
     "More detail on this slide (E)": "تفاصيل أكثر عن هذه الشريحة (E)",
     "Autoplay (P)": "تشغيل تلقائي (P)",
-    "Notes (N)": "ملاحظات (N)",
     "Overview (O)": "نظرة عامة (O)",
-    "Full screen (F)": "ملء الشاشة (F)",
     "No notes on this slide": "لا ملاحظات في هذه الشريحة",
     "No extra detail on this slide": "لا تفاصيل إضافية في هذه الشريحة",
     "Full screen is not available here": "ملء الشاشة غير متاح هنا",
@@ -690,7 +810,114 @@ window.ALS_I18N = {
     "study": "دراسة",
     "present": "تقديم",
     "practice": "تدريب",
-    "test": "اختبار"
+    "test": "اختبار",
+    /* shortcuts, Pomodoro, guesses and text alternatives */
+    "Single-key shortcuts": "اختصارات المفتاح الواحد",
+    "off": "متوقف",
+    "Keyboard shortcuts and settings": "اختصارات لوحة المفاتيح والإعدادات",
+    "Arrow keys, Space, Enter, Page Up, Page Down, Home and End always work.": "مفاتيح الأسهم والمسافة وEnter وPage Up وPage Down وHome وEnd تعمل دائمًا.",
+    "Close": "إغلاق",
+    "Letter and number keys act on the page. Turn this off if you use speech input or a screen reader.": "مفاتيح الحروف والأرقام تنفّذ أوامر في الصفحة. أوقفها إن كنت تستخدم الإدخال الصوتي أو قارئ الشاشة.",
+    "Keys": "المفاتيح",
+    "Focus mode: hide all panels": "وضع التركيز: إخفاء كل اللوحات",
+    "Pomodoro timer": "مؤقّت بومودورو",
+    "Focus": "تركيز",
+    "Short break": "استراحة قصيرة",
+    "Long break": "استراحة طويلة",
+    "{0} focus rounds done. Take a {1}-minute long break.": "أنهيت {0} جولات تركيز. خذ استراحة طويلة مدتها {1} دقيقة.",
+    "Focus time is over. Take a {0}-minute break.": "انتهى وقت التركيز. خذ استراحة مدتها {0} دقيقة.",
+    "Before the break, say the last key point from memory.": "قبل الاستراحة، قل آخر فكرة أساسية من ذاكرتك.",
+    "Break is over. Start the next focus round when you are ready.": "انتهت الاستراحة. ابدأ جولة التركيز التالية حين تكون مستعدًا.",
+    "Dismiss": "إغلاق التنبيه",
+    "Start focus": "ابدأ التركيز",
+    "Start break": "ابدأ الاستراحة",
+    "paused": "متوقف مؤقتًا",
+    "Round {0} of {1}": "الجولة {0} من {1}",
+    "Pause": "إيقاف مؤقت",
+    "Resume": "استئناف",
+    "Sound when a phase ends": "صوت عند انتهاء كل مرحلة",
+    "Focus rounds with short breaks. The timer keeps running when you move to another page of your module.": "جولات تركيز تتخللها استراحات قصيرة. يستمر المؤقّت حين تنتقل إلى صفحة أخرى من مقرّرك.",
+    "Reset": "إعادة الضبط",
+    "Focus (min)": "التركيز (دقيقة)",
+    "Short break (min)": "الاستراحة القصيرة (دقيقة)",
+    "Long break (min)": "الاستراحة الطويلة (دقيقة)",
+    "Space": "المسافة",
+    "Enter": "Enter",
+    "Your answers on this page were cleared.": "حُذفت إجاباتك في هذه الصفحة.",
+    "Not graded. It stays in this browser.": "بلا تقييم. يبقى في هذا المتصفح فقط.",
+    "Your turn": "دورك",
+    "My prediction": "توقّعي",
+    "This is not right": "هذا غير صحيح",
+    "My answer": "إجابتي",
+    "Opening question": "سؤال افتتاحي",
+    "My guess": "تخميني",
+    "Save my guess": "احفظ تخميني",
+    "Not graded. The answer comes later in this lesson.": "بلا تقييم. تأتي الإجابة لاحقًا في هذا الدرس.",
+    "Options": "الخيارات",
+    "Pick the answer you think is right. You will see the answer later in this lesson.": "اختر الإجابة التي تظنها صحيحة. سترى الإجابة لاحقًا في هذا الدرس.",
+    "Your answer ({0}) is correct.": "إجابتك ({0}) صحيحة.",
+    "Your answer ({0}) is not correct.": "إجابتك ({0}) غير صحيحة.",
+    "Correct answer: {0}.": "الإجابة الصحيحة: {0}.",
+    "Your guess": "تخمينك",
+    "Guess saved. The answer comes later in this lesson.": "حُفظ تخمينك. تأتي الإجابة لاحقًا في هذا الدرس.",
+    "A wrong guess is expected here: guessing first helps you remember the answer.": "التخمين الخاطئ متوقَّع هنا: التخمين أولًا يساعدك على تذكّر الإجابة.",
+    "No guess saved yet.": "لم يُحفظ أي تخمين بعد.",
+    "You can still make one, or go on.": "ما زال بإمكانك أن تخمّن، أو أن تتابع.",
+    "You did not save a guess.": "لم تحفظ تخمينًا.",
+    "Your opening guess": "تخمينك في البداية",
+    "Optional": "اختياري",
+    "Slide build steps": "خطوات بناء الشريحة",
+    "slide": "شريحة",
+    "Slide {0} of {1}": "الشريحة {0} من {1}",
+    "Autoplay is available in Present view only": "التشغيل التلقائي متاح في وضع العرض فقط",
+    "Help": "مساعدة",
+    "This lesson": "هذا الدرس",
+    "Overview": "نظرة عامة",
+    "Full screen": "ملء الشاشة",
+    "Your answers": "إجاباتك",
+    "Guesses and answers you type are saved in this browser only. They are never sent anywhere.": "التخمينات والإجابات التي تكتبها تُحفظ في هذا المتصفح فقط، ولا تُرسل إلى أي مكان.",
+    "Clear my answers": "احذف إجاباتي",
+    "Page Down": "Page Down",
+    "Next step": "الخطوة التالية",
+    "Backspace": "Backspace",
+    "Page Up": "Page Up",
+    "Previous step": "الخطوة السابقة",
+    "Home": "Home",
+    "End": "End",
+    "First or last slide": "الشريحة الأولى أو الأخيرة",
+    "Change view": "تغيير طريقة العرض",
+    "Change depth": "تغيير العمق",
+    "More detail on this slide": "تفاصيل أكثر في هذه الشريحة",
+    "Autoplay (Present view only)": "تشغيل تلقائي (في وضع العرض فقط)",
+    "Choose an option": "اختر خيارًا",
+    "{0} units": "{0} وحدات",
+    "from {0} to {1}": "من {0} إلى {1}",
+    "series {0}": "السلسلة {0}",
+    "Plot.": "رسم بياني.",
+    "Horizontal axis: {0}.": "المحور الأفقي: {0}.",
+    "Vertical axis: {0}.": "المحور الرأسي: {0}.",
+    "Curves: {0}.": "المنحنيات: {0}.",
+    "Data series: {0}.": "سلاسل البيانات: {0}.",
+    "{0} points": "{0} نقاط",
+    "Marked points: {0}.": "النقاط المعلَّمة: {0}.",
+    "Diagram with {0} boxes and {1} arrows, listed below.": "مخطط فيه {0} مربعات و{1} أسهم، مذكورة أدناه.",
+    "Tree with {0} nodes, listed below.": "شجرة فيها {0} عُقد، مذكورة أدناه.",
+    "Bar chart with {0} bars, listed below.": "مخطط أعمدة فيه {0} أعمدة، مذكورة أدناه.",
+    "Network with {0} layers, listed below.": "شبكة فيها {0} طبقات، مذكورة أدناه.",
+    "{0} grids, given below as tables.": "{0} شبكات، معروضة أدناه في جداول.",
+    "Grid, given below as a table.": "شبكة، معروضة أدناه في جدول.",
+    "Curve: {0}.": "المنحنى: {0}.",
+    "Guide line: {0}.": "خط مرجعي: {0}.",
+    "Marked point: {0}.": "نقطة معلَّمة: {0}.",
+    "Shaded areas: {0}.": "المساحات المظلَّلة: {0}.",
+    "Shaded area: {0}.": "مساحة مظلَّلة: {0}.",
+    "Scroll sideways to see all of it": "مرِّر أفقيًا لرؤية الشكل كاملًا",
+    "between {0} and {1}": "بين {0} و{1}",
+    "under {0}": "تحت {0}",
+    "leads to {0}": "يؤدي إلى {0}",
+    "Label": "التسمية",
+    "Value": "القيمة",
+    "Grid {0}": "الشبكة {0}"
   },
   de: {
     "Switch to light mode": "Helles Design",
@@ -705,10 +932,7 @@ window.ALS_I18N = {
     "Status bar": "Statusleiste",
     "Toolbar": "Werkzeugleiste",
     "Study time on this page ({0} in total). Click to pause or resume.": "Lernzeit auf dieser Seite (insgesamt {0}). Klicken zum Pausieren oder Fortsetzen.",
-    "Focus block finished. Take a short break.": "Fokusblock beendet. Mach eine kurze Pause.",
     "Focus mode: hide all panels (Z)": "Fokusmodus: alle Leisten ausblenden (Z)",
-    "Focus countdown. Click to start or stop a 25-minute block; Shift+click for 50 minutes.": "Fokus-Countdown. Klick startet oder stoppt 25 Minuten, Umschalt+Klick 50 Minuten.",
-    "Focus block started: {0} minutes": "Fokusblock gestartet: {0} Minuten",
     "Time": "Zeit",
     "Smaller text": "Schrift kleiner",
     "Reset text size": "Schriftgröße zurücksetzen",
@@ -809,7 +1033,6 @@ window.ALS_I18N = {
     "Why it fails": "Warum das nicht stimmt",
     "Correct": "Richtig",
     "Recall": "Abruf",
-    "Answer in your head or aloud, then press {0}": "Erst selbst beantworten, dann {0} drücken",
     "Quick check": "Kurze Frage",
     "Definition": "Definition",
     "Example": "Beispiel",
@@ -851,9 +1074,7 @@ window.ALS_I18N = {
     "Change depth (D)": "Tiefe ändern (D)",
     "More detail on this slide (E)": "Mehr Details zu dieser Folie (E)",
     "Autoplay (P)": "Automatisch abspielen (P)",
-    "Notes (N)": "Notizen (N)",
     "Overview (O)": "Übersicht (O)",
-    "Full screen (F)": "Vollbild (F)",
     "No notes on this slide": "Keine Notizen auf dieser Folie",
     "No extra detail on this slide": "Keine Zusatzdetails auf dieser Folie",
     "Full screen is not available here": "Vollbild ist hier nicht verfügbar",
@@ -941,15 +1162,123 @@ window.ALS_I18N = {
     "study": "Lernen",
     "present": "Präsentation",
     "practice": "Üben",
-    "test": "Test"
+    "test": "Test",
+    /* shortcuts, Pomodoro, guesses and text alternatives */
+    "Single-key shortcuts": "Einzeltasten-Kürzel",
+    "off": "aus",
+    "Keyboard shortcuts and settings": "Tastenkürzel und Einstellungen",
+    "Arrow keys, Space, Enter, Page Up, Page Down, Home and End always work.": "Pfeiltasten, Leertaste, Enter, Bild auf, Bild ab, Pos1 und Ende funktionieren immer.",
+    "Close": "Schließen",
+    "Letter and number keys act on the page. Turn this off if you use speech input or a screen reader.": "Buchstaben- und Zifferntasten lösen Aktionen auf der Seite aus. Schalte das aus, wenn du Spracheingabe oder einen Screenreader nutzt.",
+    "Keys": "Tasten",
+    "Focus mode: hide all panels": "Fokusmodus: alle Bereiche ausblenden",
+    "Pomodoro timer": "Pomodoro-Timer",
+    "Focus": "Fokus",
+    "Short break": "Kurze Pause",
+    "Long break": "Lange Pause",
+    "{0} focus rounds done. Take a {1}-minute long break.": "{0} Fokusrunden geschafft. Mach eine lange Pause von {1} Minuten.",
+    "Focus time is over. Take a {0}-minute break.": "Die Fokuszeit ist vorbei. Mach eine Pause von {0} Minuten.",
+    "Before the break, say the last key point from memory.": "Sag vor der Pause den letzten Kernpunkt aus dem Gedächtnis.",
+    "Break is over. Start the next focus round when you are ready.": "Die Pause ist vorbei. Starte die nächste Fokusrunde, wenn du bereit bist.",
+    "Dismiss": "Ausblenden",
+    "Start focus": "Fokus starten",
+    "Start break": "Pause starten",
+    "paused": "angehalten",
+    "Round {0} of {1}": "Runde {0} von {1}",
+    "Pause": "Anhalten",
+    "Resume": "Fortsetzen",
+    "Sound when a phase ends": "Ton am Ende einer Phase",
+    "Focus rounds with short breaks. The timer keeps running when you move to another page of your module.": "Fokusrunden mit kurzen Pausen. Der Timer läuft weiter, wenn du zu einer anderen Seite deines Moduls wechselst.",
+    "Reset": "Zurücksetzen",
+    "Focus (min)": "Fokus (Min.)",
+    "Short break (min)": "Kurze Pause (Min.)",
+    "Long break (min)": "Lange Pause (Min.)",
+    "Space": "Leertaste",
+    "Enter": "Enter",
+    "Your answers on this page were cleared.": "Deine Antworten auf dieser Seite wurden gelöscht.",
+    "Not graded. It stays in this browser.": "Wird nicht bewertet. Bleibt in diesem Browser.",
+    "Your turn": "Du bist dran",
+    "My prediction": "Meine Vorhersage",
+    "This is not right": "Das ist nicht richtig",
+    "My answer": "Meine Antwort",
+    "Opening question": "Einstiegsfrage",
+    "My guess": "Meine Vermutung",
+    "Save my guess": "Vermutung speichern",
+    "Not graded. The answer comes later in this lesson.": "Wird nicht bewertet. Die Antwort kommt später in dieser Lektion.",
+    "Options": "Optionen",
+    "Pick the answer you think is right. You will see the answer later in this lesson.": "Wähle die Antwort, die du für richtig hältst. Die Lösung siehst du später in dieser Lektion.",
+    "Your answer ({0}) is correct.": "Deine Antwort ({0}) ist richtig.",
+    "Your answer ({0}) is not correct.": "Deine Antwort ({0}) ist nicht richtig.",
+    "Correct answer: {0}.": "Richtige Antwort: {0}.",
+    "Your guess": "Deine Vermutung",
+    "Guess saved. The answer comes later in this lesson.": "Vermutung gespeichert. Die Antwort kommt später in dieser Lektion.",
+    "A wrong guess is expected here: guessing first helps you remember the answer.": "Eine falsche Vermutung ist hier normal: Wer zuerst rät, merkt sich die Antwort besser.",
+    "No guess saved yet.": "Noch keine Vermutung gespeichert.",
+    "You can still make one, or go on.": "Du kannst noch eine abgeben oder weitermachen.",
+    "You did not save a guess.": "Du hast keine Vermutung gespeichert.",
+    "Your opening guess": "Deine Vermutung vom Anfang",
+    "Optional": "Optional",
+    "Slide build steps": "Aufbauschritte der Folie",
+    "slide": "Folie",
+    "Slide {0} of {1}": "Folie {0} von {1}",
+    "Autoplay is available in Present view only": "Automatisches Abspielen gibt es nur in der Präsentationsansicht",
+    "Help": "Hilfe",
+    "This lesson": "Diese Lektion",
+    "Overview": "Übersicht",
+    "Full screen": "Vollbild",
+    "Your answers": "Deine Antworten",
+    "Guesses and answers you type are saved in this browser only. They are never sent anywhere.": "Vermutungen und Antworten, die du eingibst, werden nur in diesem Browser gespeichert und nirgendwohin gesendet.",
+    "Clear my answers": "Meine Antworten löschen",
+    "Page Down": "Bild ab",
+    "Next step": "Nächster Schritt",
+    "Backspace": "Rücktaste",
+    "Page Up": "Bild auf",
+    "Previous step": "Vorheriger Schritt",
+    "Home": "Pos1",
+    "End": "Ende",
+    "First or last slide": "Erste oder letzte Folie",
+    "Change view": "Ansicht wechseln",
+    "Change depth": "Tiefe ändern",
+    "More detail on this slide": "Mehr Details auf dieser Folie",
+    "Autoplay (Present view only)": "Automatisch abspielen (nur Präsentationsansicht)",
+    "Choose an option": "Option wählen",
+    "{0} units": "{0} Einheiten",
+    "from {0} to {1}": "von {0} bis {1}",
+    "series {0}": "Reihe {0}",
+    "Plot.": "Diagramm.",
+    "Horizontal axis: {0}.": "Waagerechte Achse: {0}.",
+    "Vertical axis: {0}.": "Senkrechte Achse: {0}.",
+    "Curves: {0}.": "Kurven: {0}.",
+    "Data series: {0}.": "Datenreihen: {0}.",
+    "{0} points": "{0} Punkte",
+    "Marked points: {0}.": "Markierte Punkte: {0}.",
+    "Diagram with {0} boxes and {1} arrows, listed below.": "Schaubild mit {0} Kästen und {1} Pfeilen, unten aufgelistet.",
+    "Tree with {0} nodes, listed below.": "Baum mit {0} Knoten, unten aufgelistet.",
+    "Bar chart with {0} bars, listed below.": "Balkendiagramm mit {0} Balken, unten aufgelistet.",
+    "Network with {0} layers, listed below.": "Netz mit {0} Schichten, unten aufgelistet.",
+    "{0} grids, given below as tables.": "{0} Raster, unten als Tabellen.",
+    "Grid, given below as a table.": "Raster, unten als Tabelle.",
+    "Curve: {0}.": "Kurve: {0}.",
+    "Guide line: {0}.": "Hilfslinie: {0}.",
+    "Marked point: {0}.": "Markierter Punkt: {0}.",
+    "Shaded areas: {0}.": "Schattierte Flächen: {0}.",
+    "Shaded area: {0}.": "Schattierte Fläche: {0}.",
+    "Scroll sideways to see all of it": "Seitlich scrollen, um alles zu sehen",
+    "between {0} and {1}": "zwischen {0} und {1}",
+    "under {0}": "unter {0}",
+    "leads to {0}": "führt zu {0}",
+    "Label": "Bezeichnung",
+    "Value": "Wert",
+    "Grid {0}": "Raster {0}"
   }
 };
 
 /* ALS core runtime, shared by every template and inlined at build time.
    Provides: data loading, i18n (ALS.t) and right-to-left support, theme + light/dark switching,
    safe Markdown-lite with KaTeX maths (including automatic typesetting of plain-text maths and numbers),
-   code highlighting, SVG sanitising, storage, downloads, keyboard helpers, the top bar, collapsible
-   panels and the status bar (panel toggles, study timer, focus countdown, clock, text zoom). */
+   code highlighting, SVG sanitising, storage, downloads, keyboard helpers (with a switch for single-key
+   shortcuts, WCAG 2.1.4), tooltips, the help dialog, the top bar, collapsible panels and the status bar
+   (panel toggles, study timer, Pomodoro timer, clock, text zoom). */
 (function () {
   'use strict';
 
@@ -1040,8 +1369,16 @@ window.ALS_I18N = {
     var d = I18N[ALS.lang];
     var out = (d && d[s]) || s;
     for (var i = 1; i < arguments.length; i++) out = out.split('{' + (i - 1) + '}').join(String(arguments[i]));
-    return out;
+    return ALS.lang === 'ar' ? arPlural(out) : out;
   };
+  /* Arabic counted nouns: 3 to 10 take the plural (5 دقائق, not 5 دقيقة); other counts keep the singular form */
+  var AR_PLURALS = { 'دقيقة': 'دقائق', 'جولة': 'جولات', 'شريحة': 'شرائح', 'خطوة': 'خطوات', 'ثانية': 'ثوانٍ' };
+  function arPlural(str) {
+    return str.replace(/(\d+)(\s*)(دقيقة|جولة|شريحة|خطوة|ثانية)(?![؀-ۿ])/g, function (all, n, sp, w) {
+      return +n >= 3 && +n <= 10 ? n + sp + AR_PLURALS[w] : all;
+    });
+  }
+  ALS._arPlural = arPlural;
   var T = ALS.t;
 
   /* ---------------- storage (never required to work) ---------------- */
@@ -1136,12 +1473,25 @@ window.ALS_I18N = {
   var EQ_RE = new RegExp('(^|[\\s(\\[,;:*])(' + EXPR + '(?:\\s?(?:<=|>=|!=|=|<|>)\\s?' + EXPR + ')+)(?=$|[\\s)\\],;:.!?*])', 'g');
   var POW_RE = /^\(?(?:\d+(?:\.\d+)?)?[A-Za-z]{0,2}(?:[_^](?:\{[^{}]{1,12}\}|-?\d{1,3}|[A-Za-z]))+\)?$/;
   var NUM_RE = /(^|[\s(\[=:,;*])(-?\d+(?:[.,]\d+)?%?)(?=$|[\s)\],;:.!?*])/g;
-  var PEEL = /^([(\["'“‘]*)([\s\S]*?)([)\]"'”’.,;:!?]*)$/;
+  var PEEL = /^([(\["'“‘«‹„‚]*)([\s\S]*?)([)\]"'”’“‘»›.,;:!?،؛؟]*)$/;
   var OP_TOK = /^(?:[+\-*\/=<>]|<=|>=|!=)$/;
   var NUM_TOK = /^-?\d+(?:[.,]\d+)?%?$/;
   var VAR_TOK = new RegExp('^-?' + ATOM + '$');
   var FN_TOK = new RegExp('^(?:' + FUNC_NAMES + ')\\([^()\\s]*\\)$');
   var CHEM = /^(?:[A-Z][a-z]?[\u2080-\u2089]*){1,6}$/;
+  /* ions and units stay ordinary upright text, never maths: Na⁺, Ca²⁺, Cl⁻, SO₄²⁻; cm², mm³, m/s², kg·m/s², s⁻¹ */
+  var ION = /^(?:[A-Z][a-z]?[\u2080-\u2089]*){1,6}[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]*[\u207a\u207b]$/;
+  var UNIT_SYM = '(?:[YZEPTGMkhdcmµμunpfa]?(?:m|g|s|l|L|mol|cd|A|K|N|J|W|V|C|F|Pa|Hz|Ω|T|eV|Wb|Gy|Sv|Bq|kat)|min|h|bar|atm|°C)';
+  var UNIT_PART = UNIT_SYM + '(?:[\u00b2\u00b3\u00b9\u2070\u2074-\u2079\u207b]+)?';
+  var UNIT_RE = new RegExp('^' + UNIT_PART + '(?:[/·⋅]' + UNIT_PART + ')*$');
+  /* a unit token: several unit symbols joined by / or ·, or one multi-letter unit (cm², mol); a lone letter with a
+     power (m², s⁻¹) only right after a number, since x² on its own is maths */
+  function isUnit(body, prev) {
+    if (!UNIT_RE.test(body) || !/[\u00b2\u00b3\u00b9\u2070\u2074-\u2079\u207b]/.test(body)) return false;
+    if (/[/·⋅]/.test(body)) return true;
+    var letters = body.replace(/[^A-Za-zµμΩ°]/g, '');
+    return letters.length > 1 || /^-?\d+(?:[.,]\d+)?$/.test(prev || '');
+  }
 
   /* Split a token into leading punctuation, body and trailing punctuation, keeping balanced brackets in the body. */
   function peel(tok) {
@@ -1151,9 +1501,14 @@ window.ALS_I18N = {
     return { pre: pre, body: body, post: post };
   }
   /* M = unmistakable maths, O = operator, N = number, V = single symbol or call, C = chemical formula, X = ordinary text */
-  function kind(body) {
+  /* a name that runs Latin letters into a Greek one (Aα, Aδ fibres, TNFα, IFN-γ) is a name, not maths */
+  var GREEK_NAME = /^[A-Z][A-Za-z]*-?[\u0370-\u03ff]$/;
+  function kind(body, prev) {
     if (!body || /[\u0590-\u06ff]/.test(body)) return 'X';
+    if (GREEK_NAME.test(body)) return 'X';
+    if (ION.test(body) || isUnit(body, prev)) return 'X';
     if (CHEM.test(body) && /[\u2080-\u2089]/.test(body)) return 'C';
+    if (/^\u2212\d+(?:[.,]\d+)?%?$/.test(body)) return 'N'; // "\u221289" in "\u221289 mV" is a number, not maths on its own
     if ((UNI_RE.test(body.normalize('NFD')) && !wordy(body)) || POW_RE.test(body)) return 'M';
     if (OP_TOK.test(body)) return 'O';
     if (NUM_TOK.test(body)) return 'N';
@@ -1173,11 +1528,11 @@ window.ALS_I18N = {
       while (j < parts.length) {
         var t = parts[j];
         if (!t || t.indexOf('\u0000') > -1 || t.indexOf('](') > -1 || /^https?:/.test(t)) break;
-        var p = peel(t), k = kind(p.body || t.replace(/[.,;:!?]+$/, ''));
+        var p = peel(t), k = kind(p.body || t.replace(/[.,;:!?]+$/, ''), j >= 2 ? peel(parts[j - 2]).body : '');
         if (k === 'X' || (k === 'C' && j > i)) break;
         kinds.push(k);
         j += 2;
-        if (k === 'C' || /[.;:!?"'”’]/.test(p.post) || /\n/.test(parts[j - 1] || '')) break;
+        if (k === 'C' || /[.;:!?"'”’»›؛؟]/.test(p.post) || /\n/.test(parts[j - 1] || '')) break;
       }
       var n = kinds.length;
       while (n > 0 && kinds[n - 1] === 'O') n--;                    // no trailing operator
@@ -1219,6 +1574,81 @@ window.ALS_I18N = {
     return s;
   }
 
+  /* Right-to-left pages: a left-to-right run (Latin words, ions such as Na⁺, a signed number with its unit such as
+     −70 mV) is isolated so its characters keep their order and do not trade places with the Arabic around it.
+     A number and its unit are joined by a no-break space so they never wrap apart. HTML gets <bdi dir="ltr">;
+     plain strings (SVG labels) get the Unicode isolates LRI…PDI. */
+  var LTR_CH = '[A-Za-z0-9\u00c0-\u024f\u0370-\u03ff\u1f00-\u1fff\u2070-\u209f\u00b2\u00b3\u00b9\u00b5\u00b0\u2126]';
+  var LTR_TOK = '[+\\-\u2212\u00b1]?' + LTR_CH + '+(?:[.,:/\\-\u2013\u00b7\u22c5\u00d7\u202f]' + LTR_CH + '+)*%?';
+  var LTR_RUN = new RegExp(LTR_TOK + '(?:[ \u00a0]+' + LTR_TOK + ')*', 'g');
+  function glueUnits(run) { return run.replace(/(\d%?)[ ](?=[A-Za-z\u00b5\u00b0\u2126%])/g, '$1\u00a0'); }
+  function needsIsolate(run) { return /[A-Za-z\u0370-\u03ff\u2070-\u209f\u00b2\u00b3\u00b9+\-\u2212\u00b1]/.test(run); }
+  /* a number grouped with spaces ("20 000", "1 500 000") is one number: a narrow no-break space between the groups
+     keeps it on one line and, being a number separator, keeps it one left-to-right run in right-to-left text
+     (with a plain space an Arabic page shows "000 20") */
+  var THOUSANDS = /(^|[^\d.,\u202f])(\d{1,3})((?:[ \u00a0]\d{3})+)(?![\d])/g;
+  function groupDigits(t) { return t.replace(THOUSANDS, function (all, pre, head, rest) { return pre + head + rest.replace(/[ \u00a0]/g, '\u202f'); }); }
+  ALS.groupDigits = groupDigits;
+  ALS.bidiText = function (str) {
+    if (/\d[ \u00a0]\d{3}/.test(str)) str = groupDigits(String(str));
+    if (!ALS.rtl || !/[\u0590-\u08ff]/.test(str)) return str;
+    return String(str).replace(LTR_RUN, function (run, off, all) {
+      var gap = off > 0 && /[\u0621-\u064a]/.test(all.charAt(off - 1)) ? '\u2009' : '';
+      return gap + (needsIsolate(run) ? '\u2066' + glueUnits(run) + '\u2069' : run);
+    });
+  };
+  /* On every page a number keeps its unit on the same line ("-70 mV", "37 °C", "5 %"): a no-break space, outside
+     code and maths. Only known unit symbols, so "3 more" is left alone. */
+  var UNIT_GAP = /(\d)[ ](?=(?:[pnuµmckMG]?(?:V|A|s|Hz|m|g|L|W|J|Ω|S|F|M|mol|Pa|K)|°C?|%|mmHg|bpm)(?![A-Za-z]|\.\d))/g;
+  function glueAll(html) {
+    if (!/\d[ \u00a0]/.test(html)) return html;
+    var skip = null, depth = 0;
+    return html.split(/(<[^>]+>)/).map(function (part) {
+      if (part.charAt(0) === '<') {
+        var m = part.match(/^<(\/?)([a-zA-Z]+)/);
+        if (m) {
+          var tag = m[2].toLowerCase();
+          if (skip) { if (tag === skip) depth += m[1] ? -1 : 1; if (depth === 0) skip = null; }
+          else if (!m[1] && (tag === 'code' || tag === 'pre' || (tag === 'span' && /als-math/.test(part)))) { skip = tag; depth = 1; }
+        }
+        return part;
+      }
+      return skip ? part : groupDigits(part).replace(UNIT_GAP, '$1\u00a0');
+    }).join('');
+  }
+  ALS.glueUnits = glueAll;
+  ALS.bidiHtml = function (html) {
+    html = glueAll(html);
+    if (!ALS.rtl) return html;
+    if (!/[\u0590-\u08ff]/.test(html)) {
+      /* a run with no right-to-left text at all (a table cell "+67 mV", "Na⁺", a Latin label) on a right-to-left
+         page: one left-to-right isolate, or its signs and superscripts land on the wrong side */
+      var plain = html.replace(/<[^>]+>/g, '');
+      if (!plain || /<(?:p|div|ul|ol|li|pre|table|h\d|blockquote|bdi)\b/i.test(html) || !needsIsolate(plain)) return html;
+      return '<bdi dir="ltr">' + html + '</bdi>';
+    }
+    var skip = null, depth = 0;
+    return html.split(/(<[^>]+>)/).map(function (part) {
+      if (part.charAt(0) === '<') {
+        var m = part.match(/^<(\/?)([a-zA-Z]+)/);
+        if (m) {
+          var tag = m[2].toLowerCase();
+          if (skip) { if (tag === skip) depth += m[1] ? -1 : 1; if (depth === 0) skip = null; }
+          else if (!m[1] && (tag === 'code' || tag === 'bdi' || tag === 'pre' || (tag === 'span' && /als-math/.test(part)))) { skip = tag; depth = 1; }
+        }
+        return part;
+      }
+      if (skip || !part) return part;
+      return part.replace(LTR_RUN, function (run, off, all) {
+        var gap = off > 0 && /[\u0621-\u064a]/.test(all.charAt(off - 1)) ? '\u2009' : '';
+        return gap + (needsIsolate(run) ? '<bdi dir="ltr">' + glueUnits(run) + '</bdi>' : run);
+      });
+    }).join('')
+      /* a unit right after inline maths ("$[K^+] = 5$ mM") stays with it: one isolate, joined by a no-break space */
+      .replace(/(<span class="als-math"[^>]*>[^<]*<\/span>)[  ]+(?:<bdi dir="ltr">)?([A-Za-zµ°Ω%][^<\s]{0,7})(?:<\/bdi>)?(?=[\s<.,;:،؛]|$)/g,
+        function (all, mathEl, unit) { return /^[A-Za-zµ°Ω%][A-Za-zµ°Ω²³⁻¹\/·]*$/.test(unit) ? '<bdi dir="ltr">' + mathEl + ' ' + unit + '</bdi>' : all; });
+  };
+
   /* Render a rich-text string to safe HTML. opts.inline = no paragraph wrapping; opts.plain = no automatic maths. */
   ALS.md = function (text, opts) {
     opts = opts || {};
@@ -1255,7 +1685,7 @@ window.ALS_I18N = {
         return '<p>' + inline(block).replace(/\n/g, '<br>') + '</p>';
       }).join('');
     }
-    return out.replace(/\u0000(\d+)\u0000/g, function (_, i) { return store[+i]; });
+    return ALS.bidiHtml(out.replace(/\u0000(\d+)\u0000/g, function (_, i) { return store[+i]; }));
   };
 
   /* Plain text of a rich string (browser tab title, outlines, word counts). */
@@ -1291,12 +1721,35 @@ window.ALS_I18N = {
     ALS.fitMath(root);
   };
 
-  /* Display maths never scrolls: it is scaled down to the width it has (to half size at most). */
+  /* Display maths never scrolls. A formula wider than its box is first scaled down to 80 %; if that is not
+     enough it is set again so that it may break after its relations and binary operators (=, +, …) like a
+     line of text, centred; only a part that cannot break is then scaled further, to half size at most. */
+  var MATH_FLOOR = 0.8;
+  function setWrapped(n, on) {
+    if (!window.katex || n.classList.contains('is-wrapped') === on) return;
+    var tex = n.getAttribute('data-tex');
+    try {
+      window.katex.render(on ? '\\displaystyle ' + tex : tex, n, { displayMode: !on, throwOnError: false, strict: 'ignore', macros: ALS.macros });
+      n.classList.toggle('is-wrapped', on);
+    } catch (e) { /* keep the display form */ }
+  }
   ALS.fitMath = function (root) {
     ALS.$$('.als-math-display[data-done]', root || document).forEach(function (n) {
       n.style.fontSize = '';
+      setWrapped(n, false);
       var avail = n.clientWidth, need = n.scrollWidth;
+      if (!(avail > 0 && need > avail + 1)) return;
+      var k = avail / need * 0.985;
+      if (k >= MATH_FLOOR) { n.style.fontSize = k.toFixed(3) + 'em'; return; }
+      setWrapped(n, true);
+      avail = n.clientWidth; need = n.scrollWidth;
       if (avail > 0 && need > avail + 1) n.style.fontSize = Math.max(0.5, avail / need * 0.985).toFixed(3) + 'em';
+    });
+    /* inline maths stays on one line ("x = 6" never splits at "="), unless it is wider than its column */
+    ALS.$$('.als-math:not(.als-math-display)[data-done]', root || document).forEach(function (n) {
+      n.classList.remove('may-break');
+      var box = n.closest('p, li, td, th, div, dd, figcaption');
+      if (box && box.clientWidth && n.getBoundingClientRect().width > box.clientWidth) n.classList.add('may-break');
     });
   };
   var fitTimer;
@@ -1308,7 +1761,7 @@ window.ALS_I18N = {
     document.head.appendChild(ALS.el('link', { rel: 'stylesheet', href: KATEX + 'katex.min.css', crossorigin: 'anonymous' }));
     var sc = ALS.el('script', { src: KATEX + 'katex.min.js', crossorigin: 'anonymous', defer: true });
     sc.onload = function () { ALS.renderMath(document); document.dispatchEvent(new Event('als:math')); };
-    sc.onerror = function () { /* offline: TeX stays readable as raw text */ };
+    sc.onerror = function () { ALS._katexFailed = true; /* offline: TeX stays readable as raw text */ };
     document.head.appendChild(sc);
   };
 
@@ -1367,7 +1820,10 @@ window.ALS_I18N = {
      allowHtml keeps <foreignObject>; only for drawings this toolkit generates itself, whose labels are escaped. */
   ALS.safeSvg = function (svgText, allowHtml) {
     try {
-      var doc = new DOMParser().parseFromString(String(svgText), 'image/svg+xml');
+      svgText = String(svgText);
+      // without the SVG namespace the parser makes plain XML elements, which neither render nor take styles
+      if (!/<svg\b[^>]*\sxmlns=/.test(svgText)) svgText = svgText.replace(/<svg\b/, '<svg xmlns="http://www.w3.org/2000/svg"');
+      var doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
       var svg = doc.documentElement;
       if (!svg || svg.nodeName.toLowerCase() !== 'svg' || doc.getElementsByTagName('parsererror').length) return null;
       var walk = function (n) {
@@ -1388,17 +1844,154 @@ window.ALS_I18N = {
     } catch (e) { return null; }
   };
 
-  /* ---------------- keyboard ---------------- */
+  /* ---------------- keyboard ----------------
+     One dispatcher for the page. A later ALS.onKey map overrides an earlier one for the same key, so a page's
+     own keys win over the core ones. Single-key shortcuts (a printable character with no modifier: letters,
+     digits, punctuation) can be switched off and the choice is remembered for every page (WCAG 2.1.4).
+     Arrow keys, Space, Enter, Page Up/Down, Home, End, Backspace and Escape always work. */
+  var KEYMAP = {};
+  ALS.isSingleKey = function (key) { return typeof key === 'string' && key.length === 1 && key !== ' '; };
+  ALS.shortcutsOn = function () { return ALS.store.globalGet('keys', '1') !== '0'; };
+  ALS.setShortcuts = function (on) {
+    ALS.store.globalSet('keys', on ? '1' : '0');
+    document.dispatchEvent(new Event('als:keys'));
+  };
+  /* Which handler a key event triggers, or null. Pure, so it can be tested without a browser. */
+  ALS.keyAction = function (e, map, shortcutsOn) {
+    var t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return null;
+    if (t && t.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return null; // let the focused button act
+    if (t && t.getAttribute && t.getAttribute('role') === 'switch' && (e.key === 'Enter' || e.key === ' ')) return null;
+    if (e.ctrlKey || e.metaKey || e.altKey) return null;
+    if (shortcutsOn === false && ALS.isSingleKey(e.key)) return null;
+    return map[e.key] || null;
+  };
   ALS.onKey = function (map) {
+    Object.keys(map).forEach(function (k) { KEYMAP[k] = map[k]; });
+    if (ALS._keysBound) return;
+    ALS._keysBound = true;
     document.addEventListener('keydown', function (e) {
-      var t = e.target;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
-      if (t && t.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return; // let the focused button act
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      var fn = map[e.key] || map[e.code];
+      if (document.querySelector && document.querySelector('dialog[open]')) return; // a modal dialog has the keys
+      var fn = ALS.keyAction(e, KEYMAP, ALS.shortcutsOn());
       if (fn) { e.preventDefault(); fn(e); }
     });
   };
+
+  /* Keys a page documents in the help dialog: [{ keys: ['N'], what: 'Notes' }, …]. Single-key entries are
+     shown struck through while single-key shortcuts are off. */
+  ALS.helpKeys = [];
+  ALS.helpSections = [];
+  function kbd(k) { return ALS.el('kbd', { class: 'als-kbd', text: k }); }
+  ALS.help = function () {
+    var old = ALS.$('#als-help'); if (old) old.remove();
+    var on = ALS.shortcutsOn();
+    var dlg = ALS.el('dialog', { id: 'als-help', class: 'als-dialog', 'aria-labelledby': 'als-help-title' });
+    var sw = ALS.switchEl(on, T('Single-key shortcuts'), function (v) { ALS.setShortcuts(v); paintKeys(); });
+    sw.id = 'als-keys-switch';
+    var list = ALS.el('dl', { class: 'als-keys' });
+    function paintKeys() {
+      var now = ALS.shortcutsOn();
+      list.innerHTML = '';
+      ALS.helpKeys.concat(coreKeys()).forEach(function (h) {
+        if (!h) return;
+        var single = h.single != null ? !!h.single : h.keys.every(function (k) { return ALS.isSingleKey(k); });
+        var dt = ALS.el('dt', { class: single && !now ? 'is-off' : '' }, h.keys.map(kbd));
+        list.appendChild(dt);
+        list.appendChild(ALS.el('dd', { class: single && !now ? 'is-off' : '', text: h.what + (single && !now ? ' (' + T('off') + ')' : '') }));
+      });
+    }
+    paintKeys();
+    var body = [
+      ALS.el('div', { class: 'als-dialog-head' }, [
+        ALS.el('div', {}, [
+          ALS.el('h2', { class: 'als-dialog-title', id: 'als-help-title', text: T('Keyboard shortcuts and settings') }),
+          ALS.el('p', { class: 'als-dialog-desc', text: T('Arrow keys, Space, Enter, Page Up, Page Down, Home and End always work.') })
+        ]),
+        ALS.iconBtn('x', T('Close'), function () { dlg.close(); }, 'als-btn--sm')
+      ]),
+      ALS.el('div', { class: 'als-switch-row' }, [ALS.el('label', { class: 'als-label', for: 'als-keys-switch', text: T('Single-key shortcuts') }), sw]),
+      ALS.el('p', { class: 'als-field-hint', style: 'margin:0', text: T('Letter and number keys act on the page. Turn this off if you use speech input or a screen reader.') })
+    ];
+    ALS.helpSections.forEach(function (fn) { var n = fn(dlg); if (n) body.push(n); });
+    body.push(ALS.el('h3', { text: T('Keys') }), list);
+    body.forEach(function (n) { dlg.appendChild(n); });
+    dlg.addEventListener('close', function () { dlg.remove(); var b = ALS.$('#als-help-btn'); if (b) b.focus(); });
+    dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); }); // click on the backdrop
+    document.body.appendChild(dlg);
+    try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); }
+    /* focus the title, not the Close button: its tooltip would pop up on open */
+    var ttl = ALS.$('#als-help-title', dlg); if (ttl) { ttl.setAttribute('tabindex', '-1'); ttl.focus(); }
+    return dlg;
+  };
+  function coreKeys() {
+    return [
+      { keys: ['Z'], what: T('Focus mode: hide all panels') },
+      POMO_KINDS[(ALS.data || {}).kind] ? { keys: ['M'], what: T('Pomodoro timer') } : null,
+      { keys: ['?'], what: T('Keyboard shortcuts and settings') }
+    ];
+  }
+
+  /* shadcn-style switch: <button role="switch" aria-checked>. onchange(bool) runs after each toggle. */
+  ALS.switchEl = function (checked, label, onchange) {
+    var b = ALS.el('button', { type: 'button', role: 'switch', class: 'als-switch', 'aria-checked': String(!!checked), 'aria-label': label });
+    b.addEventListener('click', function () {
+      var v = b.getAttribute('aria-checked') !== 'true';
+      b.setAttribute('aria-checked', String(v));
+      if (onchange) onchange(v);
+    });
+    return b;
+  };
+
+  /* ---------------- tooltips: one bubble for every [data-tip], on hover and on keyboard focus ---------------- */
+  var tipTimer = null, tipFor = null;
+  function tipEl(target) {
+    var t = ALS.$('#als-tooltip');
+    if (!t) t = ALS.el('div', { id: 'als-tooltip', class: 'als-tooltip', role: 'tooltip' });
+    // inside a modal dialog the bubble must live in the dialog (the top layer), or it is drawn underneath
+    var host = (target.closest && target.closest('dialog[open]')) || document.body;
+    if (t.parentNode !== host) host.appendChild(t);
+    return t;
+  }
+  function showTip(target) {
+    var text = target.getAttribute('data-tip'); if (!text) return;
+    var t = tipEl(target);
+    t.textContent = text;
+    tipFor = target;
+    var label = target.getAttribute('aria-label') || '';
+    if (label !== text && !target.getAttribute('aria-describedby')) { target.setAttribute('aria-describedby', 'als-tooltip'); target._tipDesc = true; }
+    var r = target.getBoundingClientRect();
+    t.style.left = '0px'; t.style.top = '0px';
+    t.setAttribute('data-show', 'true');
+    var w = t.offsetWidth, h = t.offsetHeight;
+    var x = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+    var y = r.top - h - 8;
+    if (y < 8) y = r.bottom + 8;
+    t.style.left = Math.round(x) + 'px'; t.style.top = Math.round(y) + 'px';
+    /* a control whose tip changes while the bubble is up (the Pomodoro button when a phase ends) updates it */
+    if (window.MutationObserver) {
+      if (tipObs) tipObs.disconnect();
+      tipObs = new MutationObserver(function () { if (tipFor === target) { var nt = target.getAttribute('data-tip'); if (nt) t.textContent = nt; else hideTip(); } });
+      tipObs.observe(target, { attributes: true, attributeFilter: ['data-tip'] });
+    }
+  }
+  var tipObs = null;
+  function hideTip() {
+    if (tipObs) { tipObs.disconnect(); tipObs = null; }
+    clearTimeout(tipTimer);
+    var t = ALS.$('#als-tooltip'); if (t) t.removeAttribute('data-show');
+    if (tipFor && tipFor._tipDesc) { tipFor.removeAttribute('aria-describedby'); tipFor._tipDesc = false; }
+    tipFor = null;
+  }
+  function tipTarget(e) { return e.target && e.target.closest ? e.target.closest('[data-tip]') : null; }
+  document.addEventListener('pointerover', function (e) {
+    var t = tipTarget(e); if (!t || t === tipFor) return;
+    hideTip(); tipTimer = setTimeout(function () { showTip(t); }, 450);
+  });
+  document.addEventListener('pointerout', function (e) { var t = tipTarget(e); if (t && (!e.relatedTarget || !t.contains(e.relatedTarget))) hideTip(); });
+  document.addEventListener('focusin', function (e) { var t = tipTarget(e); hideTip(); if (t && t.matches && t.matches(':focus-visible')) showTip(t); });
+  document.addEventListener('focusout', hideTip);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideTip(); }, true);
+  window.addEventListener('scroll', hideTip, { passive: true });
 
   /* ---------------- icons ---------------- */
   var P = {
@@ -1428,6 +2021,12 @@ window.ALS_I18N = {
     book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
     layers: '<path d="m12 2 9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5M3 17l9 5 9-5"/>',
     down: '<path d="m6 9 6 6 6-6"/>',
+    help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
+    hourglass: '<path d="M5 22h14M5 2h14M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2"/>',
+    info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+    alert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
+    pencil: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+    trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
     up: '<path d="m18 15-6-6-6 6"/>',
     minus: '<path d="M5 12h14"/>',
     plus: '<path d="M12 5v14M5 12h14"/>'
@@ -1436,7 +2035,7 @@ window.ALS_I18N = {
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[name] || '') + '</svg>';
   };
   ALS.iconBtn = function (name, label, onclick, extraClass) {
-    return ALS.el('button', { type: 'button', class: 'als-btn als-btn--ghost als-iconbtn ' + (extraClass || ''), 'aria-label': label, title: label, html: ALS.icon(name), onclick: onclick });
+    return ALS.el('button', { type: 'button', class: 'als-btn als-btn--ghost als-iconbtn ' + (extraClass || ''), 'aria-label': label, 'data-tip': label, html: ALS.icon(name), onclick: onclick });
   };
 
   /* ---------------- fonts + mode ---------------- */
@@ -1458,13 +2057,15 @@ window.ALS_I18N = {
 
   ALS.applyMode = function () {
     var pref = ALS.store.globalGet('mode', 'auto');
+    var asked = /[?&]mode=(light|dark)(?:&|$)/.exec((typeof location !== 'undefined' && location.search) || ''); // ?mode= for screenshots and checks; not stored
+    if (asked) pref = asked[1];
     var dark = pref === 'dark' || (pref === 'auto' && media && media.matches);
     root.setAttribute('data-als-mode', dark ? 'dark' : 'light');
     var btn = ALS.$('#als-mode-btn');
     if (btn) {
       btn.innerHTML = ALS.icon(dark ? 'sun' : 'moon');
       btn.setAttribute('aria-label', dark ? T('Switch to light mode') : T('Switch to dark mode'));
-      btn.title = btn.getAttribute('aria-label');
+      btn.setAttribute('data-tip', btn.getAttribute('aria-label'));
     }
   };
   if (media && media.addEventListener) media.addEventListener('change', ALS.applyMode);
@@ -1493,12 +2094,13 @@ window.ALS_I18N = {
     return node;
   };
   ALS.panelHidden = function (id) { return hiddenList().indexOf(id) > -1; };
-  ALS.togglePanel = function (id, show) {
+  /* persist === false: a change for this view only (Present closes the outline), not remembered */
+  ALS.togglePanel = function (id, show, persist) {
     var list = hiddenList(), at = list.indexOf(id);
     var want = show == null ? at > -1 : show;
     if (want && at > -1) list.splice(at, 1);
     if (!want && at < 0) list.push(id);
-    setHidden(list);
+    setHidden(list, persist);
   };
   ALS.isZen = function () {
     var list = hiddenList(), o = others();
@@ -1545,9 +2147,9 @@ window.ALS_I18N = {
   /* ---------------- status bar ----------------
      ALS.dock([controls…]) returns the bottom dock: optional controls above the status bar.
      ALS.status([{ k: 'Slide', v: '4 / 12' }, …]) fills the middle of the bar. */
-  var timer = { sec: 0, total: 0, running: true, focusEnd: 0, focusLen: 25 * 60 };
+  var timer = { sec: 0, total: 0, running: true };
   function seg(cls, title, kids, onclick) {
-    return ALS.el(onclick ? 'button' : 'span', { class: 'als-seg-item ' + (cls || ''), title: title || null, type: onclick ? 'button' : null, onclick: onclick || null }, kids);
+    return ALS.el(onclick ? 'button' : 'span', { class: 'als-seg-item ' + (cls || ''), 'data-tip': title || null, 'aria-label': onclick && title ? title : null, type: onclick ? 'button' : null, onclick: onclick || null }, kids);
   }
   function ico(name) { return ALS.el('span', { class: 'i', html: ALS.icon(name) }); }
   ALS.status = function (items) {
@@ -1555,34 +2157,199 @@ window.ALS_I18N = {
     box.innerHTML = '';
     (items || []).forEach(function (it) {
       if (!it) return;
-      box.appendChild(ALS.el('span', { class: 'als-seg-item' + (it.cls ? ' ' + it.cls : ''), title: it.title || null, html: (it.k ? '<span class="k">' + ALS.esc(it.k) + '</span> ' : '') + '<span class="v">' + ALS.esc(it.v) + '</span>' }));
+      box.appendChild(ALS.el('span', { class: 'als-seg-item' + (it.cls ? ' ' + it.cls : ''), 'data-tip': it.title || null, html: (it.k ? '<span class="k">' + ALS.esc(it.k) + '</span> ' : '') + '<span class="v">' + ALS.esc(it.v) + '</span>' }));
     });
   };
   function paintTimer() {
-    var a = ALS.$('#als-timer'), b = ALS.$('#als-focus'), c = ALS.$('#als-clock .v');
+    var a = ALS.$('#als-timer'), c = ALS.$('#als-clock .v');
     if (a) {
       ALS.$('.v', a).textContent = ALS.clock(timer.sec);
       a.classList.toggle('is-paused', !timer.running);
-      a.title = T('Study time on this page ({0} in total). Click to pause or resume.', ALS.clock(timer.total + timer.sec));
-    }
-    if (b) {
-      var left = timer.focusEnd ? Math.max(0, Math.round((timer.focusEnd - Date.now()) / 1000)) : timer.focusLen;
-      ALS.$('.v', b).textContent = ALS.clock(left);
-      b.classList.toggle('is-on', !!timer.focusEnd);
+      var tip = T('Study time on this page ({0} in total). Click to pause or resume.', ALS.clock(timer.total + timer.sec));
+      a.setAttribute('data-tip', tip); a.setAttribute('aria-label', tip);
     }
     if (c) { var d = new Date(); c.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+    paintPomo();
   }
   function tick() {
     if (!document.hidden && timer.running) { timer.sec++; if (timer.sec % 15 === 0) ALS.store.set('time', timer.total + timer.sec); }
-    if (timer.focusEnd && Date.now() >= timer.focusEnd) {
-      timer.focusEnd = 0;
-      ALS.toast(T('Focus block finished. Take a short break.'));
-      var f = ALS.$('#als-focus'); if (f) { f.classList.add('is-done'); setTimeout(function () { f.classList.remove('is-done'); }, 6000); }
-    }
+    pomoTick();
     paintTimer();
     document.dispatchEvent(new Event('als:tick'));
   }
   ALS.elapsed = function () { return timer.sec; };
+
+  /* ---------------- Pomodoro ----------------
+     Focus rounds with short breaks and a long break after every fourth round. The state lives in
+     localStorage under one key for every page (an end timestamp while running), so the timer keeps going
+     when the learner moves from a lesson to flashcards. Off until the learner starts it; never blocks the
+     page; sound is off unless switched on. Mounted on lesson, flashcard and trainer pages only. */
+  var POMO_KINDS = { lesson: 1, deck: 1, quiz: 1 };
+  var POMO = ALS.pomo = {
+    defaults: function () { return { on: false, phase: 'focus', round: 1, running: false, end: 0, left: 25 * 60, lens: { focus: 25, short: 5, long: 15 }, every: 4, sound: false }; },
+    clean: function (st) {
+      var d = POMO.defaults();
+      if (!st || typeof st !== 'object') return d;
+      var lens = st.lens || {};
+      ['focus', 'short', 'long'].forEach(function (k) { var v = +lens[k]; d.lens[k] = isFinite(v) && v >= 1 && v <= 180 ? Math.round(v) : d.lens[k]; });
+      d.on = !!st.on; d.running = !!st.running; d.sound = !!st.sound;
+      d.phase = st.phase === 'short' || st.phase === 'long' ? st.phase : 'focus';
+      d.every = +st.every >= 2 && +st.every <= 8 ? Math.round(+st.every) : 4;
+      d.round = Math.max(1, Math.min(d.every, Math.round(+st.round) || 1));
+      d.end = +st.end || 0;
+      d.left = isFinite(+st.left) && +st.left > 0 ? Math.round(+st.left) : POMO.length(d, d.phase);
+      if (d.running && !d.end) d.running = false;
+      return d;
+    },
+    length: function (st, phase) { return st.lens[phase] * 60; },
+    /* the phase after the current one: focus -> short break, or the long break after `every` rounds; break -> focus */
+    next: function (st) {
+      if (st.phase === 'focus') return { phase: st.round >= st.every ? 'long' : 'short', round: st.round };
+      return { phase: 'focus', round: st.phase === 'long' ? 1 : Math.min(st.every, st.round + 1) };
+    },
+    remaining: function (st, now) {
+      if (st.running) return Math.max(0, Math.ceil((st.end - now) / 1000));
+      return st.left;
+    },
+    start: function (st, now) { var x = POMO.clean(st); x.on = true; x.running = true; x.end = now + x.left * 1000; return x; },
+    pause: function (st, now) { var x = POMO.clean(st); if (x.running) { x.left = Math.max(1, POMO.remaining(x, now)); x.running = false; x.end = 0; } return x; },
+    reset: function (st) { var x = POMO.clean(st), d = POMO.defaults(); d.lens = x.lens; d.every = x.every; d.sound = x.sound; d.left = POMO.length(d, 'focus'); return d; },
+    /* if the running phase is over, move to the next phase (waiting for the learner to start it) */
+    advance: function (st, now) {
+      var x = POMO.clean(st);
+      if (!x.running || now < x.end) return { state: x, ended: null };
+      var ended = x.phase, n = POMO.next(x);
+      x.phase = n.phase; x.round = n.round; x.running = false; x.end = 0; x.left = POMO.length(x, n.phase);
+      return { state: x, ended: ended, endedAt: st.end };
+    },
+    load: function () { var raw = ALS.store.globalGet('pomo', null); try { return POMO.clean(raw ? JSON.parse(raw) : null); } catch (e) { return POMO.defaults(); } },
+    save: function (st) { ALS.store.globalSet('pomo', JSON.stringify(st)); }
+  };
+  function pomoMounted() { return !!ALS.$('#als-pomo'); }
+  function phaseName(p) { return p === 'focus' ? T('Focus') : p === 'short' ? T('Short break') : T('Long break'); }
+  function pomoTick() {
+    if (!ALS.data || !POMO_KINDS[ALS.data.kind]) return;
+    var st = POMO.load(), r = POMO.advance(st, Date.now());
+    if (!r.ended) return;
+    POMO.save(r.state);
+    // a phase that ended long ago (page closed) changes the state but is not announced
+    if (Date.now() - (r.endedAt || 0) < 10 * 60 * 1000) pomoNotice(r.ended, r.state);
+  }
+  function beep() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      var ac = new AC(), o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sine'; o.frequency.value = 660; o.connect(g); g.connect(ac.destination);
+      g.gain.setValueAtTime(0.0001, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.15, ac.currentTime + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.6);
+      o.start(); o.stop(ac.currentTime + 0.65);
+    } catch (e) { /* no audio */ }
+  }
+  function pomoNotice(ended, st) {
+    var n = ALS.$('#als-pomo-notice');
+    if (!n) { n = ALS.el('div', { id: 'als-pomo-notice', class: 'als-pomo-notice als-noprint', role: 'status', 'aria-live': 'polite', hidden: true }); document.body.appendChild(n); }
+    n.innerHTML = '';
+    var lines = [];
+    if (ended === 'focus') {
+      lines.push(st.phase === 'long' ? T('{0} focus rounds done. Take a {1}-minute long break.', st.every, st.lens.long) : T('Focus time is over. Take a {0}-minute break.', st.lens.short));
+      if (ALS.data && ALS.data.kind === 'lesson') lines.push(T('Before the break, say the last key point from memory.'));
+    } else {
+      lines.push(T('Break is over. Start the next focus round when you are ready.'));
+    }
+    lines.forEach(function (l) { n.appendChild(ALS.el('p', { text: l })); });
+    // sit above the dock (lesson controls and status bar) so no control is covered
+    var dock = ALS.$('.als-dock');
+    n.style.bottom = Math.round(dock && dock.offsetHeight ? window.innerHeight - dock.getBoundingClientRect().top + 10 : 44) + 'px';
+    n.appendChild(ALS.el('div', { class: 'als-row' }, [
+      ALS.el('button', { type: 'button', class: 'als-btn als-btn--ghost als-btn--sm', text: T('Dismiss'), onclick: function () { n.hidden = true; } }),
+      ALS.el('button', { type: 'button', class: 'als-btn als-btn--sm', text: st.phase === 'focus' ? T('Start focus') : T('Start break'), onclick: function () { n.hidden = true; POMO.save(POMO.start(POMO.load(), Date.now())); paintPomo(); } })
+    ]));
+    n.hidden = false;
+    if (st.sound) beep();
+    clearTimeout(ALS._pomoNoticeTimer);
+    ALS._pomoNoticeTimer = setTimeout(function () { n.hidden = true; }, 60 * 1000);
+    paintPomo();
+  }
+  function paintPomo() {
+    var b = ALS.$('#als-pomo'); if (!b) return;
+    var st = POMO.load(), left = POMO.remaining(st, Date.now());
+    var v = ALS.$('.v', b);
+    v.textContent = st.on ? ALS.clock(left) : '';
+    v.hidden = !st.on;
+    b.classList.toggle('is-on', st.on && st.running && st.phase === 'focus');
+    b.classList.toggle('is-break', st.on && st.running && st.phase !== 'focus');
+    b.classList.toggle('is-paused', st.on && !st.running);
+    var label = st.on ? T('Pomodoro timer') + ': ' + phaseName(st.phase) + ', ' + ALS.clock(left) + (st.running ? '' : ' (' + T('paused') + ')') : T('Pomodoro timer') + ' (' + T('off') + ')';
+    b.setAttribute('aria-label', label); b.setAttribute('data-tip', label);
+    var pop = ALS.$('#als-pomo-pop');
+    if (pop && !pop.hidden) paintPomoPop(pop, st, left);
+  }
+  function paintPomoPop(pop, st, left) {
+    var t = ALS.$('.als-pomo-time', pop); if (t) t.textContent = ALS.clock(left);
+    var ph = ALS.$('.als-pomo-phase-name', pop); if (ph) ph.textContent = phaseName(st.phase);
+    var rd = ALS.$('.als-pomo-round', pop); if (rd) rd.textContent = T('Round {0} of {1}', st.round, st.every);
+    var go = ALS.$('#als-pomo-go', pop);
+    if (go) { go.textContent = st.running ? T('Pause') : (st.on && st.left < POMO.length(st, st.phase) ? T('Resume') : T('Start')); }
+  }
+  ALS.pomoToggle = function (force) {
+    if (!pomoMounted()) return;
+    var pop = ALS.$('#als-pomo-pop'), btn = ALS.$('#als-pomo');
+    var open = force == null ? !(pop && !pop.hidden) : force;
+    if (!open) { if (pop) { pop.hidden = true; } btn.setAttribute('aria-expanded', 'false'); return; }
+    if (pop) pop.remove();
+    var st = POMO.load();
+    pop = ALS.el('div', { id: 'als-pomo-pop', class: 'als-popover als-noprint', role: 'dialog', 'aria-labelledby': 'als-pomo-title' });
+    function update(fn) { POMO.save(fn(POMO.load(), Date.now())); paintPomo(); }
+    function lenInput(key, label) {
+      var id = 'als-pomo-' + key;
+      var inp = ALS.el('input', { id: id, class: 'als-input', type: 'number', min: '1', max: '180', step: '1', inputmode: 'numeric', value: String(st.lens[key]) });
+      inp.addEventListener('change', function () {
+        update(function (x) {
+          var v = Math.round(+inp.value);
+          if (!(v >= 1 && v <= 180)) { inp.value = String(x.lens[key]); return x; }
+          var atStart = !x.running && x.left === POMO.length(x, x.phase);
+          x.lens[key] = v;
+          if (atStart && x.phase === key) x.left = POMO.length(x, key);
+          return x;
+        });
+      });
+      return ALS.el('div', { class: 'als-field' }, [ALS.el('label', { class: 'als-label', for: id, text: label }), inp]);
+    }
+    var sound = ALS.switchEl(st.sound, T('Sound when a phase ends'), function (v) { update(function (x) { x.sound = v; return x; }); });
+    sound.id = 'als-pomo-sound';
+    [
+      ALS.el('div', { class: 'als-pomo-phase' }, [
+        ALS.el('h2', { class: 'als-popover-title', id: 'als-pomo-title', text: T('Pomodoro timer') }),
+        ALS.el('span', { class: 'als-chip als-pomo-round' })
+      ]),
+      ALS.el('p', { class: 'als-popover-desc', text: T('Focus rounds with short breaks. The timer keeps running when you move to another page of your module.') }),
+      ALS.el('div', { class: 'als-pomo-phase' }, [ALS.el('span', { class: 'als-pomo-phase-name als-label' }), ALS.el('span', { class: 'als-pomo-time', 'aria-hidden': 'true' })]),
+      ALS.el('div', { class: 'als-pomo-actions' }, [
+        ALS.el('button', { type: 'button', id: 'als-pomo-go', class: 'als-btn als-btn--primary als-btn--sm', onclick: function () { update(function (x, now) { return x.running ? POMO.pause(x, now) : POMO.start(x, now); }); } }),
+        ALS.el('button', { type: 'button', class: 'als-btn als-btn--sm', text: T('Reset'), onclick: function () { update(function (x) { return POMO.reset(x); }); } })
+      ]),
+      ALS.el('hr', { class: 'als-sep' }),
+      ALS.el('div', { class: 'als-pomo-lens' }, [lenInput('focus', T('Focus (min)')), lenInput('short', T('Short break (min)')), lenInput('long', T('Long break (min)'))]),
+      ALS.el('div', { class: 'als-switch-row' }, [ALS.el('label', { class: 'als-label', for: 'als-pomo-sound', text: T('Sound when a phase ends') }), sound])
+    ].forEach(function (n) { pop.appendChild(n); });
+    document.body.appendChild(pop);
+    btn.setAttribute('aria-expanded', 'true');
+    paintPomoPop(pop, st, POMO.remaining(st, Date.now()));
+    var r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+    pop.style.left = Math.round(Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w))) + 'px';
+    pop.style.top = Math.round(Math.max(8, r.top - h - 8)) + 'px';
+    var first = ALS.$('#als-pomo-go', pop); if (first) first.focus();
+  };
+  document.addEventListener('keydown', function (e) {
+    var pop = ALS.$('#als-pomo-pop');
+    if (e.key === 'Escape' && pop && !pop.hidden) { ALS.pomoToggle(false); var b = ALS.$('#als-pomo'); if (b) b.focus(); }
+  });
+  document.addEventListener('pointerdown', function (e) {
+    var pop = ALS.$('#als-pomo-pop');
+    if (pop && !pop.hidden && !pop.contains(e.target) && !(e.target.closest && e.target.closest('#als-pomo'))) ALS.pomoToggle(false);
+  });
+  window.addEventListener('storage', function (e) { if (e.key === 'als:pomo') paintPomo(); });
+
   function applyZoom() {
     var z = parseFloat(ALS.store.globalGet('zoom', '100')) || 100;
     root.style.fontSize = z === 100 ? '' : z + '%';
@@ -1601,22 +2368,23 @@ window.ALS_I18N = {
       var label = T('Show or hide: {0}', ALS.panels[id]);
       var b = seg('als-seg-btn', label, [ico((PANEL_META[id] || ['panelTop'])[0])], function () { ALS.togglePanel(id); });
       b.setAttribute('data-panel-toggle', id);
-      b.setAttribute('aria-label', label);
       left.appendChild(b);
     });
     var zen = seg('als-seg-btn', T('Focus mode: hide all panels (Z)'), [ico('zen')], ALS.zen);
-    zen.id = 'als-zen'; zen.setAttribute('aria-label', T('Focus mode: hide all panels (Z)'));
+    zen.id = 'als-zen';
     left.appendChild(zen);
     var info = ALS.el('div', { class: 'als-status-group als-status-info', id: 'als-status-info' });
     var right = ALS.el('div', { class: 'als-status-group als-status-end' });
     var t1 = seg('als-seg-btn', '', [ico('timer'), ALS.el('span', { class: 'v', text: '0:00' })], function () { timer.running = !timer.running; paintTimer(); });
     t1.id = 'als-timer';
-    var t2 = seg('als-seg-btn', T('Focus countdown. Click to start or stop a 25-minute block; Shift+click for 50 minutes.'), [ico('target'), ALS.el('span', { class: 'v', text: '25:00' })], function (e) {
-      if (timer.focusEnd) timer.focusEnd = 0;
-      else { timer.focusLen = (e && e.shiftKey ? 50 : 25) * 60; timer.focusEnd = Date.now() + timer.focusLen * 1000; ALS.toast(T('Focus block started: {0} minutes', timer.focusLen / 60)); }
-      paintTimer();
-    });
-    t2.id = 'als-focus';
+    var items = [t1];
+    if (ALS.data && POMO_KINDS[ALS.data.kind]) {
+      var pomo = seg('als-seg-btn', T('Pomodoro timer'), [ico('hourglass'), ALS.el('span', { class: 'v', text: '' })], function () { ALS.pomoToggle(); });
+      pomo.id = 'als-pomo';
+      pomo.setAttribute('aria-haspopup', 'dialog');
+      pomo.setAttribute('aria-expanded', 'false');
+      items.push(pomo);
+    }
     var clock = seg('als-hide-sm', T('Time'), [ALS.el('span', { class: 'v', text: '' })]); clock.id = 'als-clock';
     var zv = ALS.el('span', { class: 'v', id: 'als-zoom-value', text: '100%' });
     var zoom = ALS.el('span', { class: 'als-seg-group als-hide-sm' }, [
@@ -1624,9 +2392,12 @@ window.ALS_I18N = {
       seg('als-seg-btn', T('Reset text size'), [zv], function () { setZoom(0); }),
       seg('als-seg-btn', T('Larger text'), [ico('plus')], function () { setZoom(10); })
     ]);
-    var hide = seg('als-seg-btn', T('Hide: {0}', T('Status bar')) + ' (B)', [ico('down')], function () { ALS.togglePanel('status', false); });
-    hide.setAttribute('aria-label', T('Hide: {0}', T('Status bar')));
-    [t1, t2, clock, zoom, hide].forEach(function (n) { right.appendChild(n); });
+    var help = seg('als-seg-btn', T('Keyboard shortcuts and settings') + ' (?)', [ico('help')], function () { ALS.help(); });
+    help.id = 'als-help-btn';
+    help.setAttribute('aria-haspopup', 'dialog');
+    var hide = seg('als-seg-btn', T('Hide: {0}', T('Status bar')), [ico('down')], function () { ALS.togglePanel('status', false); });
+    items.push(clock, zoom, help, hide);
+    items.forEach(function (n) { right.appendChild(n); });
     bar.appendChild(left); bar.appendChild(info); bar.appendChild(right);
     return bar;
   };
@@ -1641,7 +2412,7 @@ window.ALS_I18N = {
       handles.appendChild(ALS.el('button', { type: 'button', class: 'als-handle', 'data-handle': id, title: label, 'aria-label': label, html: ALS.icon((PANEL_META[id] || ['panelTop'])[0]), onclick: function () { ALS.togglePanel(id, true); } }));
     });
     document.body.appendChild(handles);
-    setTimeout(function () { setHidden(hiddenList(), false); applyZoom(); paintTimer(); }, 0);
+    setTimeout(function () { setHidden(hiddenList(), false); applyZoom(); pomoTick(); paintTimer(); }, 0);
     if (!ALS._ticking) ALS._ticking = setInterval(tick, 1000);
     return dock;
   };
@@ -1650,7 +2421,7 @@ window.ALS_I18N = {
   ALS.provenance = function (item) {
     if (!item) return null;
     var bits = [];
-    if (item.src) bits.push('<span class="als-src" title="' + ALS.esc(T('Source in your material')) + '">' + ALS.esc(item.src) + '</span>');
+    if (item.src) bits.push('<span class="als-src" title="' + ALS.esc(T('Source in your material')) + '">' + ALS.bidiHtml(ALS.esc(item.src)) + '</span>');
     if (item.grounded === false) bits.push('<span class="als-beyond" title="' + ALS.esc(T('Added beyond your course material')) + '">' + ALS.esc(T('beyond your notes')) + '</span>');
     if (!bits.length) return null;
     return ALS.el('div', { class: 'als-row als-provenance', html: bits.join(' ') });
@@ -1691,7 +2462,9 @@ window.ALS_I18N = {
     ALS.loadFonts();
     ALS.applyMode();
     if (ALS.hasMath(node.textContent)) ALS.loadKatex();
-    ALS.onKey({ 'z': ALS.zen, 'Z': ALS.zen, 'b': function () { ALS.togglePanel('status'); }, 'B': function () { ALS.togglePanel('status'); } });
+    var coreMap = { 'z': ALS.zen, 'Z': ALS.zen, 'b': function () { ALS.togglePanel('status'); }, 'B': function () { ALS.togglePanel('status'); }, '?': function () { ALS.help(); } };
+    if (POMO_KINDS[d.kind]) { coreMap.m = coreMap.M = function () { ALS.pomoToggle(); }; }
+    ALS.onKey(coreMap);
     window.addEventListener('beforeunload', function () { ALS.store.set('time', timer.total + timer.sec); });
     render(d);
     ALS.applyMode();

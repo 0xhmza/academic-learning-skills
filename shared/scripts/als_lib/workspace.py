@@ -136,6 +136,19 @@ def remember(ws: Path, text: str, section: str = "Remember") -> Path:
     return p
 
 
+def readable_title(module_id: str) -> str:
+    """A title for a module created without one: 'linear-algebra' -> 'Linear algebra', 'cs101-ml' -> 'CS101 ML',
+    'nlp' -> 'NLP' (short words without vowels and words with digits read as abbreviations)."""
+    words = [w for w in re.split(r"[-_\s]+", str(module_id)) if w]
+    out = []
+    for k, w in enumerate(words):
+        if any(c.isdigit() for c in w) or (len(w) <= 4 and w.isalpha() and not re.search(r"[aeiouy]", w, re.I)):
+            out.append(w.upper())
+        else:
+            out.append(w.capitalize() if k == 0 else w)
+    return " ".join(out) or str(module_id)
+
+
 def new_module(ws: Path, module_id: str, title: str, code: str = "", term: str = "", exam_date: str = "", subject: str = "") -> list[Path]:
     check_module_id(module_id)
     if exam_date:

@@ -136,7 +136,8 @@
       "src": "L7 s.12-14",
       "lead": "We want every $\\lambda$ for which the equation $A\\mathbf v = \\lambda\\mathbf v$ has a solution other than $\\mathbf 0$.",
       "explain": "The trick is the third line: instead of searching for a vector, we ask when a non-trivial solution can exist at all. That turns a search over infinitely many vectors into one equation in the single unknown $\\lambda$.",
-      "result": "The eigenvalues are $\\lambda = 1$ and $\\lambda = 3$."
+      "result": "The eigenvalues are $\\lambda = 1$ and $\\lambda = 3$.",
+      "id": "finding-eigenvalues"
     },
     {
       "layout": "steps",
@@ -164,6 +165,7 @@
     },
     {
       "layout": "check",
+      "title": "Singular matrices and eigenvalues",
       "question": "A matrix $A$ is singular. Which number is certainly an eigenvalue?",
       "options": [
         "$1$",
@@ -263,6 +265,7 @@
     },
     {
       "layout": "check",
+      "title": "Eigenvalues from trace and determinant",
       "question": "A $2\\times 2$ matrix has trace $5$ and determinant $6$. Its eigenvalues are",
       "options": [
         "$2$ and $3$",
@@ -272,7 +275,10 @@
       ],
       "answer": 0,
       "explain": "They must sum to the trace (5) and multiply to the determinant (6): only $2 + 3 = 5$, $2\\cdot 3 = 6$.",
-      "src": "L7 s.24"
+      "src": "L7 s.24",
+      "tests": [
+        "finding-eigenvalues"
+      ]
     },
     {
       "layout": "summary",

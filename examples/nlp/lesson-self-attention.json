@@ -17,7 +17,6 @@
       "file": "L05-self-attention.pdf"
     }
   ],
-  "autoplaySec": 4,
   "slides": [
     {
       "layout": "title",
@@ -207,6 +206,7 @@
     },
     {
       "layout": "steps",
+      "id": "blend-values",
       "title": "Scaling and softmax blend Values into an output dominated by \"animal\"",
       "lead": "Raw scores $[3, -1, 1]$ are unbounded and do not sum to $1$, so next you scale by $1/\\sqrt{d_k}$, apply softmax to obtain probabilities, and form a weighted sum of the Value row vectors.",
       "given": "Tokens $[1:\\text{\"animal\"},\\; 2:\\text{\"street\"},\\; 3:\\text{\"it\"}]$ with $d_k = 2$, $d_v = 2$, raw scores $s_3 = [3, -1, 1]$, and Values $v_1 = [10, 0]$, $v_2 = [0, 10]$, $v_3 = [2, 2]$.",
@@ -240,6 +240,7 @@
     },
     {
       "layout": "check",
+      "tests": ["blend-values"],
       "title": "Transfer check: predict how a deeper contextual query redirects attention",
       "lead": "Apply the dot-product score and weighted Value rule to a deeper layer's query for token 3 (\"it\"), after an earlier attention layer has already mixed \"too wide\" into \"it\"'s representation.",
       "question": "Keep Keys $k_1=[2,1]$ (\"animal\"), $k_2=[0,-1]$ (\"street\"), $k_3=[1,0]$ (\"it\") and Values $v_1=[10,0]$, $v_2=[0,10]$, $v_3=[2,2]$. In a deeper layer after \"it\" absorbs \"too wide\", its contextual query becomes $q_3 = [0, -2]$. Which token gets the largest attention weight, and which coordinate of $z_3$ dominates?",
@@ -354,6 +355,7 @@
     },
     {
       "layout": "steps",
+      "id": "variance-scaling",
       "title": "Dot-product variance grows as $d_k$, so dividing by $\\sqrt{d_k}$ restores unit variance",
       "lead": "In the 3-token example $d_k = 2$ barely shifted the scores, but realistic models use wide vectors where raw dot products explode unless you normalize by $\\sqrt{d_k}$.",
       "given": "Assume entries of $q, k \\in \\mathbb{R}^{d_k}$ are independent random variables with mean $\\mathbb{E}[q_m] = \\mathbb{E}[k_m] = 0$ and variance $\\operatorname{Var}(q_m) = \\operatorname{Var}(k_m) = 1$.",
@@ -447,6 +449,7 @@
     },
     {
       "layout": "pitfall",
+      "id": "no-scaling-pitfall",
       "title": "Dropping $1/\\sqrt{d_k}$ at realistic dimensions silently kills backpropagation",
       "lead": "Code without the scaling denominator still runs with valid matrix shapes and sharp-looking weights—which is why this bug catches learners on both exams and real implementations.",
       "wrong": "Compute $\\operatorname{softmax}(Q K^\\top) V$ directly when $d_k = 64$ or $d_k = 512$.",
@@ -458,6 +461,7 @@
     },
     {
       "layout": "check",
+      "tests": ["variance-scaling", "no-scaling-pitfall"],
       "title": "Transfer check: diagnose scaling choices at $d_k = 100$",
       "lead": "Test your grasp of the variance proof and softmax saturation on a fresh key dimension before comparing layer complexity.",
       "question": "A self-attention layer has $d_k = 100$ with independent zero-mean, unit-variance entries in $q$ and $k$. What happens to score variance if you divide by $d_k = 100$ instead of $\\sqrt{d_k} = 10$, versus skipping scaling altogether?",

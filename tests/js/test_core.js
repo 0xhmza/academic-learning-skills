@@ -22,6 +22,18 @@ const CASES = [
   ['ŷ = 0.9 predicted', '⟦\\hat{y} = 0.9⟧ predicted'],
   ['sin(x) ≈ x for small x', '⟦\\operatorname{sin}(x) \\approx  x⟧ for small x'],
   ['H₂O and CO₂ are molecules', '⟦\\mathrm{H_{2}O}⟧ and ⟦\\mathrm{CO_{2}}⟧ are molecules'],
+  // ions and units stay upright text with their spacing
+  ['a Na⁺ channel opens', 'a Na⁺ channel opens'],
+  ['the Na⁺ m gate and the K⁺ n gate', 'the Na⁺ m gate and the K⁺ n gate'],
+  ['Ca²⁺ and Cl⁻ ions, SO₄²⁻ too', 'Ca²⁺ and Cl⁻ ions, SO₄²⁻ too'],
+  ['Membrane area per cm² of tissue', 'Membrane area per cm² of tissue'],
+  ['speed in m/s² and volume in mm³', 'speed in m/s² and volume in mm³'],
+  ['rests near −70 mV, then +40 mV', 'rests near −70 mV, then +40 mV'], // a unit stays with its number
+  ['x² −1 is negative', '⟦x^{2} -1⟧ is negative'],
+  ['a rate of 5 s⁻¹ here', 'a rate of 5 s⁻¹ here'],
+  ['force in kg·m/s²', 'force in kg·m/s²'],
+  ['with x² + 1 the curve', 'with ⟦x^{2} + 1⟧ the curve'],
+  ['area 4 m² when x = 2', 'area ⟦4⟧ m² when ⟦x = 2⟧'],
   // plain-text equations and powers
   ['so f(3) = 6 and x = 3', 'so ⟦f(3) = 6⟧ and ⟦x = 3⟧'],
   ['f(x) = x^2, so f(3) = 9', '⟦f(x) = x^2⟧, so ⟦f(3) = 9⟧'],
@@ -78,7 +90,9 @@ const flow = ALS.viz.flow({
   nodes: [{ id: 'x', label: 'Token $x_i$' }, { id: 'q', label: 'Query $q_i$' }],
   edges: ['x>q: $W_Q$']
 });
-assert.ok(flow.svg.indexOf('<span>Token <span class="als-math"') > -1, 'space before math must be preserved inside span');
+assert.ok(flow.svg.indexOf('<span dir="auto">Token <span class="als-math"') > -1, 'space before math must be preserved inside span');
+// the label box is laid out left to right (anchors keep their place in a right-to-left page); the text picks its own direction
+assert.ok(flow.svg.indexOf('dir="ltr" class="d-fo') > -1, 'label boxes are dir="ltr"');
 assert.ok(flow.svg.indexOf('ls-node-in') > -1, 'flow nodes get dedicated entrance animation');
 assert.ok(flow.svg.indexOf('ls-draw-linear') > -1, 'flow arrows draw linearly');
 
@@ -92,7 +106,7 @@ assert.ok(plot.svg.indexOf('data-ls-sweep="als-clip-') > -1, 'plot curves get li
 assert.ok(plot.svg.indexOf('class="ls-sweep-rect"') > -1, 'plot defs contain sweep clip rect');
 assert.ok(plot.svg.indexOf('ls-draw-linear') > -1, 'plot axes draw linearly');
 assert.ok(plot.svg.indexOf('ls-pop') > -1, 'plot points get pop-in animation');
-assert.ok(plot.svg.indexOf('<span>Weight <span class="als-math"') > -1, 'plot legend preserves space before math');
+assert.ok(plot.svg.indexOf('<span dir="auto">Weight <span class="als-math"') > -1, 'plot legend preserves space before math');
 
 // viz.js: bars grow upward from baseline
 const bars = ALS.viz.bars({ labels: ['A', 'B'], values: [10, 20] });
@@ -136,4 +150,59 @@ assert.ok(skipFlow.svg.indexOf('d-fill-accent2') > -1, 'flow renders accent2 nod
 assert.ok(skipFlow.svg.indexOf('d-fill-good') > -1, 'flow renders good node fill');
 assert.ok(skipFlow.svg.indexOf('Q') > -1, 'flow auto-curves multi-hop skip edge past intermediate blocker');
 
-console.log('ok: ' + CASES.length + ' maths cases, tex(), escaping, i18n, viz.js spacing, grid labels/heat & flow styles');
+// Right-to-left pages: left-to-right runs are isolated (ions, signed numbers with units, Latin words)
+ALS.rtl = true;
+const arMd = ALS.md('تشرح لماذا يستقر غشاء الراحة قرب −70 mV', { inline: true });
+assert.ok(arMd.indexOf('<bdi dir="ltr">−70 mV</bdi>') > -1, 'signed number and unit form one isolated run with a no-break space: ' + arMd);
+const ions = ALS.md('تقرأ تياري Na⁺ وK⁺ في النبضة', { inline: true });
+assert.ok(ions.indexOf('<bdi dir="ltr">Na⁺</bdi>') > -1 && ions.indexOf('<bdi dir="ltr">K⁺</bdi>') > -1, 'each ion is isolated: ' + ions);
+const plus = ALS.md('يرتفع الجهد إلى +67 mV', { inline: true });
+assert.ok(plus.indexOf('<bdi dir="ltr">+67 mV</bdi>') > -1, 'a plus sign stays with its number: ' + plus);
+const mathAr = ALS.md('المعطيات $RT/F = 26.7$ و `x = 1` هنا', { inline: true });
+assert.ok(!/<span class="als-math[^>]*>[^<]*<bdi/.test(mathAr) && !/<code>[^<]*<bdi/.test(mathAr), 'maths and code are left alone: ' + mathAr);
+const given = ALS.md('المعطيات $c = 5$ mM، $z = +1$ والجهد', { inline: true });
+assert.ok(/<bdi dir="ltr"><span class="als-math"[^>]*>c = 5<\/span> mM<\/bdi>/.test(given), 'a unit after inline maths joins it: ' + given);
+assert.ok(ALS.bidiText('جهد Na⁺ قرب −70 mV') === 'جهد ⁦Na⁺⁩ قرب ⁦−70 mV⁩', 'SVG labels get Unicode isolates');
+assert.strictEqual(ALS.bidiText('Na⁺ channels open'), 'Na⁺ channels open', 'a label without right-to-left text is unchanged');
+const arSvg = ALS.viz.bars({ layout: 'bars', values: [1, 2], labels: ['قناة Na⁺', 'قناة K⁺'] }).svg;
+assert.ok(arSvg.indexOf('⁦Na⁺⁩') > -1, 'drawing labels on right-to-left pages isolate ions');
+const sig = ALS.md('حجم الضربة $\\sigma = 6$ mL تقريبًا', { inline: true });
+assert.ok(/<bdi dir="ltr"><span class="als-math"[^>]*>\\sigma = 6<\/span>\u00a0mL<\/bdi>/.test(sig) || /<bdi dir="ltr"><span class="als-math"[^>]*>\\sigma = 6<\/span> mL<\/bdi>/.test(sig), 'maths and its unit are one left-to-right run: ' + sig);
+assert.strictEqual(ALS.md('+67 mV', { inline: true }), '<bdi dir="ltr">+67\u00a0mV</bdi>', 'a cell with no Arabic is one isolate');
+assert.strictEqual(ALS.md('Cl⁻', { inline: true }), '<bdi dir="ltr">Cl⁻</bdi>', 'an ion alone keeps its charge on the right');
+assert.strictEqual(ALS.md('0.0001', { inline: true }), '0.0001', 'plain numbers need no isolate');
+ALS.rtl = false;
+assert.ok(ALS.md('Na⁺ at −70 mV', { inline: true }).indexOf('<bdi') < 0, 'left-to-right pages are unchanged');
+
+// Latin + Greek names stay upright text; Greek maths still typesets
+['Aα fibres conduct fastest', 'the Aδ fibre', 'TNFα rises'].forEach(function (t) {
+  assert.ok(ALS.md(t, { inline: true }).indexOf('als-math') < 0, 'name stays upright: ' + t);
+});
+assert.ok(ALS.md('the logistic σ(z) here', { inline: true }).indexOf('als-math') > -1, 'σ(z) is still maths');
+
+// a number keeps its unit on one line; other words and references are left alone
+assert.strictEqual(ALS.glueUnits('at 37 °C and 5 % and 3 more'), 'at 37\u00a0°C and 5\u00a0% and 3 more');
+assert.strictEqual(ALS.glueUnits('see L3 s.12'), 'see L3 s.12');
+assert.ok(ALS.glueUnits('<code>x = 5 m</code>').indexOf('\u00a0') < 0, 'code is untouched');
+
+// a number grouped with spaces is one number: narrow no-break spaces (one run, never wrapped)
+assert.strictEqual(ALS.glueUnits('about 20 000 cells, 1 500 000 Hz, 3 more'), 'about 20 000 cells, 1 500 000 Hz, 3 more');
+assert.strictEqual(ALS.glueUnits('in 2024 50 runs'), 'in 2024 50 runs', 'a year and a small number are not grouped');
+// an ion in guillemets or quotes stays upright text; the punctuation is never pulled into maths
+['يدخل «Na⁺» إلى الخلية', 'the „K⁺“ current', 'the (Ca²⁺) wave'].forEach(function (t) {
+  assert.ok(ALS.md(t, { inline: true }).indexOf('als-math') < 0, 'ion stays text: ' + t);
+});
+ALS.rtl = true;
+assert.strictEqual(ALS.md('20 000', { inline: true }), '20 000', 'a grouped number on a right-to-left page keeps its order');
+assert.ok(ALS.md('و+67 mV', { inline: true }).indexOf('و <bdi') === 0, 'a thin space after a one-letter Arabic prefix');
+ALS.rtl = false;
+
+// Arabic counted nouns: 3 to 10 take the plural
+ALS.lang = 'ar';
+assert.strictEqual(ALS._arPlural('5 دقيقة'), '5 دقائق');
+assert.strictEqual(ALS._arPlural('25 دقيقة'), '25 دقيقة');
+assert.strictEqual(ALS._arPlural('استراحة مدتها 10 دقيقة.'), 'استراحة مدتها 10 دقائق.');
+assert.strictEqual(ALS.t('Focus time is over. Take a {0}-minute break.', 5).indexOf('5 دقائق') > -1, true);
+ALS.lang = 'en';
+
+console.log('ok: ' + CASES.length + ' maths cases, tex(), escaping, i18n, viz.js spacing, grid labels/heat & flow styles, bidi runs, Greek names, unit glue, Arabic plurals');

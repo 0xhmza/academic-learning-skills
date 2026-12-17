@@ -7,6 +7,7 @@ from __future__ import annotations
 import re
 
 KINDS = ("plot", "flow", "tree", "bars", "layers", "grid")
+AREA_TONES = ("accent", "accent2", "good", "bad", "muted")  # plot.areas[].tone, mirrors viz.js AREA_TONES
 FUNCS = {"exp", "log", "ln", "log2", "log10", "sin", "cos", "tan", "tanh", "sqrt", "abs", "sign", "floor", "ceil",
          "max", "min", "pow", "sigmoid", "relu", "step"}
 NAMES = {"x", "pi", "e"}
@@ -91,8 +92,33 @@ def ids(s: dict) -> tuple[set[str], list[str]]:
     problems: list[str] = []
     if layout == "plot":
         found.append("axes")
-        for key, prefix in (("curves", "c"), ("scatter", "s"), ("lines", "l"), ("points", "p"), ("notes", "t")):
+        for key, prefix in (("curves", "c"), ("areas", "a"), ("scatter", "s"), ("lines", "l"), ("points", "p"), ("notes", "t")):
             found += _named(s.get(key), prefix)
+        curve_ids = _named(s.get("curves"), "c")
+        xr = s.get("x") if isinstance(s.get("x"), list) and len(s.get("x")) == 2 else [-5, 5]
+        for k, a in enumerate(s.get("areas") or []):
+            if not isinstance(a, dict):
+                problems.append(f"areas[{k}] must be an object")
+                continue
+            if a.get("fn"):
+                err = expr_error(a.get("fn"))
+                if err:
+                    problems.append(f"areas[{k}]: {err}")
+            elif not curve_ids:
+                problems.append(f"areas[{k}] needs a curve to shade under: add 'curves' or give 'fn'")
+            elif a.get("curve") is not None and str(a.get("curve")) not in curve_ids:
+                problems.append(f"areas[{k}].curve {a.get('curve')!r} is not a curve id ({', '.join(curve_ids)})")
+            if a.get("base") is not None and str(a.get("base")) not in curve_ids:
+                problems.append(f"areas[{k}].base {a.get('base')!r} is not a curve id ({', '.join(curve_ids)})")
+            lo, hi = a.get("from"), a.get("to")
+            lo = xr[0] if lo is None else lo
+            hi = xr[1] if hi is None else hi
+            if not (isinstance(lo, (int, float)) and isinstance(hi, (int, float)) and lo < hi):
+                problems.append(f"areas[{k}]: 'from' must be less than 'to'")
+            elif hi <= xr[0] or lo >= xr[1]:
+                problems.append(f"areas[{k}] lies outside the x range {xr}")
+            if a.get("tone") is not None and a.get("tone") not in AREA_TONES:
+                problems.append(f"areas[{k}].tone must be one of {', '.join(AREA_TONES)}")
         for k, c in enumerate(s.get("curves") or []):
             if isinstance(c, dict) and not c.get("data"):
                 err = expr_error(c.get("fn"))
@@ -159,7 +185,7 @@ def auto_step_count(s: dict) -> int:
     """Mirror viz.js auto-step counts when `steps` is omitted."""
     layout = s.get("layout")
     if layout == "plot":
-        n = 1 + len(s.get("curves") or []) + len(s.get("scatter") or [])
+        n = 1 + len(s.get("curves") or []) + len(s.get("areas") or []) + len(s.get("scatter") or [])
         if (s.get("lines") or []) or (s.get("points") or []) or (s.get("notes") or []):
             n += 1
         return n

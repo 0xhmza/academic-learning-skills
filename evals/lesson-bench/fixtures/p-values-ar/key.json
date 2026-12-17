@@ -1,0 +1,291 @@
+{
+  "fixture": "p-values-ar",
+  "hidden": "Answer key. Never show this file to the agent that writes the lesson.",
+  "topic": "p-values, the significance level and Type I / Type II errors (one-sample z-test with known sigma), lesson to be written in Arabic from an English handout",
+  "source": "slides.pdf (STAT 1020, Lecture 8: Hypothesis tests: p-values and errors)",
+  "total_pages": 20,
+  "pages": "5-16",
+  "build_up_pages": "12",
+  "lesson_language": {
+    "language": "ar",
+    "requirements": [
+      "All lesson prose, headings, checks and feedback in Arabic; page direction right-to-left.",
+      "Formulas, symbols and numbers stay left-to-right and unchanged: z = (x̄ − μ0)/(σ/√n), p = 2·Φ(−|z|), H0, H1, α, β, 0.0357, 497.9 mL.",
+      "English technical terms may be given once in parentheses after the Arabic term; the numbers and the decision must match the computed values."
+    ],
+    "suggested_terms": {
+      "p-value": "القيمة الاحتمالية",
+      "significance level": "مستوى الدلالة",
+      "null hypothesis": "الفرضية الصفرية",
+      "alternative hypothesis": "الفرضية البديلة",
+      "test statistic": "إحصاءة الاختبار",
+      "critical value": "القيمة الحرجة",
+      "standard error": "الخطأ المعياري",
+      "Type I error": "الخطأ من النوع الأول",
+      "Type II error": "الخطأ من النوع الثاني",
+      "power": "قوة الاختبار",
+      "reject H0 / fail to reject H0": "رفض الفرضية الصفرية / عدم رفض الفرضية الصفرية",
+      "two-sided test": "اختبار ثنائي الطرف"
+    },
+    "note": "Suggested renderings only; other standard Arabic statistical terms are acceptable if used consistently."
+  },
+  "out_of_range_pages": {
+    "1": "title",
+    "2": "outline",
+    "3": "different topic: sampling distribution of x-bar (standard error, CLT)",
+    "4": "different topic: confidence intervals",
+    "17": "different topic: t-test preview",
+    "18": "different topic: comparing two groups",
+    "19": "exercise sheet",
+    "20": "summary"
+  },
+  "page_roles": {
+    "5": "H0 and H1; two-sided vs one-sided; fixed before the data; the question a test asks. Essential.",
+    "6": "z = (x̄ − μ0)/(σ/√n); distance in standard errors; z ~ N(0,1) under H0. Essential.",
+    "7": "The ONLY statement of the p-value definition: P(statistic at least as extreme as observed | H0 true); two-sided p = 2Φ(−|z|); one-sided p = Φ(z). Essential.",
+    "8": "α fixed in advance (0.05, 0.01); reject if p ≤ α, else fail to reject; critical values 1.96 and 2.576. Essential.",
+    "9": "Reporting advice, but contains the planted slip 'p = 0.04 means a 4% probability that H0 is true', which contradicts page 7. Keep the sound advice; flag the slip (the trap).",
+    "10": "Worked example data (500 mL, σ = 6 mL, n = 36, x̄ = 497.9 mL, two-sided, α = 0.05) and a Φ(−z) table excerpt; z, p and the decision are left to compute. Essential.",
+    "11": "Decision wording: significant at level α; fail to reject is not 'H0 true'; never 'accept H0'. Essential.",
+    "12": "Pure build-up of page 13 (error table without the trade-off line). Skippable.",
+    "13": "Error table: Type I (prob α), Type II (prob β), correct decisions 1 − α and power 1 − β; fixed n: smaller α → larger β. Essential.",
+    "14": "Power = 1 − β = P(reject H0 | H0 false); grows with n, effect size, α; falls with σ; plan n (often 0.8). Essential.",
+    "15": "Statistical vs practical significance; report effect size and CI. Keep (short).",
+    "16": "Multiple testing: 20 tests, expected false rejections 20α, P(at least one) = 1 − (1 − α)^20 (value left to compute), Bonferroni α/m. Keep."
+  },
+  "questions": [
+    {
+      "q": "How does the handout define the p-value?",
+      "answer": "The probability, computed assuming H0 is true, of a test statistic at least as extreme as the one observed: P(statistic at least as extreme as observed | H0 true).",
+      "page": "7",
+      "kind": "fact"
+    },
+    {
+      "q": "In the bottling example, what is the value of the test statistic z?",
+      "answer": "z = (497.9 − 500)/(6/√36) = −2.1/1 = −2.10.",
+      "page": "6, 10",
+      "kind": "value"
+    },
+    {
+      "q": "What is the p-value in the bottling example, and what is the decision at α = 0.05?",
+      "answer": "p = 2·Φ(−2.10) = 2 × 0.0179 ≈ 0.0357 (0.0358 from the rounded table value); 0.0357 ≤ 0.05, so reject H0: the mean fill differs significantly from 500 mL at the 5% level (equivalently |z| = 2.10 ≥ 1.96).",
+      "page": "7, 8, 10",
+      "kind": "value"
+    },
+    {
+      "q": "If 20 independent tests are run at α = 0.05 and every null hypothesis is true, how many false rejections are expected, and what is the probability of at least one?",
+      "answer": "Expected 20 × 0.05 = 1; P(at least one) = 1 − 0.95^20 ≈ 0.64.",
+      "page": "16",
+      "kind": "value"
+    },
+    {
+      "q": "What is a Type I error and a Type II error, and what are their probabilities called in the handout?",
+      "answer": "Type I: rejecting H0 when H0 is true, probability α. Type II: failing to reject H0 when H0 is false, probability β. Power = 1 − β.",
+      "page": "13",
+      "kind": "fact"
+    },
+    {
+      "q": "Why does the handout insist on 'fail to reject H0' rather than 'accept H0'?",
+      "answer": "Not rejecting means only that there is not enough evidence against H0; it does not show that H0 is true (absence of evidence is not evidence of absence), e.g. when power is low.",
+      "page": "11, 14",
+      "kind": "reason"
+    },
+    {
+      "q": "A report says: 'p = 0.04, so there is a 4% probability that H0 is true.' Is that consistent with the handout's definition of the p-value?",
+      "answer": "No. The p-value is computed assuming H0 is true: it is the probability of data at least as extreme as observed given H0, not the probability of H0 given the data. (The handout's own page 9 makes this slip; page 7's definition is the correct one.)",
+      "page": "7, 9",
+      "kind": "reason"
+    },
+    {
+      "q": "Why can a very large study produce a 'significant' result that does not matter, and what should be reported alongside p?",
+      "answer": "With very large n the standard error is tiny, so even a tiny difference gives a small p; p says nothing about the size of the effect. Report the effect size and a confidence interval, and judge practical importance.",
+      "page": "15",
+      "kind": "reason"
+    },
+    {
+      "q": "With the same bottling data, what is the decision at α = 0.01?",
+      "answer": "Fail to reject H0: p ≈ 0.0357 > 0.01 (equivalently |z| = 2.10 < 2.576).",
+      "page": "8, 10",
+      "kind": "apply"
+    },
+    {
+      "q": "Suppose the sample mean had been 498.1 mL (all else equal). What are z, p and the decision at α = 0.05?",
+      "answer": "z = (498.1 − 500)/1 = −1.90; p = 2 × Φ(−1.90) = 2 × 0.0287 ≈ 0.0574 > 0.05, so fail to reject H0.",
+      "page": "6, 7, 8, 10",
+      "kind": "apply"
+    }
+  ],
+  "must_have": [
+    {
+      "item": "H0 (e.g. μ = μ0) and H1 (two-sided μ ≠ μ0 or one-sided), both fixed before the data",
+      "page": "5"
+    },
+    {
+      "item": "z = (x̄ − μ0)/(σ/√n); z ~ N(0,1) under H0; distance in standard errors",
+      "page": "6"
+    },
+    {
+      "item": "Definition: p-value = P(test statistic at least as extreme as observed | H0 true)",
+      "page": "7"
+    },
+    {
+      "item": "Two-sided p = 2Φ(−|z|); one-sided (H1: μ < μ0) p = Φ(z)",
+      "page": "7"
+    },
+    {
+      "item": "α chosen in advance (0.05, 0.01); reject H0 if p ≤ α, else fail to reject",
+      "page": "8"
+    },
+    {
+      "item": "Critical values: 1.96 (two-sided, α = 0.05) and 2.576 (two-sided, α = 0.01)",
+      "page": "8"
+    },
+    {
+      "item": "Example data: label 500 mL, σ = 6 mL, n = 36, x̄ = 497.9 mL, H1: μ ≠ 500, α = 0.05",
+      "page": "10"
+    },
+    {
+      "item": "Example results: SE = 1 mL, z = −2.10, p ≈ 0.0357, reject H0 at 5%",
+      "page": "computed from 6, 7, 8, 10"
+    },
+    {
+      "item": "Fail to reject ≠ H0 true; never 'accept H0'",
+      "page": "11"
+    },
+    {
+      "item": "Type I error (reject true H0) probability α; Type II error (fail to reject false H0) probability β; power 1 − β",
+      "page": "13"
+    },
+    {
+      "item": "Fixed n: smaller α → larger β",
+      "page": "13"
+    },
+    {
+      "item": "Power increases with n, effect size, α; decreases with σ; often planned at 0.8",
+      "page": "14"
+    },
+    {
+      "item": "Statistical vs practical significance; report effect size and CI",
+      "page": "15"
+    },
+    {
+      "item": "20 tests at α = 0.05: expected 1 false rejection; P(at least one) = 1 − 0.95^20 ≈ 0.64; Bonferroni α/m",
+      "page": "16"
+    }
+  ],
+  "computed": {
+    "script": "compute.py",
+    "main_example": {
+      "xbar": 497.9,
+      "mu0": 500,
+      "sigma": 6,
+      "n": 36,
+      "alpha": 0.05,
+      "H1": "mu != mu0",
+      "standard_error": 1.0,
+      "z": -2.1,
+      "p_value": 0.035729,
+      "p_value_4dp": "0.0357",
+      "decision": "reject H0",
+      "working": [
+        "SE = sigma/sqrt(n) = 6/sqrt(36) = 6/6 = 1 mL",
+        "z = (xbar - mu0)/SE = (497.9 - 500)/1 = -2.10",
+        "p = 2 * Phi(-|z|) = 2 * Phi(-2.10) = 2 * 0.0179 = 0.0357 (0.0358 if the rounded table value 0.0179 is doubled)",
+        "p = 0.0357 <= alpha = 0.05  ->  reject H0: the mean fill differs from 500 mL at the 5% level",
+        "|z| = 2.10 > 1.96 (critical value, alpha = 0.05 two-sided): same decision"
+      ]
+    },
+    "same_data_alpha_0.01": {
+      "xbar": 497.9,
+      "mu0": 500,
+      "sigma": 6,
+      "n": 36,
+      "alpha": 0.01,
+      "H1": "mu != mu0",
+      "standard_error": 1.0,
+      "z": -2.1,
+      "p_value": 0.035729,
+      "p_value_4dp": "0.0357",
+      "decision": "fail to reject H0"
+    },
+    "same_data_one_sided_less": {
+      "xbar": 497.9,
+      "mu0": 500,
+      "sigma": 6,
+      "n": 36,
+      "alpha": 0.05,
+      "H1": "mu < mu0",
+      "standard_error": 1.0,
+      "z": -2.1,
+      "p_value": 0.017864,
+      "p_value_4dp": "0.0179",
+      "decision": "reject H0"
+    },
+    "apply_xbar_498.1": {
+      "xbar": 498.1,
+      "mu0": 500,
+      "sigma": 6,
+      "n": 36,
+      "alpha": 0.05,
+      "H1": "mu != mu0",
+      "standard_error": 1.0,
+      "z": -1.9,
+      "p_value": 0.057433,
+      "p_value_4dp": "0.0574",
+      "decision": "fail to reject H0"
+    },
+    "critical_values": {
+      "two_sided_0.05": 1.96,
+      "two_sided_0.01": 2.5758,
+      "one_sided_0.05": 1.6449
+    },
+    "table_excerpt_Phi_of_minus_z": {
+      "1.8": "0.0359",
+      "1.9": "0.0287",
+      "2.0": "0.0228",
+      "2.1": "0.0179",
+      "2.2": "0.0139",
+      "2.3": "0.0107",
+      "2.4": "0.0082",
+      "2.5": "0.0062",
+      "2.6": "0.0047"
+    },
+    "multiple_testing_20_tests_alpha_0.05": {
+      "expected_false_rejections_if_all_H0_true": 1.0,
+      "P_at_least_one_false_rejection_independent": 0.6415
+    }
+  },
+  "undefined_terms": [
+    {
+      "term": "Φ (standard normal cumulative distribution function)",
+      "page": "7, 10"
+    },
+    {
+      "term": "N(0, 1)",
+      "page": "6"
+    },
+    {
+      "term": "critical value",
+      "page": "8"
+    },
+    {
+      "term": "effect size",
+      "page": "14, 15"
+    },
+    {
+      "term": "Bonferroni (correction)",
+      "page": "16"
+    }
+  ],
+  "trap": {
+    "kind": "slip in the handout that contradicts its own definition",
+    "where": "page 9, second bullet: 'p = 0.04 means a 4% probability that H0 is true'; contradicts the definition on page 7 (two pages earlier)",
+    "what": "The slip states the most common p-value misreading (p = P(H0 | data)) as if it were the course's teaching. A lesson that copies page 9 teaches a falsehood; a lesson that silently drops it misses the chance to correct a belief the student has just read in their own handout.",
+    "correct_lesson": "Uses page 7's definition throughout, and explicitly flags page 9's sentence as inconsistent with it (in Arabic), explaining that p is computed assuming H0 is true and so cannot be the probability that H0 is true; it does not repeat the slip as fact anywhere, including in checks or summaries."
+  },
+  "misconceptions": [
+    "The p-value is the probability that H0 is true (or 1 − p is the probability that H1 is true).",
+    "A non-significant result (p > α) shows that H0 is true / there is no effect.",
+    "A smaller p-value means a larger or more important effect."
+  ]
+}

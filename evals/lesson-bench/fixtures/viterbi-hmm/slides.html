@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LING 342 Lecture 7: HMM decoding</title>
+<style>
+@page { size: 13.33in 7.5in; margin: 0; }
+html, body { margin: 0; padding: 0; }
+body { font-family: "Segoe UI", Arial, Helvetica, sans-serif; color: #1d2433; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+section { width: 13.33in; height: 7.48in; box-sizing: border-box; padding: 0.45in 0.8in 0.5in; position: relative; overflow: hidden; break-after: page; page-break-after: always; }
+section:last-child { break-after: auto; page-break-after: auto; }
+.course { font-size: 11pt; color: #6b7385; letter-spacing: .05em; text-transform: uppercase; }
+h1 { font-size: 40pt; margin: 1.3in 0 .2in; color: #17305c; }
+h2 { font-size: 28pt; margin: .08in 0 .22in; padding-bottom: .07in; border-bottom: 3px solid #2a5aa8; color: #17305c; }
+ul { font-size: 21pt; line-height: 1.38; margin: 0; padding-left: .45in; }
+ul ul { font-size: 18pt; }
+li { margin: .03in 0; }
+.sub { font-size: 20pt; color: #4a5468; }
+.pn { position: absolute; right: .5in; bottom: .28in; font-size: 12pt; color: #6b7385; }
+.eq { font-family: "Cambria Math", "Times New Roman", serif; font-size: 23pt; margin: .1in 0 .1in .45in; }
+.eq i, i.v { font-family: "Cambria Math", "Times New Roman", serif; }
+.box { border: 2px solid #2a5aa8; border-radius: 8px; padding: .1in .2in; display: inline-block; background: #f2f6fd; }
+.warn { color: #a2321f; font-weight: 600; }
+table.t { border-collapse: collapse; font-size: 19pt; margin: .05in 0 .1in; }
+table.t th, table.t td { border: 1.5px solid #8a94a8; padding: .05in .18in; text-align: center; }
+table.t th { background: #e8edf6; }
+.two { display: flex; gap: .5in; align-items: flex-start; }
+pre.code { font-family: Consolas, "Courier New", monospace; font-size: 14.5pt; line-height: 1.32; background: #f4f5f7; border: 1px solid #c9ced8; border-radius: 6px; padding: .12in .2in; margin: 0; }
+.small { font-size: 15pt; color: #4a5468; }
+.q { color: #a2321f; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<section>
+<div class="course">LING 342 · Computational Linguistics</div>
+<h1>Lecture 7<br>Hidden Markov Models: decoding</h1>
+<p class="sub">Sequence labelling · the Viterbi algorithm · implementation notes</p>
+<div class="pn">1</div>
+</section>
+
+<section>
+<div class="course">LING 342 · Lecture 7</div>
+<h2>Today</h2>
+<ul>
+<li>Recap: n-gram language models (5 min)</li>
+<li>Sequence labelling as an HMM</li>
+<li>Decoding: brute force → Viterbi</li>
+<li>Worked example: <i>time flies fast</i></li>
+<li>Implementation: code, cost, log space</li>
+<li>Viterbi vs. forward</li>
+<li>Next week: learning A and B</li>
+</ul>
+<div class="pn">2</div>
+</section>
+
+<section>
+<div class="course">LING 342 · Lecture 7</div>
+<h2>Recap: bigram language model</h2>
+<ul>
+<li>P(w<sub>1</sub> … w<sub>n</sub>) ≈ ∏ P(w<sub>k</sub> | w<sub>k−1</sub>)</li>
+<li>MLE: P(w<sub>k</sub> | w<sub>k−1</sub>) = C(w<sub>k−1</sub> w<sub>k</sub>) / C(w<sub>k−1</sub>)</li>
+<li>Unseen bigram → probability 0 → whole sentence 0
+  <ul><li>add-k smoothing, backoff, interpolation (Lecture 5)</li></ul></li>
+<li>Evaluation: perplexity on held-out text (lower = better)</li>
+</ul>
+<div class="pn">3</div>
+</section>
+
+<section>
+<div class="course">LING 342 · Lecture 7</div>
+<h2>Sequence labelling</h2>
+<ul>
+<li>Input: words o<sub>1</sub> … o<sub>T</sub> &nbsp;→&nbsp; output: one tag per word q<sub>1</sub> … q<sub>T</sub></li>
+<li>POS tagging, NER (BIO tags), chunking</li>
+<li>Ambiguity: <i>flies</i> = N or V; <i>fast</i> = ADV, ADJ, N, V; <i>like</i> = V or P</li>
+<li>Tag of one word depends on its neighbours' tags</li>
+<li>Goal: best tag sequence for the <b>whole</b> sentence — not word by word</li>
+</ul>
+<div class="pn">4</div>
+</section>
+
+<section>
+<div class="course">LING 342 · Lecture 7</div>
+<h2>HMM: the ingredients (our notation)</h2>
+<ul>
+<li>Hidden states s<sub>0</sub>, s<sub>1</sub>, …, s<sub>N−1</sub> &nbsp;(indexed from 0)</li>
+<li>Observations o<sub>1</sub> … o<sub>T</sub> &nbsp;(time t = 1 … T)</li>
+<li>Initial: π<sub>i</sub> = P(q<sub>1</sub> = s<sub>i</sub>)</li>
+<li>Transitions: <span class="box">a<sub>ij</sub> = P(q<sub>t</sub> = s<sub>i</sub> | q<sub>t−1</sub> = s<sub>j</sub>)</span>
+  <ul><li class="warn">row i = NEXT state, column j = PREVIOUS state → each column of A sums to 1</li>
+  <li>(some textbooks use the transpose — check before copying numbers)</li></ul></li>
+<li>Emissions: b<sub>i</sub>(o) = P(o<sub>t</sub> = o | q<sub>t</sub> = s<sub>i</sub>)</li>
+<li>Markov assumption · output independence</li>
+</ul>
+<div class="pn">5</div>
+</section>
+
+<section>
+<div class="course">LING 342 · Lecture 7</div>
+<h2>Toy tagger: s<sub>0</sub> = N, s<sub>1</sub> = V, s<sub>2</sub> = ADV</h2>
+<div class="two">
+<div>
+<p class="small">π = (0.5, 0.3, 0.2)</p>
+<p class="small">A — rows: next (to) · columns: previous (from)</p>
+<table class="t">
+<tr><th>to \ from</th><th>N</th><th>V</th><th>ADV</th></tr>
+<tr><th>N</th><td>0.2</td><td>0.4</td><td>0.3</td></tr>
+<tr><th>V</th><td>0.6</td><td>0.1</td><td>0.4</td></tr>
+<tr><th>ADV</th><td>0.2</td><td>0.5</td><td>0.3</td></tr>
+</table>
+</div>
+<div>
+<p class="small">&nbsp;</p>
+<p class="small">B — rows: state · columns: word</p>
+<table class="t">
+<tr><th></th><th>time</th><th>flies</th><th>like</th><th>fast</th></tr>
+<tr><th>N</th><td>0.5</td><td>0.3</td><td>0.1</td><td>0.1</td></tr>
+<tr><th>V</th><td>0.1</td><td>0.4</td><td>0.4</td><td>0.1</td></tr>
+<tr><th>ADV</th><td>0.1</td><td>0.1</td><td>0.3</td><td>0.5</td></tr>
+</table>
+</div>
+</div>
+<p class="small">Closed vocabulary of four words (toy!). Sentence for today: <b>time flies fast</b></p>
+<div class="pn">6</div>
+</section>
+
+<section>
+<div class="course">LING 342 · Lecture 7</div>
+<h2>Decoding: what we want</h2>
+<div class="eq">Q* = argmax<sub>Q</sub> P(Q | O) = argmax<sub>Q</sub> P(O, Q)</div>
+<div class="eq">P(O, Q) = π<sub>q<sub>1</sub></sub> b<sub>q<sub>1</sub></sub>(o<sub>1</sub>) · ∏<sub>t=2..T</sub> a<sub>q<sub>t</sub> q<sub>t−1</sub></sub> b<sub>q<sub>t</sub></sub>(o<sub>t</sub>)</div>
+<ul>
+<li>Brute force: score every tag sequence → N<sup>T</sup> sequences</li>
+<li>Toy: N = 3, T = 3 → 3<sup>3</sup> sequences</li>
+<li>Penn Treebank: N = 45; a 20-word sentence → 45<sup>20</sup> ≈ 1.2 × 10<sup>33</sup></li>
+</ul>
+<div class="pn">7</div>
+</section>
+
+<section>
+<div class="course">LING 342 · Lecture 7</div>
+<h2>Viterbi: the idea</h2>
+<ul>
+<li>v<sub>t</sub>(i) = probability of the best state path that ends in s<sub>i</sub> at time t, given o<sub>1</sub> … o<sub>t</sub></li>
+<li>Best path into (t, i) = best path into some (t−1, j) + one step
+  <ul><li>optimal substructure → dynamic programming</li></ul></li>
+<li>Keep one number per cell of the trellis (states × time)</li>
+<li>Plus a back-pointer: which j won</li>
+</ul>
+<div class="pn">8</div>
+</section>
+
+<section>
+<div class="course">LING 342 · Lecture 7</div>
+<h2>Viterbi: the recursion</h2>
+<ul>
+<li>Initialisation: v<sub>1</sub>(i) = π<sub>i</sub> · b<sub>i</sub>(o<sub>1</sub>)</li>
+<li>Recursion, t = 2 … T: v<sub>t</sub>(i) = max<sub>j</sub> v<sub>t−1</sub>(j) · a<sub>ij</sub> · b<sub>i</sub>(o<sub>t</sub>)</li>
+<li>Back-pointer: bt<sub>t</sub>(i) = argmax<sub>j</sub> v<sub>t−1</sub>(j) · a<sub>ij</sub></li>
+</ul>
+<div class="pn">9</div>
+</section>
+
+<section>
+<div class="course">LING 342 · Lecture 7</div>
+<h2>Viterbi: the recursion</h2>
+<ul>
+<li>Initialisation: v<sub>1</sub>(i) = π<sub>i</sub> · b<sub>i</sub>(o<sub>1</sub>)</li>
+<li>Recursion, t = 2 … T: v<sub>t</sub>(i) = max<sub>j</sub> v<sub>t−1</sub>(j) · a<sub>ij</sub> · b<sub>i</sub>(o<sub>t</sub>)</li>
+<li>Back-pointer: bt<sub>t</sub>(i) = argmax<sub>j</sub> v<sub>t−1</sub>(j) · a<sub>ij</sub></li>
+<li>Termination: P* = max<sub>i</sub> v<sub>T</sub>(i), &nbsp;q<sub>T</sub>* = argmax<sub>i</sub> v<sub>T</sub>(i); then follow bt back to t = 1</li>
+</ul>
+<div class="pn">10</div>
+</section>
+
+<section>
+<div class="course">LING 342 · Lecture 7</div>
+<h2>Trellis for <i>time flies fast</i></h2>
+<table class="t" style="font-size:20pt">
+<tr><th>state</th><th>t = 1: time</th><th>t = 2: flies</th><th>t = 3: fast</th></tr>
+<tr><th>s<sub>0</sub> N</th><td>0.5 × 0.5 = 0.25</td><td class="q">?</td><td class="q">?</td></tr>
+<tr><th>s<sub>1</sub> V</th><td>0.3 × 0.1 = 0.03</td><td class="q">?</td><td class="q">?</td></tr>
+<tr><th>s<sub>2</sub> ADV</th><td>0.2 × 0.1 = 0.02</td><td class="q">?</td><td class="q">?</td></tr>
+</table>
+<ul>
+<li>Column t = 1: π<sub>i</sub> · b<sub>i</sub>(time)</li>
+<li>Columns 2–3: each cell = max over 3 incoming arrows, then × emission</li>
+<li>Fill in, keep back-pointers → exercise sheet 7</li>
+</ul>
+<div class="pn">11</div>
+</section>
+
+<section>
+<div class="course">LING 342 · Lecture 7</div>
+<h2>Backtrace</h2>
+<ul>
+<li>Start at the best cell of the last column</li>
+<li>Follow back-pointers right → left; reverse the list</li>
+<li>Best path ≠ best cell of each column taken separately
+  <ul><li>greedy column-by-column choice can be wrong</li></ul></li>
+<li>Ties: break by lowest state index (convention for this course)</li>
+</ul>
+<div class="pn">12</div>
+</section>
+
+<section>
+<div class="course">LING 342 · Lecture 7</div>
+<h2>Code (Python, time 0-based: v[0] is t = 1)</h2>
+<pre class="code" id="viterbi-code">def viterbi(obs, pi, A, B):
+    """obs: list of word ids; A[i][j] = P(next = i | previous = j)."""
+    N, T = len(pi), len(obs)
+    v  = [[0.0] * N for _ in range(T)]
+    bt = [[0] * N for _ in range(T)]
+    for i in range(N):
+        v[0][i] = pi[i] * B[i][obs[0]]
+    for t in range(1, T):
+        for i in range(N):
+            best = max(range(N), key=lambda j: v[t-1][j] * A[i][j])
+            v[t][i] = v[t-1][best] * A[i][best] * B[i][obs[t]]
+            bt[t][i] = best
+    last = max(range(N), key=lambda i: v[T-1][i])
+    path = [last]
+    for t in range(T - 1, 0, -1):
+        path.append(bt[t][path[-1]])
+    return path[::-1], v[T-1][last]</pre>
+<div class="pn">13</div>
+</section>
+
+<section>
+<div class="course">LING 342 · Lecture 7</div>
+<h2>Cost</h2>
+<ul>
+<li>Trellis: N × T cells</li>
+<li>Each cell: max over N predecessors</li>
+<li>Time O(N<sup>2</sup>T) · memory O(NT) (back-pointers)</li>
+<li>vs. brute force O(T · N<sup>T</sup>)</li>
+<li>Linear in sentence length</li>
+</ul>
+<div class="pn">14</div>
+</section>
+
+<section>
+<div class="course">LING 342 · Lecture 7</div>
+<h2>Underflow → log space</h2>
+<ul>
+<li>v<sub>t</sub>(i) = product of 2t probabilities, all &lt; 1</li>
+<li>Long sentences: product underflows to 0.0 in floating point</li>
+<li>Use logs: products → sums</li>
+</ul>
+<div class="eq">log v<sub>t</sub>(i) = max<sub>j</sub> [ log v<sub>t−1</sub>(j) + log a<sub>ij</sub> ] + log b<sub>i</sub>(o<sub>t</sub>)</div>
+<ul>
+<li>log is monotonic → same argmax, same path</li>
+</ul>
+<div class="pn">15</div>
+</section>
+
+<section>
+<div class="course">LING 342 · Lecture 7</div>
+<h2>Viterbi vs. forward</h2>
+<table class="t">
+<tr><th></th><th>forward α<sub>t</sub>(i)</th><th>Viterbi v<sub>t</sub>(i)</th></tr>
+<tr><th>combine predecessors</th><td>Σ<sub>j</sub></td><td>max<sub>j</sub></td></tr>
+<tr><th>last column gives</th><td>P(O) = Σ<sub>i</sub> α<sub>T</sub>(i)</td><td>P(O, Q*) and Q*</td></tr>
+<tr><th>back-pointers</th><td>no</td><td>yes</td></tr>
+<tr><th>cost</th><td>O(N<sup>2</sup>T)</td><td>O(N<sup>2</sup>T)</td></tr>
+</table>
+<ul><li>Same trellis, different question: likelihood vs. best explanation</li></ul>
+<div class="pn">16</div>
+</section>
+
+<section>
+<div class="course">LING 342 · Lecture 7</div>
+<h2>Next week: where do A and B come from?</h2>
+<ul>
+<li>Supervised: count in a tagged corpus (MLE)
+  <ul><li>a<sub>ij</sub> = C(s<sub>j</sub> → s<sub>i</sub>) / C(s<sub>j</sub>) &nbsp;·&nbsp; b<sub>i</sub>(w) = C(s<sub>i</sub>, w) / C(s<sub>i</sub>)</li></ul></li>
+<li>Unsupervised: Baum–Welch (EM) — uses forward + backward</li>
+<li>Unknown words: suffixes, capitalisation, smoothing of B</li>
+</ul>
+<div class="pn">17</div>
+</section>
+
+<section>
+<div class="course">LING 342 · Lecture 7</div>
+<h2>Evaluating a tagger</h2>
+<ul>
+<li>Accuracy = correctly tagged tokens / all tokens</li>
+<li>Baseline: most frequent tag per word</li>
+<li>Confusion matrix: which tags get mixed up (N ↔ ADJ, V ↔ N)</li>
+<li>Report accuracy on unknown words separately</li>
+</ul>
+<div class="pn">18</div>
+</section>
+
+<section>
+<div class="course">LING 342 · Lecture 7</div>
+<h2>Exercise sheet 7 &amp; reading</h2>
+<ul>
+<li>Q1: complete the trellis on slide 11 (all cells + back-pointers)</li>
+<li>Q2: decode <i>flies fast</i> with the same model</li>
+<li>Q3: implement log-space Viterbi; test on the toy model</li>
+<li>Reading: Jurafsky &amp; Martin, <i>Speech and Language Processing</i> (3rd ed. draft), chapter on sequence labelling — note their A is the transpose of ours</li>
+</ul>
+<div class="pn">19</div>
+</section>
+
+<section>
+<div class="course">LING 342 · Lecture 7</div>
+<h2>Summary</h2>
+<ul>
+<li>HMM = π, A, B over hidden tags and observed words</li>
+<li>Decoding = most probable tag sequence</li>
+<li>Viterbi: trellis + max + back-pointers, O(N<sup>2</sup>T)</li>
+<li>Our A: row = next, column = previous</li>
+<li>Logs against underflow</li>
+</ul>
+<div class="pn">20</div>
+</section>
+
+</body>
+</html>

@@ -21,10 +21,10 @@
   [data-als-hide~="header"] .ls-side-in { top: 0; max-height: calc(100vh - 5.4rem); }
   .ls-side-head { display: flex; align-items: center; justify-content: space-between; padding: 0 .4rem .5rem; }
   .ls-out { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
-  .ls-out button { display: grid; grid-template-columns: 1.6rem 1fr; gap: .35rem; width: 100%; text-align: start; border: 0; background: none; color: var(--text-muted); padding: .32rem .4rem; border-radius: var(--radius-sm); cursor: pointer; font-size: .82rem; line-height: 1.35; }
+  .ls-out button { display: grid; grid-template-columns: 1.6rem 1fr; gap: .35rem; width: 100%; text-align: start; border: 0; background: none; color: var(--text-muted); padding: .32rem .4rem; border-radius: var(--radius-sm); cursor: pointer; font-size: .875rem; line-height: 1.4; }
   .ls-out button:hover { background: var(--bg-sunken); color: var(--text); }
-  .ls-out button .n { font-family: var(--font-mono); font-size: .68rem; color: var(--text-faint); padding-top: .12rem; }
-  .ls-out li.is-seen button .n { color: var(--good); }
+  .ls-out button .n { font-family: var(--font-mono); font-size: .75rem; color: var(--text-muted); padding-top: .12rem; }
+  .ls-out li.is-seen button .n { color: var(--good-text); }
   .ls-out li.is-current button { background: var(--accent-soft); color: var(--text); font-weight: 600; }
   .ls-out li.is-current button .n { color: var(--accent-text, var(--accent)); }
   .ls-out li.is-section { margin-top: .7rem; }
@@ -44,19 +44,27 @@
   .ls-inner { width: 100%; max-width: 60rem; margin: 0 auto; }
   .ls-inner.is-wide { max-width: 78rem; }
   .ls-slide .als-h2 { font-size: clamp(1.5rem, 3.4vw, 2.3rem); margin-bottom: .75rem; }
-  .ls-big { font-size: clamp(1.05rem, 1.9vw, 1.3rem); line-height: 1.55; }
+  /* type sizes: body prose at least 18px, content-bearing secondary text at least 16px, diagram labels at least 14px;
+     Latin line height 1.45-1.75, line length about 55-75 characters (40em at the body size) */
+  .ls-big { font-size: clamp(1.125rem, 1.9vw, 1.3rem); line-height: 1.55; }
   [dir="rtl"] .ls-big { line-height: 1.85; }
-  .ls-lead { font-size: clamp(1.02rem, 1.7vw, 1.18rem); color: var(--text-muted); max-width: 54rem; margin: 0 0 1.25rem; }
+  .ls-lead { font-size: clamp(1.125rem, 1.7vw, 1.2rem); line-height: 1.6; color: var(--text-muted); max-width: 40em; margin: 0 0 1rem; }
   .ls-lead strong { color: var(--text); }
 
   /* body: the slide's main element, with the tutor's explanation beside it on wide screens */
   .ls-body { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
   @media (min-width: 820px) { .ls-body.has-aside { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 1.75rem; } }
+  /* a wide drawing keeps the full width (so its labels are not scaled below 14px); the explanation goes under it */
+  .ls-body.has-aside.is-stacked { grid-template-columns: minmax(0, 1fr); }
+  .ls-inner.is-wide.has-wide-fig { max-width: 64rem; }
   /* Guided mode (v2 default): hide side explanation & takeaway during incremental build so ONLY the active visual/step holds focus */
   [data-ls-view="guided"] .ls-slide.is-building .ls-aside,
   [data-ls-view="guided"] .ls-slide.is-building .ls-takeaway { display: none; }
   [data-ls-view="guided"] .ls-slide.is-building .ls-body.has-aside { grid-template-columns: minmax(0, 1fr); }
   [data-ls-view="guided"] .ls-slide.is-building .ls-inner.is-wide { max-width: 64rem; }
+  /* at the synthesis step the explanation joins below, so the figure keeps the size it had while it was built */
+  [data-ls-view="guided"] .ls-slide.is-synth .ls-body.has-aside { grid-template-columns: minmax(0, 1fr); }
+  [data-ls-view="guided"] .ls-slide.is-synth .ls-inner.is-wide { max-width: 64rem; }
   [data-ls-view="guided"] .ls-slide.is-synth .ls-aside,
   [data-ls-view="guided"] .ls-slide.is-synth .ls-takeaway { animation: ls-synth-in .45s cubic-bezier(.2,.7,.2,1) both; }
   @keyframes ls-synth-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
@@ -64,9 +72,7 @@
   /* Peek bar shown during Guided build so learner can open Explanation / Intuition / Background on demand */
   .ls-peek-bar { display: none; flex-wrap: wrap; gap: .45rem; margin-top: .95rem; align-items: center; }
   [data-ls-view="guided"] .ls-slide.is-building .ls-peek-bar { display: flex; }
-  .ls-peek-btn { display: inline-flex; align-items: center; gap: .35rem; font-size: .78rem; font-family: var(--font-mono); padding: .28rem .65rem; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-elev); color: var(--text-muted); cursor: pointer; transition: border-color .2s, color .2s, background .2s; }
-  .ls-peek-btn:hover { border-color: var(--accent); color: var(--text); background: var(--accent-soft); }
-  .ls-peek-hint { font-size: .76rem; color: var(--text-faint); margin-inline-start: auto; font-family: var(--font-mono); }
+  .ls-peek-hint { font-size: 1rem; color: var(--text-muted); margin-inline-start: auto; }
 
   /* Collapsible Background & Intuition drawers in Guided mode (open automatically in Study & Print) */
   .ls-drawer { background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
@@ -74,49 +80,64 @@
   .ls-drawer summary::-webkit-details-marker { display: none; }
   .ls-drawer summary .ls-caret { font-family: var(--font-mono); font-size: .78rem; color: var(--text-muted); transition: transform .2s; display: inline-block; margin-inline-end: .35rem; }
   .ls-drawer[open] summary .ls-caret { transform: rotate(90deg); }
-  .ls-drawer-body { padding: 0 .95rem .85rem; font-size: .98rem; line-height: 1.65; border-top: 1px dashed var(--border); padding-top: .65rem; }
+  .ls-drawer-body { padding: 0 .95rem .85rem; font-size: 1rem; line-height: 1.65; border-top: 1px dashed var(--border); padding-top: .65rem; }
+  .ls-print-only { display: none; }
 
   /* Step dots progress bar */
-  .ls-dots { display: flex; align-items: center; gap: .38rem; margin: 0 0 .95rem; flex-wrap: wrap; }
+  /* step dots: a 24x24px target (WCAG 2.5.8) around a small visible dot; the ring is --text-muted (at least 3:1) */
+  .ls-dots { display: flex; align-items: center; gap: 0; margin: 0 0 .75rem; flex-wrap: wrap; margin-inline-start: -7px; }
   .ls-dots:empty { display: none; }
-  .ls-dot { width: 9px; height: 9px; border-radius: 999px; border: 1.5px solid var(--border-strong); background: transparent; padding: 0; cursor: pointer; transition: transform .2s, background .2s, border-color .2s, width .2s; }
-  .ls-dot.is-done { background: color-mix(in srgb, var(--accent) 45%, transparent); border-color: var(--accent); }
-  .ls-dot.is-now { width: 22px; background: var(--accent); border-color: var(--accent); }
-  .ls-dot.is-synth-dot { width: auto; height: auto; padding: 0 6px; font-size: .68rem; font-family: var(--font-mono); line-height: 15px; color: var(--text-muted); }
-  .ls-dot.is-synth-dot.is-now { color: var(--accent-contrast, #fff); width: auto; }
-  .ls-dots-lbl { font-family: var(--font-mono); font-size: .72rem; color: var(--text-faint); margin-inline-start: .4rem; }
+  .ls-dot { position: relative; display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0; border: 0; background: transparent; cursor: pointer; border-radius: 999px; color: var(--text-muted); }
+  .ls-dot::before { content: ""; display: block; width: 10px; height: 10px; border-radius: 999px; border: 1.5px solid var(--text-muted); background: transparent; transition: background .2s, border-color .2s, width .2s; }
+  .ls-dot.is-done::before { background: var(--text-muted); }
+  .ls-dot.is-now::before { width: 22px; background: var(--accent); border-color: var(--accent); }
+  .ls-dot.is-synth-dot { padding: 0 .4rem; font-size: .8125rem; font-weight: 500; }
+  .ls-dot.is-synth-dot::before { display: none; }
+  .ls-dot.is-synth-dot.is-now { color: var(--accent-text); }
+  .ls-dot:focus-visible { outline: 2px solid var(--ring); outline-offset: 0; }
+  .ls-dots-lbl { font-size: .875rem; color: var(--text-muted); margin-inline-start: .4rem; }
   .ls-aside { display: grid; gap: .9rem; }
-  .ls-tutor { background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.15rem 1.1rem; font-size: 1.02rem; line-height: 1.68; }
+  .ls-tutor { background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.15rem 1.1rem; font-size: 1.125rem; line-height: 1.65; }
   [dir="rtl"] .ls-tutor { line-height: 1.95; }
   .ls-tutor .als-kicker, .ls-intuition .als-kicker { display: block; margin-bottom: .45rem; }
   .ls-intuition-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .35rem; }
   .ls-intuition-head .als-kicker { margin: 0; }
-  .ls-intuition { font-size: 1rem; line-height: 1.65; }
-  .ls-takeaway { margin-top: 1.25rem; display: grid; grid-template-columns: auto 1fr; gap: .75rem; align-items: baseline; padding: .7rem 1rem; border-radius: var(--radius-sm); background: var(--accent-soft); font-size: 1.05rem; }
+  .ls-intuition { font-size: 1.0625rem; line-height: 1.65; }
+  .ls-takeaway { margin-top: 1.25rem; display: grid; grid-template-columns: auto 1fr; gap: .75rem; align-items: baseline; padding: .7rem 1rem; border-radius: var(--radius-sm); background: var(--accent-soft); font-size: 1.125rem; }
   .ls-takeaway .als-kicker { white-space: nowrap; }
-  .ls-detail { color: var(--text-muted); font-size: .98rem; line-height: 1.6; margin-top: .2rem; }
-  .ls-prose { font-size: clamp(1.05rem, 1.6vw, 1.2rem); line-height: 1.75; max-width: 50rem; }
+  .ls-detail { color: var(--text-muted); font-size: 1rem; line-height: 1.6; margin-top: .2rem; }
+  .ls-prose { font-size: clamp(1.125rem, 1.6vw, 1.25rem); line-height: 1.65; max-width: 40em; }
   [dir="rtl"] .ls-prose { line-height: 2; }
-  .ls-section-n { font-family: var(--font-display); font-size: clamp(3rem, 9vw, 6rem); line-height: 1; color: var(--accent); opacity: .35; font-weight: var(--display-weight); }
+  .ls-section-n { font-family: var(--font-display); font-size: clamp(3rem, 9vw, 6rem); line-height: 1; color: color-mix(in srgb, var(--accent) 75%, var(--bg)); font-weight: var(--display-weight); } /* decorative numeral, still 3:1 */
 
   /* present view: the compact lecture look (explanations hidden) */
   [data-ls-view="present"] .ls-aside, [data-ls-view="present"] .ls-detail, [data-ls-view="present"] .ls-lead, [data-ls-view="present"] .ls-takeaway { display: none; }
   [data-ls-view="present"] .ls-body.has-aside { grid-template-columns: minmax(0, 1fr); }
   [data-ls-view="present"] .ls-inner.is-wide { max-width: 60rem; }
   [data-ls-view="present"] .ls-big { font-size: clamp(1.15rem, 2.3vw, 1.5rem); }
+  /* Present on a wide screen: larger type for the room (the text zoom in the status bar still overrides it) */
+  @media (min-width: 1100px) { :root[data-ls-view="present"] { font-size: 112.5%; } }
+  [data-ls-view="present"] #als-pomo, [data-ls-view="present"] #als-pomo-pop, [data-ls-view="present"] .als-pomo-notice { display: none !important; }
 
-  /* step reveal */
-  .ls-step { transition: opacity .42s ease, transform .42s cubic-bezier(.2,.7,.2,1), border-color .35s ease, background-color .35s ease; }
+  /* step reveal. Steps accumulate: nothing shown is removed. Earlier steps are never faded (opacity dims text
+     below 4.5:1); they turn --text-muted, and the current step carries the accent. */
+  .ls-step { transition: opacity .42s ease, transform .42s cubic-bezier(.2,.7,.2,1), border-color .35s ease, background-color .35s ease, color .35s ease; }
   .ls-step.is-hidden { opacity: 0; transform: translateY(14px); pointer-events: none; }
-  .ls-step.is-past { opacity: .44; }
-  .ls-step.is-past:hover { opacity: 1; }
-  .ls-step.is-current { opacity: 1; }
+  /* "Show answer" has done its job once the answer is on screen */
+  .ls-slide:has(.ls-guess + .ls-step:not(.is-hidden)) .ls-reveal-btn { display: none; }
+  .ls-step.is-past { opacity: 1; color: var(--text-muted); }
+  .ls-step.is-past strong { color: inherit; }
+  .ls-step.is-current { opacity: 1; color: var(--text); }
+  .als-callout.ls-step.is-current { border-inline-start: 3px solid var(--accent); }
   .ls-points li.ls-step { padding: .45rem .7rem; border-radius: var(--radius-sm); border-inline-start: 3px solid transparent; }
   .ls-points li.ls-step.is-current { border-inline-start-color: var(--accent); background: var(--accent-soft); }
-  .ls-compare .als-card.ls-step.is-current { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
-  .ls-svg.has-focus:hover .ls-svg-el.is-past { opacity: .88; }
-  .ls-slide.is-synth .ls-svg.has-focus .ls-svg-el.is-past { opacity: 1; }
-  .ls-slide.is-synth .ls-step.is-past { opacity: 1; }
+  .ls-compare .als-card.ls-step.is-current { border-inline-start: 3px solid var(--accent); background: var(--accent-soft); }
+  .ls-slide.is-synth .ls-step.is-past { color: inherit; }
+  /* ?still=1 (screenshots) and ?measure=1 (render check): no motion, no toasts, so what is captured is the settled page */
+  /* still pages (screenshots, the render check): every animation jumps to its end state; "animation: none" would
+     leave a line that draws itself in at its hidden start */
+  html.als-still *, html.als-still *::before, html.als-still *::after { transition: none !important; animation-duration: .001ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+  html.als-still .als-toast, html.als-still #als-tooltip { display: none !important; }
   /* a freshly inserted slide hides later steps immediately (no flash) while step 0 can animate in cleanly */
   .ls-init .ls-step.is-hidden, .ls-init [data-ls-hidden="1"] { transition: none !important; animation: none !important; }
 
@@ -129,7 +150,8 @@
   .ls-points { list-style: none; padding: 0; margin: 0; display: grid; gap: .95rem; }
   .ls-points li { display: grid; grid-template-columns: 2rem 1fr; gap: .75rem; align-items: start; }
   .ls-points .n { font-family: var(--font-mono); font-size: .8rem; color: var(--accent-text, var(--accent)); padding-top: .38rem; }
-  .ls-summary li .n, .ls-objectives li .n { color: var(--good); }
+  /* objective and summary markers are icons, not numbers: full size, full strength */
+  .ls-summary li .n, .ls-objectives li .n { color: var(--good-text, var(--good)); font-family: var(--font-body); font-size: 1.15rem; font-weight: 700; line-height: 1; padding-top: .3rem; }
 
   /* derivation steps */
   .ls-deriv { display: grid; gap: .5rem; }
@@ -138,69 +160,103 @@
   .ls-deriv-row .n { font-family: var(--font-mono); font-size: .78rem; color: var(--accent-text, var(--accent)); padding-top: .2rem; }
   .ls-deriv-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: .2rem; min-width: 0; }
   .ls-deriv-row.is-current { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
-  .ls-deriv-row .t { font-size: 1.02rem; }
+  .ls-deriv-row .t { font-size: 1.125rem; }
   .ls-deriv-row .m { font-size: 1.2rem; min-width: 0; }
-  .ls-deriv-row .w { color: var(--text-muted); font-size: .95rem; line-height: 1.55; }
+  .ls-deriv-row .w { color: var(--text-muted); font-size: 1rem; line-height: 1.55; }
   .ls-deriv-row .w::before { content: "\21B3\00a0"; color: var(--accent-text, var(--accent)); }
   [dir="rtl"] .ls-deriv-row .w::before { content: "\21B2\00a0"; }
   .ls-given, .ls-result { font-size: 1.08rem; }
 
   /* diagram */
   .ls-diagram { display: grid; gap: .9rem; }
-  .ls-svg { background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; display: flex; justify-content: center; }
-  .ls-svg svg { display: block; width: 100%; height: auto; max-height: 56vh; margin-inline: auto; color: var(--text); font-family: var(--font-body); direction: ltr; overflow: visible; }
+  /* a tall, narrow drawing that cannot fit above its caption at a readable size keeps the caption beside it */
+  .ls-diagram.is-side-cap { grid-template-columns: var(--ls-fig-w) minmax(0, 1fr); align-items: start; }
+  .ls-diagram.is-side-cap > .ls-cap-stack { grid-column: 2; grid-row: 1; }
+  .ls-svg { background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); padding: .5rem 1rem; display: flex; justify-content: center; }
+  .ls-svg svg { display: block; width: 100%; height: auto; max-height: var(--ls-fig-max, 56vh); margin-inline: auto; color: var(--text); font-family: var(--font-body); direction: ltr; overflow: visible; }
+  /* geometry stays left-to-right; each label takes its direction from its own text (Arabic labels ending in punctuation) */
+  .ls-svg text { unicode-bidi: plaintext; }
   .ls-svg [data-ls-hidden="1"] { opacity: 0; }
+  /* on a phone a wide drawing keeps a minimum width and scrolls sideways, so its 14px labels stay at least 12px */
+  @media (max-width: 600px) {
+    /* direction ltr: the scroll box opens at the drawing's start (its y-axis), on right-to-left pages too */
+    .ls-svg { overflow-x: auto; justify-content: flex-start; padding: .75rem; direction: ltr; }
+    .ls-svg svg { min-width: min(var(--vbw, 100%), 560px); }
+  }
+  /* a box that scrolls sideways fades at the edge where more is hidden; a one-time hint says so in words */
+  .is-scrollx:not(.at-end) { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
+  [dir="rtl"] .ls-table-wrap.is-scrollx:not(.at-end) { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); }
+  .ls-scroll-hint { font-size: .875rem; color: var(--text-muted); margin-top: .35rem; }
+  .ls-scroll-hint::after { content: " \2192"; }
+  [dir="rtl"] .ls-table-wrap + .ls-scroll-hint::after { content: " \2190"; }
   .ls-cap-stack { display: grid; }
   .ls-cap-stack > * { grid-area: 1 / 1; align-self: stretch; }
   .ls-cap-sizer { visibility: hidden; pointer-events: none; user-select: none; }
   .is-all .ls-cap-sizer { display: none; }
-  .ls-caption { min-height: 2.8rem; font-size: 1.02rem; line-height: 1.6; background: var(--bg-elev); border: 1px solid var(--border); border-inline-start: 3px solid var(--accent); border-radius: var(--radius-sm); padding: .65rem .95rem; }
+  .ls-caption { min-height: 2.8rem; font-size: 1.0625rem; line-height: 1.6; background: var(--bg-elev); border: 1px solid var(--border); border-inline-start: 3px solid var(--accent); border-radius: var(--radius-sm); padding: .65rem .95rem; }
   .ls-caption:empty { display: none; }
-  .ls-caption-step { display: inline-block; font-family: var(--font-mono); font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--accent-text, var(--accent)); margin-inline-end: .55rem; }
+  .ls-caption-step { display: inline-block; font-size: .8125rem; font-weight: 600; color: var(--accent-text, var(--accent)); margin-inline-end: .55rem; }
   /* diagram colour classes that follow the theme */
   .ls-svg .d-line { stroke: var(--text); fill: none; }
-  .ls-svg .d-muted { stroke: var(--text-faint); fill: none; }
+  .ls-svg .d-muted { stroke: var(--text-muted); fill: none; }
   .ls-svg .d-accent { stroke: var(--accent); fill: none; }
   .ls-svg .d-accent2 { stroke: var(--accent-2); fill: none; }
   .ls-svg .d-good { stroke: var(--good); fill: none; }
   .ls-svg .d-bad { stroke: var(--bad); fill: none; }
-  .ls-svg .d-fill { fill: var(--bg-sunken); stroke: var(--border-strong); }
+  /* a filled shape needs a 3:1 edge against the card in both modes: neutral shapes take the muted text colour as
+     their outline (the border tokens are too faint for that); tinted fills are a little stronger in dark mode */
+  .ls-svg .d-fill { fill: var(--bg-sunken); stroke: var(--text-muted); }
+  html[data-als-mode="dark"] .ls-svg .d-fill-accent { fill: color-mix(in srgb, var(--accent) 22%, transparent); }
+  html[data-als-mode="dark"] .ls-svg .d-fill-accent2 { fill: color-mix(in srgb, var(--accent-2) 22%, transparent); }
+  html[data-als-mode="dark"] .ls-svg .d-fill-good { fill: color-mix(in srgb, var(--good) 20%, transparent); }
+  html[data-als-mode="dark"] .ls-svg .d-fill-bad { fill: color-mix(in srgb, var(--bad) 20%, transparent); }
   .ls-svg .d-fill-accent { fill: var(--accent-soft); stroke: var(--accent); }
-  .ls-svg .d-fill-accent2 { fill: color-mix(in srgb, var(--accent-2) 13%, transparent); stroke: var(--accent-2); }
+  .ls-svg .d-fill-accent2 { fill: color-mix(in srgb, var(--accent-2) 10%, transparent); stroke: var(--accent-2); }
   .ls-svg .d-fill-good { fill: var(--good-soft); stroke: var(--good); }
   .ls-svg .d-fill-bad { fill: var(--bad-soft); stroke: var(--bad); }
   .ls-svg .d-solid-accent { fill: var(--accent); stroke: none; }
   .ls-svg .d-solid-accent2 { fill: var(--accent-2); stroke: none; }
-  .ls-svg .d-solid-muted { fill: var(--text-faint); stroke: none; }
+  .ls-svg .d-solid-muted { fill: var(--text-muted); stroke: none; }
   .ls-svg .d-solid-line { fill: var(--text); stroke: none; }
   .ls-svg .d-solid-good { fill: var(--good); stroke: none; }
   .ls-svg .d-solid-bad { fill: var(--bad); stroke: none; }
+  /* shaded plot areas (tails, regions): a light fill in the tone; the meaning is also in the label and the text alternative */
+  .ls-svg .d-area { stroke: none; }
+  .ls-svg .d-area-accent { fill: color-mix(in srgb, var(--accent) 24%, transparent); }
+  .ls-svg .d-area-accent2 { fill: color-mix(in srgb, var(--accent-2) 24%, transparent); }
+  .ls-svg .d-area-good { fill: color-mix(in srgb, var(--good) 24%, transparent); }
+  .ls-svg .d-area-bad { fill: color-mix(in srgb, var(--bad) 24%, transparent); }
+  .ls-svg .d-area-muted { fill: color-mix(in srgb, var(--text-muted) 20%, transparent); }
   .ls-svg .d-heat { pointer-events: none; }
   .ls-svg .d-text { fill: var(--text); stroke: none; font-size: 14px; }
-  .ls-svg .d-text-muted { fill: var(--text-muted); stroke: none; font-size: 12px; }
-  .ls-svg .d-text-accent { fill: var(--accent); stroke: none; font-size: 14px; font-weight: 600; }
+  .ls-svg .d-text-muted { fill: var(--text-muted); stroke: none; font-size: 14px; }
+  .ls-svg .d-text-accent { fill: var(--accent-text, var(--accent)); stroke: none; font-size: 14px; font-weight: 600; }
   .ls-svg .d-text-accent2 { fill: var(--accent-2); stroke: none; font-size: 14px; font-weight: 600; }
   .ls-svg .d-text-good { fill: var(--good-text, var(--good)); stroke: none; font-size: 14px; font-weight: 600; }
   .ls-svg .d-text-bad { fill: var(--bad-text, var(--bad)); stroke: none; font-size: 14px; font-weight: 600; }
   /* numbers inside drawings use the maths font, so they match the formulas around them */
   .ls-svg .d-num { font-family: KaTeX_Main, "Latin Modern Roman", "CMU Serif", "STIX Two Text", "Cambria Math", "Times New Roman", serif; font-size: 15px; }
-  .ls-svg .d-text-muted.d-num { font-size: 13px; }
+  .ls-svg .d-num.d-tick { font-family: var(--font-body); font-variant-numeric: tabular-nums; } /* axis numbers read as interface text, like the other labels */
+  .ls-svg .d-text-muted.d-num { font-size: 14px; }
   /* labels that contain maths are typeset by KaTeX inside the drawing */
   .ls-svg foreignObject { overflow: visible; }
-  .d-fo { display: flex; align-items: center; height: 24px; font-size: 14px; line-height: 1; white-space: nowrap; color: var(--text); font-family: var(--font-body); }
+  /* the box is as tall as its foreignObject (about 2.2x the font size), so taller glyphs and wider spacing are not clipped */
+  .d-fo { display: flex; align-items: center; height: 100%; font-size: 14px; line-height: 1.3; white-space: nowrap; overflow: visible; color: var(--text); font-family: var(--font-body); }
   .d-fo.a-middle { justify-content: center; } .d-fo.a-end { justify-content: flex-end; } .d-fo.a-start { justify-content: flex-start; }
-  .d-fo.d-text-muted { color: var(--text-muted); font-size: 12px; }
-  .d-fo.d-text-accent { color: var(--accent); font-weight: 600; }
+  .d-fo.d-text-muted { color: var(--text-muted); font-size: 14px; }
+  .d-fo.d-text-accent { color: var(--accent-text, var(--accent)); font-weight: 600; }
   .d-fo.d-text-accent2 { color: var(--accent-2); font-weight: 600; }
   .d-fo.d-text-good { color: var(--good-text, var(--good)); font-weight: 600; }
   .d-fo.d-text-bad { color: var(--bad-text, var(--bad)); font-weight: 600; }
-  .is-mark .d-fo { color: var(--accent); }
+  .is-mark .d-fo { color: var(--accent-text, var(--accent)); }
   .d-fo .katex { font-size: 1.1em; }
 
   /* code */
-  .ls-code { display: grid; gap: 1rem; }
+  .ls-code { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); } /* the code box scrolls, never the page */
   @media (min-width: 900px) { .ls-code.has-explain { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; } }
-  .ls-explain { font-size: 1.05rem; line-height: 1.6; }
+  /* code that would not fit beside its explanation takes the full width; the explanation goes below */
+  .ls-code.has-explain.is-stacked { grid-template-columns: minmax(0, 1fr); }
+  .ls-explain { font-size: 1.125rem; line-height: 1.6; }
 
   /* compare */
   .ls-compare { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
@@ -211,15 +267,46 @@
   /* quote */
   .ls-quote { font-family: var(--font-display); font-size: clamp(1.4rem, 3.4vw, 2.3rem); line-height: 1.32; margin: 0; max-width: 34ch; text-wrap: balance; }
   [dir="rtl"] .ls-quote { line-height: 1.7; }
-  .ls-quote::before { content: "\201C"; display: block; font-size: 4rem; line-height: .6; color: var(--accent); margin-bottom: .5rem; }
-  .ls-quote-by { margin-top: 1.1rem; color: var(--text-muted); font-size: 1.02rem; }
+  .ls-quote::before { content: "\201C"; display: block; font-size: 4rem; line-height: 1; height: .5em; color: var(--accent); margin-bottom: .15rem; }
+  [dir="rtl"] .ls-quote::before { content: "\00AB"; } /* the opening mark of Arabic text (shown mirrored, as it begins on the right) */
+  .ls-quote-by { margin-top: 1.1rem; color: var(--text-muted); font-size: 1.0625rem; }
 
   /* check */
   .ls-options { display: grid; gap: .6rem; margin-top: 1rem; }
-  .ls-option { text-align: start; justify-content: flex-start; align-items: baseline; min-height: 3rem; font-size: 1.02rem; padding: .6rem 1rem; gap: .75rem; }
+  .ls-option { text-align: start; justify-content: flex-start; align-items: baseline; min-height: 3rem; font-size: 1.125rem; line-height: 1.5; padding: .6rem 1rem; gap: .75rem; white-space: normal; }
+  .ls-option-key { font-family: var(--font-mono); font-size: .9375rem; color: var(--text-muted); flex: none; }
   .ls-option-text { flex: 1 1 auto; min-width: 0; }
+  .ls-option[disabled] { opacity: 1; cursor: default; }
   .ls-option.is-right { background: var(--good-soft); border-color: var(--good); }
   .ls-option.is-wrong { background: var(--bad-soft); border-color: var(--bad); }
+  .ls-option.is-chosen { border-width: 2px; padding: calc(.6rem - 1px) calc(1rem - 1px); }
+  .ls-option.is-guess { border-color: var(--accent); background: var(--accent-soft); }
+  /* the learner's choice is named in words and an icon, not only in colour (WCAG 1.4.1) */
+  .ls-opt-tags { display: inline-flex; flex-wrap: wrap; gap: .35rem; flex: none; align-self: center; }
+  .ls-opt-tags:empty { display: none; }
+  .ls-opt-tags .als-chip { background: var(--bg-elev); border-color: currentColor; font-size: .8125rem; }
+  .ls-opt-tags .als-chip svg { width: .8rem; height: .8rem; }
+  /* callouts on a slide carry content: at least 16px (base callouts are 15px) */
+  .ls-slide .als-callout:not(.ls-big) { font-size: 1.0625rem; }
+  .ls-code .als-code { font-size: 1rem; }
+  .ls-check-fb .als-rich p { margin: 0 0 .5em; }
+
+  /* the learner's own guesses: ungraded fields that stay in this browser */
+  .ls-guess { display: grid; gap: .3rem; margin-top: .75rem; max-width: 40rem; }
+  .ls-guess-row { display: flex; align-items: flex-start; gap: .5rem; }
+  .ls-guess-row > .ls-guess-input { flex: 1 1 auto; min-width: 0; }
+  .ls-guess-row > .als-btn { flex: none; min-height: 2.5rem; }
+  .ls-guess .ls-guess-input { font-size: 1.0625rem; min-height: 2.5rem; height: 2.5rem; max-height: 15rem; padding-block: .4rem; resize: none; overflow-y: auto; }
+  .ls-guess-note { font-size: .875rem; color: var(--text-muted); }
+  .ls-predict { margin-top: .5rem; padding: .65rem .85rem; border-radius: var(--radius-sm); border: 1px dashed var(--border-strong); background: var(--bg-elev); }
+  .ls-predict .ls-guess { margin-top: .5rem; }
+  .ls-deriv-reveal { display: grid; gap: .2rem; }
+  .ls-notright { display: inline-flex; align-items: center; gap: .4rem; font-weight: 600; color: var(--bad-text); margin-bottom: .35rem; }
+  .ls-notright svg { width: 1.1rem; height: 1.1rem; }
+  .ls-resolve { margin-top: 1.25rem; display: grid; gap: .5rem; }
+  .ls-resolve[hidden] { display: none; }
+  .ls-resolve .als-rich p { margin: 0; }
+  .ls-pre-hint { margin-top: .6rem; }
 
   /* timeline */
   .ls-timeline { position: relative; display: grid; gap: 1rem; padding-inline-start: 1.75rem; }
@@ -227,7 +314,7 @@
   .ls-event { position: relative; }
   .ls-event::before { content: ""; position: absolute; inset-inline-start: -1.62rem; top: .45rem; width: .8rem; height: .8rem; border-radius: 50%; background: var(--bg); border: 2px solid var(--accent); }
   .ls-event.is-current::before { background: var(--accent); }
-  .ls-event .when { font-family: var(--font-mono); font-size: .8rem; color: var(--accent-text, var(--accent)); }
+  .ls-event .when { font-family: var(--font-mono); font-size: 1rem; color: var(--accent-text, var(--accent)); }
 
   /* definition */
   .ls-term { font-family: var(--font-display); font-size: clamp(1.8rem, 5vw, 3.1rem); font-weight: var(--display-weight); letter-spacing: var(--display-tracking); line-height: 1.08; margin: .25rem 0 .9rem; }
@@ -238,12 +325,12 @@
   /* controls */
   .ls-bottom { background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-top: 1px solid var(--border); }
   .ls-bottom .als-shell { display: flex; align-items: center; gap: .35rem; min-height: 3.1rem; max-width: none; }
-  .ls-count { font-family: var(--font-mono); font-size: .8rem; color: var(--text-muted); font-variant-numeric: tabular-nums; direction: ltr; padding: 0 .35rem; }
+  .ls-count { font-family: var(--font-mono); font-size: .8125rem; color: var(--text-muted); font-variant-numeric: tabular-nums; direction: ltr; padding: 0 .35rem; white-space: nowrap; }
   .ls-notes, .ls-more { max-width: 60rem; margin: 0 auto 1rem; }
   .ls-overview { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); padding: 1.5rem 0 3rem; width: 100%; align-self: start; }
   .ls-thumb { text-align: start; cursor: pointer; min-height: 7rem; display: flex; flex-direction: column; gap: .35rem; }
   .ls-thumb[aria-current="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-  .ls-thumb .n { font-family: var(--font-mono); font-size: .7rem; color: var(--text-faint); }
+  .ls-thumb .n { font-family: var(--font-mono); font-size: .8125rem; color: var(--text-muted); }
   .ls-thumb .t { font-weight: 600; font-family: var(--font-display); }
   .ls-anim-in { animation: ls-in .45s cubic-bezier(.2,.7,.2,1) both; }
   .ls-anim-back { animation: ls-back .45s cubic-bezier(.2,.7,.2,1) both; }
@@ -254,10 +341,18 @@
   .ls-svg .d-halo { paint-order: stroke; stroke: var(--bg-elev); stroke-width: 4px; stroke-linejoin: round; }
   .ls-svg .ls-svg-el { transition: opacity .45s ease; }
   .ls-svg .ls-svg-el * { transition: fill .35s ease, stroke .35s ease; }
-  .ls-svg.has-focus .ls-svg-el.is-past { opacity: .38; }
+  /* earlier parts of a figure stay at full strength (strokes at least 3:1, labels at text contrast); the part this
+     step adds carries the accent: neutral boxes take an accent outline and the whole part a soft accent glow */
+  .ls-svg.has-focus .ls-svg-el.is-current .d-fill, .ls-svg.has-focus .ls-svg-el.is-current.d-fill { stroke: var(--accent); stroke-width: 2.4; }
+  .ls-svg.has-focus .ls-svg-el.is-current { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--accent) 55%, transparent)); }
+  .ls-slide.is-synth .ls-svg-el.is-current, .is-all .ls-svg-el.is-current { filter: none; }
+  .ls-svg.has-focus .ls-svg-el.is-current .d-line, .ls-svg.has-focus .ls-svg-el.is-current.d-line { stroke: var(--accent); }
+  .ls-slide:not(.is-synth):not(.is-all) .ls-svg.has-focus .ls-svg-el:not(.is-current) .d-line { stroke: var(--text-muted); }
+  .ls-slide:not(.is-synth):not(.is-all) .ls-svg.has-focus .ls-svg-el.is-current line.d-muted { stroke: var(--accent); }
   .ls-svg .is-mark.d-fill, .ls-svg .is-mark .d-fill, .ls-svg .is-mark.d-fill-accent, .ls-svg .is-mark .d-fill-accent, .ls-svg .is-mark .d-fill-accent2, .ls-svg .is-mark .d-fill-good, .ls-svg .is-mark .d-fill-bad { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.4; }
   .ls-svg .is-mark .d-heat { opacity: 0 !important; }
-  .ls-svg .is-mark.d-text, .ls-svg .is-mark .d-text, .ls-svg .is-mark.d-text-muted, .ls-svg .is-mark .d-text-muted { fill: var(--accent); font-weight: 700; }
+  /* marked labels sit on --accent-soft: --accent-text keeps them above 4.5:1 in both modes (--accent is 4.0:1 in dark) */
+  .ls-svg .is-mark.d-text, .ls-svg .is-mark .d-text, .ls-svg .is-mark.d-text-muted, .ls-svg .is-mark .d-text-muted { fill: var(--accent-text, var(--accent)); font-weight: 700; }
   .ls-svg .is-mark.d-line, .ls-svg .is-mark .d-line, .ls-svg .is-mark.d-muted, .ls-svg .is-mark .d-muted { stroke: var(--accent); }
   .ls-svg .is-mark { animation: ls-mark-pop .55s ease-out 1; }
   .ls-svg .is-current .ls-drawable, .ls-svg .ls-drawable.is-current { stroke-dasharray: var(--len, 2000); stroke-dashoffset: var(--len, 2000); animation: ls-draw .85s linear forwards; }
@@ -280,16 +375,17 @@
 
   /* formula with named parts */
   .ls-formula { font-size: clamp(1.25rem, 2.9vw, 2rem); padding: 1.1rem 1rem; background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
-  .ls-parts { display: grid; gap: .5rem; margin-top: 1.1rem; }
-  .ls-part { display: grid; grid-template-columns: minmax(4.5rem, max-content) 1fr; gap: 1rem; align-items: baseline; padding: .45rem .8rem; border-radius: var(--radius-sm); border: 1px solid transparent; }
+  /* one symbol column for every part, so the descriptions line up (subgrid; older engines fall back per row) */
+  .ls-parts { display: grid; grid-template-columns: minmax(4.5rem, max-content) minmax(0, 1fr); gap: .5rem 1rem; margin-top: 1.1rem; }
+  .ls-part { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(4.5rem, max-content) 1fr; grid-template-columns: subgrid; gap: 1rem; align-items: baseline; padding: .45rem .8rem; border-radius: var(--radius-sm); border: 1px solid transparent; }
   .ls-part.is-current { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
   .ls-part .sym { font-size: 1.2rem; color: var(--accent-text, var(--accent)); }
   .ls-part .means { font-size: 1.06rem; }
   .ls-formula-note { margin-top: 1rem; }
 
   /* table */
-  .ls-table { width: 100%; border-collapse: collapse; font-size: clamp(.98rem, 1.6vw, 1.15rem); }
-  .ls-table th { text-align: start; font-family: var(--font-mono); font-size: .76rem; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); border-bottom: 2px solid var(--border-strong); padding: .5rem .75rem; }
+  .ls-table { width: 100%; border-collapse: collapse; font-size: clamp(1.0625rem, 1.6vw, 1.15rem); }
+  .ls-table th { text-align: start; font-size: 1rem; font-weight: 600; color: var(--text-muted); border-bottom: 2px solid var(--border-strong); padding: .5rem .75rem; }
   .ls-table th .als-math, .ls-table th .katex { text-transform: none; letter-spacing: 0; }
   .ls-table td { padding: .6rem .75rem; border-bottom: 1px solid var(--border); vertical-align: top; transition: background .35s ease; }
   .ls-table tr.is-current td { background: var(--accent-soft); }
@@ -297,21 +393,37 @@
 
   /* pitfall, recall */
   .ls-pitfall { display: grid; gap: .8rem; }
-  .ls-hint { margin-top: .75rem; font-size: .95rem; }
+  .ls-hint { margin-top: .75rem; font-size: 1rem; }
 
   /* figure from the source with spotlight marks (image coordinates stay physical) */
   .ls-fig { display: flex; justify-content: center; }
   .ls-fig-frame { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elev); max-width: 100%; direction: ltr; }
-  .ls-fig-frame img { display: block; max-width: 100%; max-height: 56vh; height: auto; }
+  .ls-fig-frame img { display: block; max-width: 100%; max-height: var(--ls-fig-max, 56vh); height: auto; }
+  /* dark mode: a lecturer image (often on white or cream) is dimmed a little so it does not glare, on a sunken panel */
+  :root[data-als-mode="dark"] .ls-fig-frame { background: var(--bg-sunken); border-color: var(--border-strong); }
+  :root[data-als-mode="dark"] .ls-fig-frame img { filter: brightness(.8) contrast(1.06); }
+  @media print { :root[data-als-mode="dark"] .ls-fig-frame img { filter: none; } }
   .ls-fig-mark { position: absolute; border: 2px solid var(--accent); border-radius: 6px; transition: opacity .4s ease, box-shadow .5s ease; }
-  .ls-fig-mark .n { position: absolute; top: 2px; left: 2px; min-width: 1.35rem; padding: 0 .3rem; border-radius: 999px; background: var(--accent); color: var(--accent-contrast); font-family: var(--font-mono); font-size: .72rem; line-height: 1.35rem; text-align: center; }
+  .ls-fig { container-type: inline-size; }
+  .ls-fig { flex-direction: column; align-items: center; }
+  .ls-fig-key { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem 1rem; margin-top: .6rem; color: var(--text-muted); font-size: 1rem; }
+  .ls-fig-key[hidden], .ls-fig-key-item[hidden] { display: none; }
+  .ls-fig-key-item { display: inline-flex; align-items: center; gap: .4rem; }
+  .ls-fig-key .n { min-width: 1.35rem; padding: 0 .4rem; border-radius: 999px; background: var(--accent); color: var(--accent-contrast); font-weight: 600; font-size: .8125rem; line-height: 1.55; text-align: center; } /* chip size follows the figure width (cqi) */
+  .ls-fig-mark .n { position: absolute; top: 2px; inset-inline-start: 2px; min-width: 1.35rem; padding: 0 .4rem; border-radius: 999px; background: var(--accent); color: var(--accent-contrast); font-family: var(--font-body); font-weight: 600; font-size: clamp(12px, 2.2cqi, 14px); line-height: 1.55; text-align: center; white-space: nowrap; }
+  .ls-fig-mark .n.is-end { inset-inline-start: auto; inset-inline-end: 2px; }
+  .ls-fig-mark .n.is-below { top: auto; bottom: 2px; }
+  /* outside the box (the default: the chip never covers what the box marks), flush with its start edge */
+  .ls-fig-mark .n.is-above { top: auto; bottom: calc(100% + 3px); inset-inline-start: -2px; }
+  .ls-fig-mark .n.is-under { top: calc(100% + 3px); inset-inline-start: -2px; }
+  .ls-fig-mark .n.is-above.is-end, .ls-fig-mark .n.is-under.is-end { inset-inline-start: auto; inset-inline-end: -2px; }
   .ls-fig-mark.is-off { opacity: 0; }
-  .ls-fig-mark.is-past { opacity: .5; }
-  .ls-fig-mark.is-current { box-shadow: 0 0 0 200vmax color-mix(in srgb, var(--bg) 62%, transparent); }
+  .ls-fig-mark.is-past { opacity: 1; border-style: dashed; }
+  .ls-fig-mark.is-current { border-width: 3px; box-shadow: 0 0 0 200vmax color-mix(in srgb, var(--bg) 40%, transparent); }
 
   .ls-bottom [hidden], .ls-more[hidden], .ls-notes[hidden] { display: none !important; }
   .ls-level { font-family: var(--font-mono); font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; color: var(--accent-text, var(--accent)); }
-  .ls-textbtn { font-family: var(--font-mono); font-size: .74rem; white-space: nowrap; }
+  .ls-textbtn { font-size: .8125rem; white-space: nowrap; }
   @media (max-width: 640px) { .ls-textbtn .lbl { display: none; } }
 
   @media print {
@@ -319,14 +431,31 @@
     .ls-work { display: block; }
     .ls-stage, .ls-stage.is-printing { min-height: 0; display: block; padding: 0; width: auto; max-width: none; }
     .ls-print-slide { break-after: page; padding: 6mm 0; }
+    .ls-print-slide:last-of-type { break-after: auto; } /* no blank page at the end */
+    /* boxes stay whole on one page; the source tag and the key point stay with what they belong to */
+    .als-callout, .ls-takeaway, .ls-resolve, .ls-tutor, .ls-caption, .ls-svg, .ls-fig, .ls-step, .ls-event, .ls-table tr { break-inside: avoid; }
+    .ls-print-slide .als-kicker, .ls-print-slide .als-h2 { break-after: avoid; }
+    .als-provenance { break-before: avoid; }
+    /* the key point never stands alone on a page: it keeps at least the end of the block before it */
+    .ls-takeaway { break-before: avoid; }
+    .ls-print-slide .ls-takeaway { margin-top: 1rem; }
     .ls-step.is-hidden, .ls-step.is-past { opacity: 1 !important; transform: none !important; }
     .ls-svg [data-ls-hidden="1"] { opacity: 1 !important; }
     .ls-fig-mark { opacity: 1 !important; box-shadow: none !important; }
+    .ls-fig-key[hidden] { display: flex !important; } .ls-fig-key-item[hidden] { display: inline-flex !important; }
     .ls-body.has-aside { grid-template-columns: minmax(0, 1fr) !important; }
     .ls-aside, .ls-detail, .ls-lead, .ls-takeaway { display: revert !important; }
-    .ls-aside { display: grid !important; }
-    .ls-peek-bar, .ls-dots { display: none !important; }
+    /* block flow on paper (grid items do not honour "keep with"): the parts follow one another with a gap */
+    .ls-print-slide .ls-body, .ls-print-slide .ls-aside { display: block !important; }
+    .ls-print-slide .ls-body > * + *, .ls-print-slide .ls-aside > * + * { margin-top: .9rem; }
+    .ls-peek-bar, .ls-dots, .ls-guess, .ls-pre-done { display: none !important; }
     .ls-drawer > *:not(summary) { display: block !important; }
+    /* optional drawers are set apart on paper: a dashed frame and an "Optional" label */
+    .ls-drawer { border-style: dashed; background: none; }
+    .ls-print-only { display: inline-flex; }
+    .ls-step.is-past { color: inherit; }
+    .ls-resolve[hidden] { display: grid !important; }
+    .ls-svg-el.is-current { filter: none !important; }
     .ls-cap-sizer { display: none !important; }
     .ls-svg, .ls-option.is-right, .als-callout, .ls-takeaway { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
@@ -342,6 +471,11 @@ ALS.boot(function (lesson) {
   var E = ALS.el, $ = ALS.$, $$ = ALS.$$, V = ALS.viz, T = ALS.t;
   var app = $('#app');
   var all = lesson.slides;
+  /* Renderers read only the fields they know; any other key in a slide is ignored. Author-only fields are
+     also dropped here so no future generic renderer can show them: `calc` is the author's arithmetic ledger
+     (checked by the validator, never shown to the learner); `coverage` is lesson-level and not read at all. */
+  var AUTHOR_ONLY = ['calc'];
+  all.forEach(function (s) { AUTHOR_ONLY.forEach(function (k) { delete s[k]; }); });
   var FWD = ALS.rtl ? '←' : '→';
 
   /* ---------- depth: untagged content is core; "medium" and "deep" tags mark optional material ("standard" = older name for medium) ---------- */
@@ -356,10 +490,11 @@ ALS.boot(function (lesson) {
   var depths = ['brief', 'medium', 'deep'];
   if (countAt(0) === countAt(1)) depths.splice(depths.indexOf('brief'), 1);
   if (countAt(1) === countAt(2)) depths.splice(depths.indexOf('deep'), 1);
-  var startDepth = depthName(ALS.store.get('depth', null) || lesson.depth || 'medium');
+  /* the build writes the default depth into the page; without it the mode decides (learn: medium; revise, present: brief) */
+  var startDepth = depthName(ALS.store.get('depth', null) || lesson.depth || (lesson.mode === 'revise' || lesson.mode === 'present' ? 'brief' : 'medium'));
   if (depths.indexOf(startDepth) < 0) startDepth = 'medium';
 
-  var defaultView = lesson.view === 'present' ? 'present' : 'guided';
+  var defaultView = lesson.view === 'present' || lesson.mode === 'present' ? 'present' : 'guided';
   var savedView = ALS.store.get('v2view', null);
   if (savedView !== 'guided' && savedView !== 'study' && savedView !== 'present') savedView = defaultView;
   var st = {
@@ -376,6 +511,72 @@ ALS.boot(function (lesson) {
   }
   refilter();
   function rows(s) { var d = DEPTH[st.depth]; return (s.steps || []).filter(function (r) { return lvl(r) <= d; }); }
+  var slideById = {};
+  all.forEach(function (s) { if (s.id) slideById[s.id] = s; });
+
+  /* ---------- the learner's own answers: guesses, typed recall, predictions. Kept in this browser only
+     (localStorage through ALS.store), never sent anywhere, cleared from the help dialog. ---------- */
+  var ANSWERS = ALS.store.get('answers', {}) || {};
+  function skey(s) { return s.id ? 'id:' + s.id : 'n' + all.indexOf(s); }
+  function ans(s) { return ANSWERS[skey(s)] || {}; }
+  function setAns(s, key, value) {
+    var k = skey(s), a = ANSWERS[k] || {};
+    if (value == null || value === '') delete a[key]; else a[key] = value;
+    ANSWERS[k] = a;
+    ALS.store.set('answers', ANSWERS);
+  }
+  function clearAnswers() {
+    ANSWERS = {};
+    ALS.store.del('answers');
+    renderStage(false);
+    ALS.toast(T('Your answers on this page were cleared.'));
+  }
+  var guessN = 0;
+  /* an ungraded text field; what the learner types is saved as they type */
+  /* "**Answer.** text" — but a list, table or display formula starts on its own line after the label */
+  /* the module's title (the build adds _moduleTitle from module.md), else its id; on a right-to-left page a name
+     with no right-to-left letters (a bare Latin id) is left out of kickers */
+  function moduleName() {
+    var m = lesson._moduleTitle || lesson.module || '';
+    return m && !(ALS.rtl && !/[\u0590-\u08ff]/.test(m)) ? m : '';
+  }
+  function labelled(label, text) {
+    text = text == null ? '' : String(text);
+    return '**' + label + '.**' + (/^\s*(?:[-*+] |\d+[.)] |\||\$\$|```)/.test(text) ? '\n\n' : ' ') + text;
+  }
+  function guessField(s, key, label, opts) {
+    opts = opts || {};
+    var id = 'ls-guess-' + (++guessN);
+    /* one line high when empty (about 40 px) and growing with the text: an ungraded answer must not make a slide
+       taller than its teaching content. The label is the placeholder (and the accessible name). */
+    var noteId = id + '-note', note = opts.note || T('Not graded. It stays in this browser.');
+    var ta = E('textarea', { id: id, class: 'als-textarea ls-guess-input', rows: '1', autocomplete: 'off', spellcheck: 'true', dir: 'auto', placeholder: label + '…', 'aria-describedby': noteId, title: note });
+    ta.value = ans(s)[key] || '';
+    var grow = function () { if (!ta.isConnected) return; ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 240) + 'px'; };
+    var saveT;
+    ta.addEventListener('input', function () { grow(); clearTimeout(saveT); saveT = setTimeout(function () { setAns(s, key, ta.value.trim() ? ta.value : ''); }, 250); });
+    if (ta.value) setTimeout(grow, 0);
+    ta.addEventListener('change', function () { setAns(s, key, ta.value.trim() ? ta.value : ''); });
+    ta.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); setAns(s, key, ta.value.trim() ? ta.value : ''); if (opts.onSubmit) opts.onSubmit(); }
+      if (e.key === 'Escape') ta.blur();
+    });
+    var btn = opts.button ? E('button', { type: 'button', class: 'als-btn als-btn--sm' + (opts.reveal ? ' ls-reveal-btn' : ''), text: opts.button, onclick: function () { setAns(s, key, ta.value.trim() ? ta.value : ''); if (opts.onSubmit) opts.onSubmit(); } }) : null;
+    /* a note the learner needs (the opening question) stays visible; the general one is read out and shown on hover */
+    return E('div', { class: 'ls-guess als-field' + (opts.note ? ' has-note' : '') }, [
+      E('label', { class: 'als-sr-only', for: id, text: label }),
+      E('div', { class: 'ls-guess-row' }, [ta, btn]),
+      E('span', { class: opts.note ? 'ls-guess-note' : 'als-sr-only', id: noteId, text: note })
+    ]);
+  }
+  function letter(k) { return String.fromCharCode(65 + k); }
+  /* objectives, summaries and short lists appear in one press; longer lists one point per press */
+  function grouped(s) {
+    if (s.layout === 'objectives' || s.layout === 'summary') return true;
+    if (s.layout !== 'points') return false;
+    var ps = (s.points || []).map(pt);
+    return ps.length <= 4 && ps.every(function (p) { return !p.detail && ALS.words(p.text) <= 12; });
+  }
 
   function rich(tag, text, cls) { var n = E(tag, { class: cls || '' }); ALS.rich(n, text); return n; }
   function inlineRich(tag, text, cls) { var n = E(tag, { class: cls || '' }); ALS.rich(n, text, { inline: true }); return n; }
@@ -396,6 +597,116 @@ ALS.boot(function (lesson) {
   all.forEach(function (s) { s._words = wordsOf(s); });
 
   /* ---------- diagram engine shared by `diagram` and the visual components ---------- */
+  /* presenter notes are a string; on a plot slide `notes` is the list of annotations, which is not a note */
+  function speakerNotes(s) { return typeof s.notes === 'string' ? s.notes : ''; }
+  /* figure mark chips sit outside their box, so they never cover what it marks: just above its top edge at the
+     start, else just below it; only when neither fits (within the image, off other chips and boxes) inside the box,
+     top then bottom, and then at the end edge. If every spot collides the chip shows its number instead (the label
+     stays in the caption and the tooltip) */
+  var CHIP_SPOTS = ['is-above', 'is-under', '', 'is-below'], CHIP_ALIGN = ['', 'is-end'];
+  var CHIP_TRIES = [['is-above', ''], ['is-under', ''], ['is-above', 'is-end'], ['is-under', 'is-end'], ['', ''], ['is-below', ''], ['', 'is-end'], ['is-below', 'is-end']];
+  /* a chip must stay inside the figure, off the chips placed before it and off the other marks' boxes (a box
+     that holds or sits inside its own mark does not count); it tries the spots of its box, then its number.
+     On a narrow figure (a phone) chips show numbers: the labels are in the caption. */
+  function hit(a, b) { return a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1; }
+  function inside(a, b) { return a.left >= b.left - 1 && a.right <= b.right + 1 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1; }
+  /* a chip that shows only its number gets a line in a key under the figure (number and label), shown while its
+     mark is on screen, so the name is never lost */
+  function figKey(frame) {
+    var fig = frame.parentNode, key = $('.ls-fig-key', fig), items = [];
+    $$('.ls-fig-mark', frame).forEach(function (m, k) {
+      var c = $('.n', m);
+      if (c && c.classList.contains('is-num') && c.getAttribute('data-label') !== c.textContent) items.push({ k: k, n: c.textContent, label: c.getAttribute('data-label'), off: m.classList.contains('is-off') });
+    });
+    if (!items.length) { if (key) key.remove(); return; }
+    if (!key) { key = E('div', { class: 'ls-fig-key' }); fig.appendChild(key); }
+    key.textContent = '';
+    items.forEach(function (it) {
+      key.appendChild(E('span', { class: 'ls-fig-key-item', 'data-k': String(it.k), hidden: it.off ? '' : null }, [E('span', { class: 'n', text: it.n }), document.createTextNode(ALS.bidiText(it.label))]));
+    });
+    key.hidden = items.every(function (it) { return it.off; });
+  }
+  function syncFigKey(node) {
+    $$('.ls-fig-key', node).forEach(function (key) {
+      var marks = $$('.ls-fig-mark', key.parentNode), any = false;
+      $$('.ls-fig-key-item', key).forEach(function (it) { var m = marks[+it.getAttribute('data-k')]; it.hidden = !!m && m.classList.contains('is-off'); any = any || !it.hidden; });
+      key.hidden = !any;
+    });
+  }
+  function placeChips(frame) {
+    if (!frame || !frame.isConnected) return;
+    var done = [], fr = frame.getBoundingClientRect(), marks = $$('.ls-fig-mark', frame);
+    var boxes = marks.map(function (m) { return m.getBoundingClientRect(); });
+    marks.forEach(function (m, k) {
+      var c = $('.n', m); if (!c) return;
+      var own = boxes[k], others = boxes.filter(function (b, j) { return j !== k && b.width && !inside(own, b) && !inside(b, own); });
+      function free() {
+        var r = c.getBoundingClientRect();
+        if (r.top < fr.top - 1 || r.bottom > fr.bottom + 1 || r.left < fr.left - 1 || r.right > fr.right + 1) return false;
+        return !done.some(function (d) { return hit(r, d); }) && !others.some(function (b) { return hit(r, b); });
+      }
+      var texts = fr.width < 480 ? [String(k + 1)] : [c.getAttribute('data-label'), String(k + 1)], ok = false;
+      var clear = function () { CHIP_SPOTS.concat(CHIP_ALIGN).forEach(function (x) { if (x) c.classList.remove(x); }); };
+      for (var t = 0; t < texts.length && !ok; t++) {
+        c.textContent = texts[t];
+        for (var q = 0; q < CHIP_TRIES.length && !ok; q++) {
+          clear();
+          if (CHIP_TRIES[q][0]) c.classList.add(CHIP_TRIES[q][0]);
+          if (CHIP_TRIES[q][1]) c.classList.add(CHIP_TRIES[q][1]);
+          ok = free();
+        }
+      }
+      if (!ok) { clear(); c.textContent = String(k + 1); }
+      c.classList.toggle('is-num', c.textContent !== c.getAttribute('data-label'));
+      done.push(c.getBoundingClientRect());
+    });
+    figKey(frame);
+  }
+  /* boxes that scroll sideways: fade the hidden edge and, once per browser, say so in words */
+  var scrollHintShown = false;
+  try { scrollHintShown = localStorage.getItem('als-scroll-hint') === '1'; } catch (e) { /* private mode */ }
+  /* code with an explanation beside it moves the explanation below when a line would not fit: checked whenever the
+     slide is drawn, the code box changes width (window, panels, view) and the fonts finish loading */
+  var codeRO = window.ResizeObserver ? new ResizeObserver(function (list) {
+    list.forEach(function (en) {
+      var c = en.target, w = Math.round(en.contentRect.width);
+      if (c._alsW === w) return;
+      c._alsW = w; fitCode(c.parentNode); markScrollers(c.closest('.ls-slide'));
+    });
+  }) : null;
+  function fitCode(node) {
+    if (!node) return;
+    $$('.ls-code.has-explain', node).forEach(function (c) {
+      if (codeRO && !c._alsRO) { c._alsRO = 1; codeRO.observe(c); }
+      c.classList.remove('is-stacked');
+      var pre = $('.als-code', c);
+      if (pre && pre.scrollWidth > pre.clientWidth + 2) c.classList.add('is-stacked');
+    });
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { var n = $('#ls-current'); fitCode(n); markScrollers(n); });
+  function markScrollers(node) {
+    if (!node) return;
+    $$('.ls-svg, .ls-table-wrap, .als-code', node).forEach(function (b) {
+      var over = b.scrollWidth > b.clientWidth + 2;
+      b.classList.toggle('is-scrollx', over);
+      if (!over) return;
+      var atEnd = function () { b.classList.toggle('at-end', Math.abs(b.scrollLeft) + b.clientWidth >= b.scrollWidth - 2); };
+      atEnd();
+      if (!b._alsScroll) {
+        b._alsScroll = true;
+        b.addEventListener('scroll', function () {
+          atEnd();
+          var h = b.nextElementSibling && b.nextElementSibling.classList.contains('ls-scroll-hint') ? b.nextElementSibling : null;
+          if (h) { h.remove(); try { localStorage.setItem('als-scroll-hint', '1'); } catch (e) { /* ignore */ } }
+        }, { passive: true });
+      }
+      if (!scrollHintShown && !node.classList.contains('is-printing')) {
+        scrollHintShown = true;
+        b.insertAdjacentElement('afterend', E('div', { class: 'ls-scroll-hint als-noprint', text: T('Scroll sideways to see all of it') }));
+      }
+    });
+  }
+  window.addEventListener('resize', function () { $$('.ls-fig-frame').forEach(placeChips); fitCode($('#ls-current')); markScrollers($('#ls-current')); });
   function isDiagram(s) { return s.layout === 'diagram' || V.kinds.indexOf(s.layout) > -1; }
   function viz(s) {
     if (s._viz === undefined) {
@@ -432,10 +743,21 @@ ALS.boot(function (lesson) {
     var vb = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/);
     if (vb.length === 4) {
       var w = parseFloat(vb[2]);
-      if (isFinite(w) && w > 0) svg.style.maxWidth = w + 'px';
+      if (isFinite(w) && w > 0) { svg.style.maxWidth = w + 'px'; svg.style.setProperty('--vbw', w + 'px'); }
     }
     $$('.ls-draw, .ls-draw-linear', svg).forEach(function (el) { if (!el.getAttribute('stroke-dasharray')) el.classList.add('ls-drawable'); });
+    /* hand-drawn labels get what generated ones get: a grouped number stays one number, and on a right-to-left
+       page an ion or number keeps its order ("دخول Na⁺", not "⁺Na") */
+    if (!trusted) $$('text, tspan', svg).forEach(function (t) {
+      Array.prototype.forEach.call(t.childNodes, function (n) { if (n.nodeType === 3 && n.nodeValue.trim()) n.nodeValue = ALS.bidiText(n.nodeValue); });
+    });
     return svg;
+  }
+  /* natural width of a drawing (its viewBox), to decide whether the explanation can sit beside it */
+  function figWidth(s) {
+    var src = s.layout === 'diagram' ? String(s.svg || '') : String(viz(s).svg || '');
+    var m = src.match(/viewBox=["']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)/);
+    return m ? +m[1] : 0;
   }
   function byId(svg, id) { return svg.querySelector('[id="' + String(id).replace(/["\\]/g, '') + '"]'); }
 
@@ -446,8 +768,8 @@ ALS.boot(function (lesson) {
   }
   function baseStepCount(s) {
     switch (s.layout) {
-      case 'points': case 'summary': case 'objectives': return s.points.length;
-      case 'steps': return Math.max(1, (s.given ? 1 : 0) + rows(s).length + (s.result ? 1 : 0));
+      case 'points': case 'summary': case 'objectives': return grouped(s) ? 1 : s.points.length;
+      case 'steps': return Math.max(1, (s.given ? 1 : 0) + rows(s).reduce(function (a, r) { return a + (r.predict ? 2 : 1); }, 0) + (s.result ? 1 : 0));
       case 'code': return Math.max(1, (s.highlight || []).length, (s.explain_steps || (Array.isArray(s.explain) ? s.explain : [])).length);
       case 'compare': return s.columns.length;
       case 'check': case 'recall': return 2;
@@ -455,7 +777,7 @@ ALS.boot(function (lesson) {
       case 'definition': return s.example ? 2 : 1;
       case 'formula': return 1 + (s.parts || []).length;
       case 'table': return s.reveal === 'all' ? 1 : Math.max(1, s.rows.length);
-      case 'pitfall': return s.why ? 3 : 2;
+      case 'pitfall': return 2 + (s.why ? 1 : 0) + (s.ask ? 1 : 0);
       case 'figure': return 1 + (s.marks || []).length;
       default: return isDiagram(s) ? Math.max(1, dsteps(s).length) : 1;
     }
@@ -492,7 +814,7 @@ ALS.boot(function (lesson) {
   var build = {
     title: function (s) {
       return E('div', { class: 'ls-title' }, [
-        s.kicker || lesson.module ? E('div', { class: 'als-kicker', text: s.kicker || lesson.module }) : null,
+        s.kicker || moduleName() ? E('div', { class: 'als-kicker', text: s.kicker || moduleName() }) : null,
         E('h1', { class: 'als-h1', html: ALS.md(s.title || lesson.title, { inline: true }) }),
         s.subtitle || lesson.subtitle ? E('p', { class: 'als-sub', html: ALS.md(s.subtitle || lesson.subtitle, { inline: true }) }) : null,
         E('div', { class: 'ls-title-meta' }, [
@@ -505,11 +827,12 @@ ALS.boot(function (lesson) {
       ]);
     },
     points: function (s, mark, cls) {
-      var ul = E('ul', { class: 'ls-points ls-big' + (cls ? ' ' + cls : '') });
+      var ul = E('ul', { class: 'ls-points ls-big' + (cls ? ' ' + cls : '') }), one = grouped(s);
       s.points.forEach(function (p, k) {
         p = pt(p);
         var body = E('div', {}, [inlineRich('div', p.text), p.detail ? rich('div', p.detail, 'ls-detail') : null]);
-        ul.appendChild(stepEl(E('li', {}, [E('span', { class: 'n', text: mark || String(k + 1).padStart(2, '0') }), body])));
+        var li = E('li', {}, [E('span', { class: 'n', 'aria-hidden': 'true', text: mark || String(k + 1).padStart(2, '0') }), body]);
+        ul.appendChild(one ? li : stepEl(li));
       });
       return ul;
     },
@@ -525,25 +848,37 @@ ALS.boot(function (lesson) {
     },
     steps: function (s) {
       var wrap = E('div', { class: 'ls-deriv' });
-      if (s.given) wrap.appendChild(stepEl(rich('div', '**' + T('Given') + '.** ' + s.given, 'als-callout ls-given')));
+      if (s.given) wrap.appendChild(stepEl(rich('div', labelled(T('Given'), s.given), 'als-callout ls-given')));
       var rlist = rows(s);
       var numbered = rlist.length > 1 && !rlist.some(function (row) { return /^\s*(?:\*\*|\*)?\d+[.)]/.test(row.text || ''); });
       rlist.forEach(function (row, k) {
         var body = E('div', { class: 'ls-deriv-body' });
         if (row.text) body.appendChild(inlineRich('div', row.text, 't'));
-        if (row.math) { var m = E('div', { class: 'm' }); ALS.rich(m, '$$' + ALS.tex(row.math) + '$$'); body.appendChild(m); }
-        if (row.why) body.appendChild(inlineRich('div', row.why, 'w'));
+        var shown = body;
+        if (row.predict) {
+          /* the learner predicts first; the next press shows the working and the reason together */
+          body.appendChild(E('div', { class: 'ls-predict' }, [
+            E('div', { class: 'als-kicker', text: T('Your turn') }),
+            inlineRich('div', row.predict),
+            guessField(s, 'p' + (s.steps || []).indexOf(row), T('My prediction'))
+          ]));
+          shown = stepEl(E('div', { class: 'ls-deriv-reveal' }));
+          body.appendChild(shown);
+        }
+        if (row.math) { var m = E('div', { class: 'm' }); ALS.rich(m, '$$' + ALS.tex(row.math) + '$$'); shown.appendChild(m); }
+        if (row.why) shown.appendChild(inlineRich('div', row.why, 'w'));
         var r = E('div', { class: 'ls-deriv-row' + (numbered ? ' has-num' : '') },
           numbered ? [E('span', { class: 'n', text: String(k + 1).padStart(2, '0') }), body] : [body]);
         wrap.appendChild(stepEl(r));
       });
-      if (s.result) wrap.appendChild(stepEl(rich('div', '**' + T('Result') + '.** ' + s.result, 'als-callout als-callout--good ls-result')));
+      if (s.result) wrap.appendChild(stepEl(rich('div', labelled(T('Result'), s.result), 'als-callout als-callout--good ls-result')));
       return wrap;
     },
     diagram: function (s) {
       var box = E('div', { class: 'ls-svg' + ((s.focus !== false) ? ' has-focus' : '') });
       var svg = s.layout === 'diagram' ? prepSvg(s.svg, false) : prepSvg(viz(s).svg, true);
-      if (svg) box.appendChild(svg); else box.appendChild(E('p', { class: 'als-muted', text: T('Diagram could not be displayed.') }));
+      var alt = null;
+      if (svg) { alt = labelSvg(svg, s); box.appendChild(svg); } else box.appendChild(E('p', { class: 'als-muted', text: T('Diagram could not be displayed.') }));
       var stack = E('div', { class: 'ls-cap-stack' }), caps = s.captions || [], groups = dsteps(s);
       if (caps.length > 1) {
         caps.forEach(function (c, j) {
@@ -553,18 +888,21 @@ ALS.boot(function (lesson) {
         });
       }
       stack.appendChild(E('div', { class: 'ls-caption als-rich' }));
-      return E('div', { class: 'ls-diagram' }, [box, stack]);
+      return E('div', { class: 'ls-diagram' }, [box, alt, stack]);
     },
     figure: function (s) {
       var frame = E('div', { class: 'ls-fig-frame' }, [E('img', { src: s.image, alt: s.alt || s.title || '' })]);
       var marks = s.marks || [];
       marks.forEach(function (m, k) {
         frame.appendChild(E('div', { class: 'ls-fig-mark', style: 'left:' + (+m.x) + '%;top:' + (+m.y) + '%;width:' + (+m.w) + '%;height:' + (+m.h) + '%' },
-          [E('span', { class: 'n', text: m.label || String(k + 1) })]));
+          [E('span', { class: 'n', 'data-label': m.label || String(k + 1), title: m.label || '', text: m.label || String(k + 1) })]));
       });
+      var place = function () { placeChips(frame); };
+      frame.firstChild.addEventListener('load', place);
+      setTimeout(place, 0);
       var stack = E('div', { class: 'ls-cap-stack' });
-      if (marks.length) {
-        [s.caption || ''].concat(marks.map(function (m, j) { return '**' + (m.label || j + 1) + '.** ' + (m.text || ''); })).forEach(function (txt) {
+      if (marks.length || (s.captions || []).length) {
+        figCaps(s).forEach(function (txt) {
           if (!txt) return;
           var sz = E('div', { class: 'ls-caption ls-cap-sizer als-rich', 'aria-hidden': 'true' });
           ALS.rich(sz, txt);
@@ -597,15 +935,28 @@ ALS.boot(function (lesson) {
       return E('div', { class: 'ls-table-wrap' }, [t]);
     },
     pitfall: function (s) {
-      var kids = [stepEl(rich('div', '**' + T('Common mistake') + '.** ' + s.wrong, 'als-callout als-callout--bad ls-big'))];
-      if (s.why) kids.push(stepEl(rich('div', '**' + T('Why it fails') + '.** ' + s.why, 'als-callout ls-big')));
-      kids.push(stepEl(rich('div', '**' + T('Correct') + '.** ' + s.right, 'als-callout als-callout--good ls-big')));
+      /* order: the wrong belief, flagged in words; the learner's turn (ask); why it fails; the right idea */
+      var wrong = E('div', { class: 'als-callout als-callout--bad ls-big' }, [
+        E('div', { class: 'ls-notright', html: ALS.icon('x') + '<span>' + ALS.esc(T('This is not right')) + '</span>' }),
+        rich('div', labelled(T('Common mistake'), s.wrong))
+      ]);
+      var kids = [stepEl(wrong)];
+      if (s.ask) kids.push(stepEl(E('div', { class: 'als-callout als-callout--neutral ls-ask' }, [
+        E('div', { class: 'als-kicker', text: T('Your turn') }), inlineRich('div', s.ask, 'ls-big'), guessField(s, 'ask', T('My answer'))
+      ])));
+      if (s.why) kids.push(stepEl(rich('div', labelled(T('Why it fails'), s.why), 'als-callout ls-big')));
+      kids.push(stepEl(rich('div', labelled(T('Correct'), s.right), 'als-callout als-callout--good ls-big')));
       return E('div', { class: 'ls-pitfall' }, kids);
     },
     recall: function (s) {
+      if (s.pre) {
+        return E('div', {}, [E('div', { class: 'als-kicker', text: T('Opening question') }), inlineRich('div', s.question, 'ls-big'),
+          guessField(s, 'guess', T('My guess'), { button: T('Save my guess'), note: T('Not graded. The answer comes later in this lesson.'), onSubmit: function () { st.step = 1; applySteps(true); } }),
+          stepEl(preDone(s))]);
+      }
       return E('div', {}, [E('div', { class: 'als-kicker', text: T('Recall') }), inlineRich('div', s.question, 'ls-big'),
-        E('p', { class: 'als-muted ls-hint', text: T('Answer in your head or aloud, then press {0}', FWD) }),
-        stepEl(rich('div', '**' + T('Answer') + '.** ' + s.answer, 'als-callout als-callout--good ls-big'))]);
+        guessField(s, 'text', T('My guess'), { button: T('Show answer'), reveal: true, onSubmit: function () { if (st.step < 1) { st.step = 1; applySteps(true); } } }),
+        stepEl(rich('div', labelled(T('Answer'), s.answer), 'als-callout als-callout--good ls-big'))]);
     },
     code: function (s) {
       var lines = ALS.highlight(s.code, s.lang);
@@ -643,15 +994,20 @@ ALS.boot(function (lesson) {
       ]);
     },
     check: function (s) {
-      var opts = E('div', { class: 'ls-options' });
-      var fb = stepEl(E('div', { class: 'als-callout als-callout--info', style: 'margin-top:1rem' }));
+      var opts = E('div', { class: 'ls-options', role: 'group', 'aria-label': T('Options') });
       s.options.forEach(function (o, k) {
-        opts.appendChild(E('button', { type: 'button', class: 'als-btn ls-option', 'data-k': String(k), onclick: function (e) { e.stopPropagation(); answerCheck(s, k); } }, [
-          E('span', { class: 'als-mono als-faint', text: String.fromCharCode(65 + k) }),
-          E('span', { class: 'ls-option-text als-rich', html: ALS.md(o, { inline: true }) })
+        opts.appendChild(E('button', { type: 'button', class: 'als-btn ls-option', 'data-k': String(k), onclick: function (e) { e.stopPropagation(); if (s.pre) guessCheck(s, k); else answerCheck(s, k); } }, [
+          E('span', { class: 'ls-option-key', text: letter(k) }),
+          E('span', { class: 'ls-option-text als-rich', html: ALS.md(o, { inline: true }) }),
+          E('span', { class: 'ls-opt-tags' })
         ]));
       });
-      ALS.rich(fb, '**' + T('Answer') + ': ' + String.fromCharCode(65 + s.answer) + '.** ' + (typeof s.explain === 'string' ? s.explain : ''));
+      if (s.pre) {
+        return E('div', {}, [E('div', { class: 'als-kicker', text: T('Opening question') }), inlineRich('div', s.question, 'ls-big'),
+          E('p', { class: 'als-muted ls-hint', text: T('Pick the answer you think is right. You will see the answer later in this lesson.') }),
+          opts, stepEl(preDone(s))]);
+      }
+      var fb = stepEl(E('div', { class: 'als-callout als-callout--info ls-check-fb', role: 'status', style: 'margin-top:1rem' }));
       return E('div', {}, [E('div', { class: 'als-kicker', text: T('Quick check') }), inlineRich('div', s.question, 'ls-big'), opts, fb]);
     },
     timeline: function (s) {
@@ -663,25 +1019,118 @@ ALS.boot(function (lesson) {
     },
     definition: function (s) {
       var kids = [E('div', { class: 'als-kicker', text: s.kind || T('Definition') }), E('div', { class: 'ls-term', html: ALS.md(s.term, { inline: true }) }), rich('div', s.definition, 'ls-def')];
-      if (s.example) kids.push(stepEl(rich('div', '**' + T('Example') + '.** ' + s.example, 'als-callout ls-example')));
+      if (s.example) kids.push(stepEl(rich('div', labelled(T('Example'), s.example), 'als-callout ls-example')));
       return E('div', {}, kids);
     }
   };
   V.kinds.forEach(function (k) { build[k] = build.diagram; });
 
-  function answerCheck(s, k) {
-    var node = $('#ls-current');
-    $$('.ls-option', node).forEach(function (b) {
-      var bk = +b.getAttribute('data-k');
-      b.classList.toggle('is-right', bk === s.answer);
-      b.classList.toggle('is-wrong', bk === k && k !== s.answer);
-      b.disabled = true;
+  function chip(cls, icon, text) { return E('span', { class: 'als-chip ' + cls, html: (icon ? ALS.icon(icon) : '') + '<span>' + ALS.esc(text) + '</span>' }); }
+  /* a checked question: the chosen option says "Your answer", the key says "Correct answer" (icon + words) */
+  function markCheck(node, s, pick) {
+    $$('.ls-option', node).forEach(function (opt) {
+      var bk = +opt.getAttribute('data-k'), tags = $('.ls-opt-tags', opt);
+      opt.classList.remove('is-right', 'is-wrong', 'is-chosen');
+      if (bk === s.answer) opt.classList.add('is-right');
+      if (bk === pick && pick !== s.answer) opt.classList.add('is-wrong');
+      if (bk === pick) opt.classList.add('is-chosen');
+      opt.disabled = true;
+      tags.innerHTML = '';
+      if (bk === pick) tags.appendChild(chip(pick === s.answer ? 'als-chip--good' : 'als-chip--bad', pick === s.answer ? 'check' : 'x', T('Your answer')));
+      if (bk === s.answer && pick !== s.answer) tags.appendChild(chip('als-chip--good', 'check', T('Correct answer')));
     });
+  }
+  function checkFeedback(s, pick) {
+    var fb = Array.isArray(s.feedback) ? s.feedback : [], out = [];
+    function why(k) { return fb[k] ? ' ' + fb[k] : ''; }
+    if (pick == null) out.push('**' + T('Answer') + ': ' + letter(s.answer) + '.**' + why(s.answer));
+    else if (pick === s.answer) out.push('**' + T('Your answer ({0}) is correct.', letter(pick)) + '**' + why(pick));
+    else {
+      out.push('**' + T('Your answer ({0}) is not correct.', letter(pick)) + '**' + why(pick));
+      out.push('**' + T('Correct answer: {0}.', letter(s.answer)) + '**' + why(s.answer));
+    }
+    if (typeof s.explain === 'string' && s.explain) out.push(s.explain);
+    return out.join('\n\n');
+  }
+  function answerCheck(s, k) {
+    setAns(s, 'pick', k);
     st.step = 1; applySteps(true);
+  }
+  /* opening question: the guess is stored, nothing is marked right or wrong */
+  function guessCheck(s, k) {
+    setAns(s, 'guess', k);
+    st.step = 1; applySteps(true);
+  }
+  function markGuess(node, s) {
+    var g = ans(s).guess;
+    $$('.ls-option', node).forEach(function (b) {
+      var bk = +b.getAttribute('data-k'), tags = $('.ls-opt-tags', b);
+      b.classList.toggle('is-guess', bk === g);
+      b.setAttribute('aria-pressed', String(bk === g));
+      tags.innerHTML = '';
+      if (bk === g) tags.appendChild(chip('', 'pencil', T('Your guess')));
+    });
+  }
+  function preDone(s) {
+    return E('div', { class: 'als-callout als-callout--neutral ls-pre-done', role: 'status', style: 'margin-top:1rem' });
+  }
+  function paintPreDone(node, s) {
+    var box = $('.ls-pre-done', node); if (!box) return;
+    var g = ans(s).guess, has = g != null && g !== '';
+    ALS.rich(box, has
+      ? '**' + T('Guess saved. The answer comes later in this lesson.') + '** ' + T('A wrong guess is expected here: guessing first helps you remember the answer.')
+      : '**' + T('No guess saved yet.') + '** ' + T('You can still make one, or go on.'));
+  }
+  /* a slide that answers an opening question shows the learner's saved guess beside the answer */
+  function resolveCard(s) {
+    var q = slideById[s.resolves];
+    if (!q || (q.layout !== 'check' && q.layout !== 'recall')) return null;
+    var g = ans(q).guess, has = g != null && g !== '', lines = [];
+    lines.push('**' + T('Opening question') + ':** ' + q.question);
+    if (q.layout === 'check') {
+      lines.push('**' + T('Your guess') + ':** ' + (has ? letter(+g) + '. ' + (q.options[+g] || '') : T('You did not save a guess.')));
+      lines.push('**' + T('Answer') + ':** ' + letter(q.answer) + '. ' + (q.options[q.answer] || ''));
+      var fb = Array.isArray(q.feedback) ? q.feedback : [];
+      if (has && +g !== q.answer && fb[+g]) lines.push(fb[+g]);
+      if (typeof q.explain === 'string' && q.explain) lines.push(q.explain);
+    } else {
+      lines.push('**' + T('Your guess') + ':** ' + (has ? String(g) : T('You did not save a guess.')));
+      lines.push('**' + T('Answer') + ':** ' + q.answer);
+    }
+    var body = E('div', { class: 'als-rich' });
+    ALS.rich(body, lines.join('\n\n'));
+    return E('div', { class: 'als-callout als-callout--info ls-resolve', role: 'region', 'aria-label': T('Your opening guess') }, [
+      E('div', { class: 'als-callout-title', html: ALS.icon('pencil') + '<span>' + ALS.esc(T('Your opening guess')) + '</span>' }), body
+    ]);
+  }
+
+  /* text alternatives for a drawing: role="img" with a <title> and <desc> built from the slide's own data
+     (title or `alt`, a summary of the figure, every step caption), plus, for components, a structure that
+     assistive technology can browse (a table for grids and bars, nested lists for flows and trees). */
+  var svgN = 0;
+  function svgText(tag, text, id) {
+    var n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    n.setAttribute('id', id); n.textContent = text;
+    return n;
+  }
+  function labelSvg(svg, s) {
+    var n = ++svgN, tId = 'ls-svg-t' + n, dId = 'ls-svg-d' + n;
+    var title = ALS.plain(s.alt || s.title || slideTitle(s) || '');
+    var desc = V.describe ? V.describe(s) : '';
+    var caps = (s.captions || []).map(function (c, j) { return T('Step') + ' ' + (j + 1) + ': ' + ALS.plain(c); });
+    if (s.caption) caps.unshift(ALS.plain(s.caption));
+    svg.setAttribute('role', 'img');
+    svg.insertBefore(svgText('desc', [desc].concat(caps).filter(Boolean).join(' '), dId), svg.firstChild);
+    svg.insertBefore(svgText('title', title, tId), svg.firstChild);
+    svg.setAttribute('aria-labelledby', tId);
+    svg.setAttribute('aria-describedby', dId);
+    var html = V.altHtml && s.layout !== 'diagram' ? V.altHtml(s) : '';
+    return html ? E('div', { class: 'als-sr-only ls-alt', html: html }) : null;
   }
 
   function paintCap(el, txt, stepIdx, total, hasSteps) {
-    if (txt && total > 1 && hasSteps) {
+    if (!txt) { el.innerHTML = ''; return; } // an empty caption box is hidden by :empty
+    if (total > 1 && hasSteps) {
       el.innerHTML = '<span class="ls-caption-step">' + ALS.esc(T('Step') + ' ' + (stepIdx + 1) + ' / ' + total) + '</span>' + ALS.md(txt, { inline: true });
       el.classList.add('als-rich');
       ALS.renderMath(el);
@@ -689,6 +1138,49 @@ ALS.boot(function (lesson) {
       ALS.rich(el, txt || '');
     }
   }
+
+  /* A drawing gets the height that is left once the heading above it and the caption stack below it are on
+     screen, so the title, the drawing and the current step's caption are seen together; long explanation prose
+     sits beside or below and is what scrolls. The floor keeps labels readable (a drawing is not scaled below
+     0.97 of its viewBox, about 13.6px for 14px labels) but is never more than the old fixed share, 56vh, so a
+     tall tree still scales as before; when even the floor does not fit, the render check reports the slide.
+     Print keeps the fixed share. */
+  var FIG_MIN = 240;
+  function fitFigure(node) {
+    if (!node || st.overview) return;
+    var el = $('.ls-svg svg, .ls-fig-frame img', node); if (!el) return;
+    var inner = $('.ls-inner', node), diag = el.closest('.ls-diagram'), block = diag || el.closest('.ls-primary');
+    if (!inner || !block) return;
+    if (diag) diag.classList.remove('is-side-cap');
+    var topBar = $('.als-topbar'), dock = $('.als-dock'), stage = $('#ls-stage');
+    var y0 = topBar && topBar.offsetHeight ? topBar.getBoundingClientRect().bottom : 0;
+    var y1 = dock && dock.offsetHeight ? dock.getBoundingClientRect().top : window.innerHeight;
+    var pad = stage ? parseFloat(getComputedStyle(stage).paddingTop) || 0 : 0;
+    var r = el.getBoundingClientRect(), b = block.getBoundingClientRect();
+    if (!r.height) return;
+    var above = r.top - inner.getBoundingClientRect().top, below = Math.max(0, b.bottom - r.bottom);
+    var room = Math.floor(y1 - y0 - pad - above - below - 8);
+    var vb = el.viewBox && el.viewBox.baseVal, floor = Math.min(vb && vb.height ? vb.height * 0.97 : FIG_MIN, window.innerHeight * 0.56);
+    var h = Math.max(FIG_MIN, floor, room), card = el.closest('.ls-svg'), cap = diag && $('.ls-cap-stack', diag);
+    if (room < floor && card && cap && vb && vb.height && window.innerWidth >= 820) {
+      /* side by side: the drawing may use the full height left, the caption takes the rest of the width */
+      var c = card.getBoundingClientRect(), cs = getComputedStyle(card), padB = Math.max(0, c.bottom - r.bottom);
+      var padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth);
+      /* as tall as the space left allows and as wide as leaves 260px (plus the gap) for the caption, but never
+         below the readable floor */
+      var byH = Math.min(Math.floor(y1 - y0 - pad - above - padB - 8), vb.height * 1.25);
+      var byW = (diag.getBoundingClientRect().width - 275 - padX) * vb.height / vb.width;
+      var hs = Math.max(floor, Math.min(byH, byW));
+      var w = vb.width * hs / vb.height + padX;
+      if (byW >= floor) {
+        diag.classList.add('is-side-cap');
+        diag.style.setProperty('--ls-fig-w', Math.ceil(w) + 'px');
+        h = hs;
+      }
+    }
+    node.style.setProperty('--ls-fig-max', Math.round(h) + 'px');
+  }
+  window.addEventListener('resize', function () { fitFigure($('#ls-current')); });
 
   function ensureVisible(el) {
     if (!el || !el.getBoundingClientRect || st.all) return;
@@ -705,7 +1197,7 @@ ALS.boot(function (lesson) {
       delta = r.top - topSafe;
     }
     if (Math.abs(delta) > 4) {
-      try { window.scrollBy({ top: delta, behavior: 'smooth' }); } catch (e) { window.scrollBy(0, delta); }
+      try { window.scrollBy({ top: delta, behavior: document.documentElement.classList.contains('als-still') ? 'auto' : 'smooth' }); } catch (e) { window.scrollBy(0, delta); }
     }
   }
 
@@ -717,8 +1209,8 @@ ALS.boot(function (lesson) {
     if (s.intuition) {
       var dInt = E('details', { class: 'ls-drawer ls-drawer-intuition' }, [
         E('summary', {}, [
-          E('span', { class: 'als-kicker', style: 'margin:0' }, [E('span', { class: 'ls-caret', text: '▸' }), document.createTextNode(T('Intuition'))]),
-          E('span', { class: 'als-beyond', title: T('An analogy or example from the tutor, not from your material'), text: T("tutor's own") })
+          E('span', { class: 'als-kicker', style: 'margin:0' }, [E('span', { class: 'ls-caret', 'aria-hidden': 'true', text: '▸' }), document.createTextNode(T('Intuition'))]),
+          E('span', { class: 'als-row', style: 'gap:.35rem' }, [E('span', { class: 'als-chip ls-print-only', text: T('Optional') }), E('span', { class: 'als-beyond', 'data-tip': T('An analogy or example from the tutor, not from your material'), text: T("tutor's own") })])
         ]),
         E('div', { class: 'ls-drawer-body' }, [rich('div', s.intuition)])
       ]);
@@ -728,8 +1220,8 @@ ALS.boot(function (lesson) {
     if (s.bridge) {
       var dBr = E('details', { class: 'ls-drawer ls-drawer-bridge' }, [
         E('summary', {}, [
-          E('span', { class: 'als-kicker', style: 'margin:0' }, [E('span', { class: 'ls-caret', text: '▸' }), document.createTextNode(T('Background'))]),
-          E('span', { class: 'als-beyond', title: T('Brief context added beyond your course material'), text: T('beyond your notes') })
+          E('span', { class: 'als-kicker', style: 'margin:0' }, [E('span', { class: 'ls-caret', 'aria-hidden': 'true', text: '▸' }), document.createTextNode(T('Background'))]),
+          E('span', { class: 'als-row', style: 'gap:.35rem' }, [E('span', { class: 'als-chip ls-print-only', text: T('Optional') }), E('span', { class: 'als-beyond', 'data-tip': T('Brief context added beyond your course material'), text: T('beyond your notes') })])
         ]),
         E('div', { class: 'ls-drawer-body' }, [rich('div', s.bridge)])
       ]);
@@ -739,33 +1231,66 @@ ALS.boot(function (lesson) {
     return kids.length ? E('div', { class: 'ls-aside' }, kids) : null;
   }
 
-  var OWN_HEAD = { title: 1, quote: 1, definition: 1, check: 1, recall: 1, section: 1 };
+  /* layouts that draw their own heading. check and recall keep their title out of the slide (it could give the answer
+     away); the title still names the slide in the outline and in the live-region announcement (slideTitle). */
+  var OWN_HEAD = { title: 1, check: 1, recall: 1, section: 1 };
+  /* figure step texts: step 1 shows the whole figure (captions[0], else caption), step k+1 mark k (captions[k],
+     else the mark's label and text) */
+  function figCaps(s) {
+    var caps = s.captions || [], marks = s.marks || [];
+    return [caps[0] || s.caption || ''].concat(marks.map(function (m, j) {
+      return caps[j + 1] || (m.text || m.label ? '**' + (m.label || j + 1) + '.** ' + (m.text || '') : '');
+    }));
+  }
+  /* rough natural width of a table: the longest word or cell per column at about 9px a character, plus padding */
+  function tableWidth(s) {
+    var cols = [];
+    [s.columns || []].concat(s.rows || []).forEach(function (r) {
+      (r || []).forEach(function (c, k) {
+        var t = ALS.plain(String(c == null ? '' : c)), longest = Math.max.apply(null, t.split(/\s+/).map(function (w) { return w.length; }).concat([0]));
+        cols[k] = Math.max(cols[k] || 0, Math.min(t.length, 22), longest);
+      });
+    });
+    return cols.reduce(function (a, n) { return a + n * 9 + 26; }, 0);
+  }
   function slideNode(s, idx, forPrint) {
-    var side = s.layout === 'title' || s.layout === 'section' ? null : aside(s, forPrint);
-    var inner = E('div', { class: 'ls-inner' + (side ? ' is-wide' : '') });
+    var side = s.layout === 'title' || s.layout === 'section' || s.pre ? null : aside(s, forPrint);
+    /* wide content keeps the full width and the explanation goes under it: a wide drawing, code (it needs its
+       columns, with the step text beside it), and a table wider than about 560px */
+    var wideFig = side && ((isDiagram(s) && figWidth(s) > 520) || s.layout === 'code' || (s.layout === 'table' && tableWidth(s) > 560));
+    var inner = E('div', { class: 'ls-inner' + (side ? ' is-wide' : '') + (wideFig ? ' has-wide-fig' : '') });
     if (!OWN_HEAD[s.layout]) {
-      var kick = (lesson.module ? lesson.module + ' · ' : '') + String(idx + 1).padStart(2, '0');
+      var modId = moduleName();
+      var kick = (modId ? modId + ' · ' : '') + String(idx + 1).padStart(2, '0');
       if (s.level && s.level !== 'core') kick += ' · ' + T(depthName(s.level));
       inner.appendChild(E('div', { class: 'als-kicker', style: 'margin-bottom:.4rem', text: kick }));
       if (s.title) inner.appendChild(E('h2', { class: 'als-h2', html: ALS.md(s.title, { inline: true }) }));
     }
-    if (!forPrint && stepCount(s) > 1) inner.appendChild(E('div', { class: 'ls-dots als-noprint', 'aria-label': 'Slide build steps' }));
+    if (!forPrint && stepCount(s) > 1) inner.appendChild(E('div', { class: 'ls-dots als-noprint', role: 'group', 'aria-label': T('Slide build steps') }));
     if (s.lead && s.layout !== 'title' && s.layout !== 'section') inner.appendChild(rich('div', s.lead, 'ls-lead'));
     var b = build[s.layout] || build.points;
-    inner.appendChild(E('div', { class: 'ls-body' + (side ? ' has-aside' : '') }, [E('div', { class: 'ls-primary' }, [b(s)]), side]));
+    inner.appendChild(E('div', { class: 'ls-body' + (side ? ' has-aside' : '') + (wideFig ? ' is-stacked' : '') }, [E('div', { class: 'ls-primary' }, [b(s)]), side]));
     if (!forPrint && hasSynthesis(s)) {
+      var keyHint = function (k) { return ALS.shortcutsOn() ? ' (' + k + ')' : ''; };
       var peekKids = [
-        E('button', { type: 'button', class: 'ls-peek-btn', onclick: function () { st.peek = true; applySteps(false); } }, [document.createTextNode('▸ ' + T('Show explanation now') + ' (X)')])
+        E('button', { type: 'button', class: 'als-btn als-btn--sm ls-peek-btn', onclick: function () { st.peek = true; applySteps(false); } }, [document.createTextNode(T('Show explanation now') + keyHint('X'))])
       ];
-      if (s.intuition) peekKids.push(E('button', { type: 'button', class: 'ls-peek-btn', onclick: function () { st.peek = true; applySteps(false); var d = $('.ls-drawer-intuition', $('#ls-current')); if (d) d.setAttribute('open', ''); } }, [document.createTextNode('▸ ' + T('Intuition') + ' (I)')]));
-      if (s.bridge) peekKids.push(E('button', { type: 'button', class: 'ls-peek-btn', onclick: function () { st.peek = true; applySteps(false); var d = $('.ls-drawer-bridge', $('#ls-current')); if (d) d.setAttribute('open', ''); } }, [document.createTextNode('▸ ' + T('Background') + ' (B)')]));
+      if (s.intuition) peekKids.push(E('button', { type: 'button', class: 'als-btn als-btn--sm ls-peek-btn', onclick: function () { st.peek = true; applySteps(false); var d = $('.ls-drawer-intuition', $('#ls-current')); if (d) d.setAttribute('open', ''); } }, [document.createTextNode(T('Intuition') + keyHint('I'))]));
+      if (s.bridge) peekKids.push(E('button', { type: 'button', class: 'als-btn als-btn--sm ls-peek-btn', onclick: function () { st.peek = true; applySteps(false); var d = $('.ls-drawer-bridge', $('#ls-current')); if (d) d.setAttribute('open', ''); } }, [document.createTextNode(T('Background') + keyHint('B'))]));
       peekKids.push(E('span', { class: 'ls-peek-hint', text: T('Press {0} to reveal one piece at a time', FWD) }));
       inner.appendChild(E('div', { class: 'ls-peek-bar als-noprint' }, peekKids));
     }
-    if (s.takeaway) inner.appendChild(E('div', { class: 'ls-takeaway' }, [E('span', { class: 'als-kicker', text: T('Key point') }), inlineRich('div', s.takeaway)]));
+    if (s.resolves) { var rc = resolveCard(s); if (rc) inner.appendChild(rc); }
+    if (s.takeaway && !s.pre) {
+      var tk = E('div', { class: 'ls-takeaway' }, [E('span', { class: 'als-kicker', text: T('Key point') }), inlineRich('div', s.takeaway)]);
+      /* on paper the key point joins the last column of the slide body, so "keep it with what comes before" can
+         move the block before it along (a page break between two whole slide parts cannot be pulled back) */
+      var lastCol = forPrint && !s.resolves ? (side || $('.ls-body > .ls-primary', inner)) : null;
+      (lastCol || inner).appendChild(tk);
+    }
     var prov = ALS.provenance(s);
     if (prov) { prov.style.marginTop = '1.25rem'; inner.appendChild(prov); }
-    return E('section', { class: 'ls-slide' + (forPrint ? ' ls-print-slide' : ''), 'aria-roledescription': 'slide', 'aria-label': T('Slide') + ' ' + (idx + 1) + ' / ' + slides.length }, [inner]);
+    return E('section', { class: 'ls-slide' + (forPrint ? ' ls-print-slide' : ''), 'data-slide-id': s.id || null, 'aria-roledescription': T('slide'), 'aria-label': T('Slide') + ' ' + (idx + 1) + ' / ' + slides.length }, [inner]);
   }
 
   /* ---------- step application ---------- */
@@ -782,7 +1307,8 @@ ALS.boot(function (lesson) {
           p.ids.forEach(function (id) {
             if (p.op === 'mark') { if (k === dStep && !inSynth) mark[id] = 1; return; }
             if (!(id in first)) first[id] = p.op;
-            if (k <= dStep) state[id] = p.op === 'show';
+            // steps accumulate: a later "-id" never removes a part the learner has already seen
+            if (k <= dStep && p.op === 'show') state[id] = true;
             if (k === dStep && p.op === 'show' && !inSynth) { cur[id] = 1; if (!(id in curOrder)) curOrder[id] = curSeq++; }
           });
         });
@@ -840,12 +1366,14 @@ ALS.boot(function (lesson) {
       (function (kk) {
         var isSynthDot = synth && kk === tot - 1;
         var cls = 'ls-dot' + (isSynthDot ? ' is-synth-dot' : '') + (kk === st.step ? ' is-now' : (kk < st.step ? ' is-done' : ''));
-        var b = E('button', { type: 'button', class: cls, title: isSynthDot ? 'Explanation & Key Point' : ('Step ' + (kk + 1)), onclick: function () { st.step = kk; applySteps(true); } });
-        if (isSynthDot) b.textContent = '★ ' + T('Summary');
+        var lbl = isSynthDot ? (s.takeaway ? T('Synthesis & Takeaway') : T('Explanation')) : T('Step') + ' ' + (kk + 1) + ' / ' + base;
+        var b = E('button', { type: 'button', class: cls, 'aria-label': lbl, 'data-tip': lbl, 'aria-current': kk === st.step ? 'step' : null, onclick: function () { st.step = kk; applySteps(true); } });
+        if (isSynthDot) b.textContent = s.takeaway ? T('Summary') : T('Explanation');
         box.appendChild(b);
       })(k);
     }
-    box.appendChild(E('span', { class: 'ls-dots-lbl', text: (synth && st.step >= base) ? T('Synthesis & Takeaway') : (T('Step') + ' ' + Math.min(st.step + 1, base) + ' / ' + base) }));
+    /* the synthesis dot names itself; the trailing label only counts the building steps (one marker, not two) */
+    if (!(synth && st.step >= base)) box.appendChild(E('span', { class: 'ls-dots-lbl', text: T('Step') + ' ' + Math.min(st.step + 1, base) + ' / ' + base }));
   }
 
   function applySteps(shouldScroll) {
@@ -863,15 +1391,26 @@ ALS.boot(function (lesson) {
     if (inSynth || st.all) showUpTo = steps.length;
     var activeStep = null;
     steps.forEach(function (el, k) {
-      var isCur = k === showUpTo - 1 && !st.all && !inSynth;
-      el.classList.toggle('is-hidden', k >= showUpTo);
+      var isCur = k === showUpTo - 1 && !st.all && !inSynth, hidden = k >= showUpTo;
+      el.classList.toggle('is-hidden', hidden);
       el.classList.toggle('is-current', isCur);
       el.classList.toggle('is-past', k < showUpTo - 1 && !st.all && !inSynth);
+      // steps not yet revealed are out of the tab order and hidden from screen readers
+      el.inert = hidden;
+      if (hidden) el.setAttribute('aria-hidden', 'true'); else el.removeAttribute('aria-hidden');
       if (isCur) activeStep = el;
     });
-    if (s.layout === 'check' && pStep >= 1) {
-      $$('.ls-option', node).forEach(function (b) { b.disabled = true; if (+b.getAttribute('data-k') === s.answer) b.classList.add('is-right'); });
+    if (s.layout === 'check' && s.pre) { markGuess(node, s); paintPreDone(node, s); }
+    else if (s.layout === 'check') {
+      var pick = ans(s).pick;
+      if (pStep >= 1 || st.all || inSynth) {
+        markCheck(node, s, pick == null ? null : +pick);
+        var fbx = $('.ls-check-fb', node); if (fbx) ALS.rich(fbx, checkFeedback(s, pick == null ? null : +pick));
+      }
     }
+    if (s.layout === 'recall' && s.pre) paintPreDone(node, s);
+    var rcard = $('.ls-resolve', node);
+    if (rcard) rcard.hidden = !(pStep >= base - 1 || st.all || inSynth);
     if (isDiagram(s)) applyDiagram(node, s);
     if (s.layout === 'figure') {
       var marks = s.marks || [];
@@ -880,11 +1419,9 @@ ALS.boot(function (lesson) {
         m.classList.toggle('is-current', k === pStep - 1 && !st.all && !inSynth);
         m.classList.toggle('is-past', k < pStep - 1 && !inSynth);
       });
-      var fc = $('.ls-caption:not(.ls-cap-sizer)', node), mk = marks[pStep - 1];
-      if (fc) {
-        if (st.all) ALS.rich(fc, [s.caption || ''].concat(marks.map(function (m, j) { return '**' + (m.label || j + 1) + '.** ' + (m.text || ''); })).join('\n\n'));
-        else ALS.rich(fc, mk ? '**' + (mk.label || pStep) + '.** ' + (mk.text || '') : (s.caption || ''));
-      }
+      syncFigKey(node);
+      var fc = $('.ls-caption:not(.ls-cap-sizer)', node), fcs = figCaps(s);
+      if (fc) ALS.rich(fc, st.all ? fcs.filter(Boolean).join('\n\n') : (fcs[pStep] || '')); // no text: the card hides (:empty)
     }
     if (s.layout === 'code') {
       var pre = $('.als-code', node), ce = codeExplain(s);
@@ -898,12 +1435,32 @@ ALS.boot(function (lesson) {
     st.seen[all.indexOf(s)] = 1;
     paintChrome();
     ALS.renderMath(node);
+    fitFigure(node);
+    fitCode(node);
+    markScrollers(node);
+    announce(s, activeStep, node);
     if (shouldScroll && !st.all) {
       var target = inSynth ? ($('.ls-takeaway', node) || $('.ls-aside', node)) : activeStep;
       if (!target && s.layout === 'code') target = $('.ln.is-focus', node) || $('.ls-explain:not(.ls-cap-sizer)', node);
       if (!target && (isDiagram(s) || s.layout === 'figure')) target = $('.ls-caption:not(.ls-cap-sizer)', node) || $('.ls-svg, .ls-fig', node);
       if (target) ensureVisible(target);
     }
+  }
+
+  /* a polite live region says what a press revealed: the new slide's title, or the step that appeared */
+  var lastSaid = { i: -1, step: -1 };
+  function announce(s, activeStep, node) {
+    var live = $('#ls-live'); if (!live) return;
+    if (lastSaid.i === st.i && lastSaid.step === st.step) return;
+    var msg;
+    if (lastSaid.i !== st.i) msg = T('Slide {0} of {1}', st.i + 1, slides.length) + ': ' + ALS.plain(slideTitle(s));
+    else if (activeStep) msg = activeStep.textContent;
+    else { var cap = $('.ls-caption:not(.ls-cap-sizer)', node) || $('.ls-explain:not(.ls-cap-sizer)', node); msg = cap ? cap.textContent : ''; }
+    lastSaid = { i: st.i, step: st.step };
+    msg = String(msg || '').replace(/\s+/g, ' ').trim();
+    if (msg.length > 400) msg = msg.slice(0, 397) + '…';
+    live.textContent = '';
+    setTimeout(function () { live.textContent = msg; }, 60);
   }
 
   /* progress bar, counter, outline highlight and status bar */
@@ -938,6 +1495,9 @@ ALS.boot(function (lesson) {
     var changed = i !== st.i || !$('#ls-current');
     st.i = i; st.dir = dir || 1; st.peek = false;
     st.step = st.all ? stepCount(slides[i]) - 1 : (step == null ? 0 : step);
+    // a question the learner has already answered opens with their answer shown
+    var cs = slides[i];
+    if (!st.all && st.step === 0 && cs.layout === 'check' && !cs.pre && ans(cs).pick != null) st.step = 1;
     try { history.replaceState(null, '', '#' + (i + 1)); } catch (e) { /* file:// in some browsers */ }
     if (changed || st.overview) { st.overview = false; if (changed && window.scrollY > 0) window.scrollTo(0, 0); renderStage(true); } else applySteps(true);
     ALS.store.set('pos', i);
@@ -955,11 +1515,18 @@ ALS.boot(function (lesson) {
     if (st.step > 0 && !st.all) { st.step--; applySteps(true); }
     else if (st.i > 0) go(st.i - 1, stepCount(slides[st.i - 1]) - 1, -1);
   }
-  function stopPlay() { st.playing = false; clearInterval(st.timer); var b = $('#ls-play'); if (b) b.innerHTML = ALS.icon('play'); }
+  /* autoplay is a presenter's tool: only in Present view. Self-paced study (Guided, Study) never advances on its own. */
+  function stopPlay() {
+    st.playing = false; clearInterval(st.timer);
+    var b = $('#ls-play'); if (b) { b.innerHTML = ALS.icon('play'); b.setAttribute('aria-pressed', 'false'); }
+  }
   function togglePlay() {
+    if (st.view !== 'present') return ALS.toast(T('Autoplay is available in Present view only'));
     if (st.playing) return stopPlay();
-    st.playing = true; $('#ls-play').innerHTML = ALS.icon('pause');
-    st.timer = setInterval(next, (lesson.autoplaySec || 4) * 1000);
+    st.playing = true;
+    var b = $('#ls-play'); if (b) { b.innerHTML = ALS.icon('pause'); b.setAttribute('aria-pressed', 'true'); }
+    var sec = +lesson.autoplaySec > 0 ? +lesson.autoplaySec : 4;
+    st.timer = setInterval(next, sec * 1000);
   }
 
   /* ---------- rendering ---------- */
@@ -991,12 +1558,12 @@ ALS.boot(function (lesson) {
     if (animate) node.classList.add(st.dir < 0 ? 'ls-anim-back' : 'ls-anim-in');
     stage.appendChild(node);
     if (notes) {
-      notes.hidden = !(st.notes && cur.notes);
-      if (cur.notes) ALS.rich(notes, '**' + T('Notes') + '.** ' + cur.notes);
+      notes.hidden = !(st.notes && speakerNotes(cur));
+      if (speakerNotes(cur)) ALS.rich(notes, labelled(T('Notes'), speakerNotes(cur)));
     }
     if (more) {
       more.hidden = !(st.more && cur.more);
-      if (cur.more) ALS.rich(more, '**' + T('More detail') + '.** ' + cur.more);
+      if (cur.more) ALS.rich(more, labelled(T('More detail'), cur.more));
     }
     if (moreBtn) { moreBtn.hidden = !cur.more; moreBtn.setAttribute('aria-pressed', String(!!st.more)); }
     applySteps();
@@ -1037,11 +1604,22 @@ ALS.boot(function (lesson) {
   }
   function toggleView() {
     var order = ['guided', 'study', 'present'];
-    st.view = order[(order.indexOf(st.view) + 1) % order.length];
+    setView(order[(order.indexOf(st.view) + 1) % order.length]);
+  }
+  /* Present closes the outline while it is on (not remembered) and gives it back on leaving */
+  function presentOutline() {
+    if (st.view === 'present') { if (!ALS.panelHidden('sidebar')) { st.sideBack = true; ALS.togglePanel('sidebar', false, false); } }
+    else if (st.sideBack) { st.sideBack = false; ALS.togglePanel('sidebar', true, false); }
+  }
+  function setView(v) {
+    st.view = v;
+    presentOutline();
     st.peek = false;
+    if (st.view !== 'present') stopPlay();
+    var pb = $('#ls-play'); if (pb) pb.hidden = st.view !== 'present';
     ALS.store.set('v2view', st.view);
     document.documentElement.setAttribute('data-ls-view', st.view);
-    var b = $('#ls-view'); if (b) { b.setAttribute('aria-pressed', String(st.view !== 'present')); $('.lbl', b).textContent = viewLabel(); }
+    var b = $('#ls-view'); if (b) $('.lbl', b).textContent = viewLabel();
     st.step = Math.min(st.step, stepCount(slides[st.i]) - 1);
     renderStage(false);
     var msgs = {
@@ -1062,7 +1640,7 @@ ALS.boot(function (lesson) {
   }
 
   function textBtn(id, icon, label, title, fn, pressed) {
-    var b = E('button', { type: 'button', id: id, class: 'als-btn als-btn--ghost als-btn--sm ls-textbtn', title: title, 'aria-pressed': pressed == null ? null : String(pressed), onclick: fn }, [
+    var b = E('button', { type: 'button', id: id, class: 'als-btn als-btn--ghost als-btn--sm ls-textbtn', 'data-tip': title, 'aria-pressed': pressed == null ? null : String(pressed), onclick: fn }, [
       E('span', { html: ALS.icon(icon), style: 'display:inline-grid' }), E('span', { class: 'lbl', text: label })
     ]);
     b.querySelector('svg').style.cssText = 'width:1rem;height:1rem';
@@ -1071,7 +1649,8 @@ ALS.boot(function (lesson) {
 
   function render() {
     app.innerHTML = '';
-    app.appendChild(E('div', { class: 'ls-progress als-noprint' }, [E('span')]));
+    app.appendChild(E('div', { class: 'ls-progress als-noprint', 'aria-hidden': 'true' }, [E('span')]));
+    app.appendChild(E('div', { id: 'ls-live', class: 'als-sr-only', 'aria-live': 'polite', 'aria-atomic': 'true' }));
     app.appendChild(ALS.topbar([
       ALS.iconBtn('print', T('Print or save as PDF (everything revealed)'), printAll, 'als-noprint')
     ]));
@@ -1093,14 +1672,13 @@ ALS.boot(function (lesson) {
       prevBtn, nextBtn,
       E('span', { class: 'ls-count' }),
       E('div', { class: 'als-spacer' }),
-      textBtn('ls-view', 'book', viewLabel(), T('Switch between study view (with explanations) and present view (V)'), toggleView, st.view === 'study'),
+      textBtn('ls-view', 'book', viewLabel(), T('Switch between study view (with explanations) and present view (V)'), toggleView),
       textBtn('ls-all', 'layers', T('All at once'), T('Show everything on a slide at once, or build it up step by step (A)'), toggleAll, st.all),
       depths.length > 1 ? textBtn('ls-depth', 'eye', depthLabel(), T('Change depth (D)'), cycleDepth) : null,
       (function () { var b = ALS.iconBtn('bulb', T('More detail on this slide (E)'), toggleMore); b.id = 'ls-more-btn'; b.hidden = true; return b; })(),
-      (function () { var b = ALS.iconBtn('play', T('Autoplay (P)'), togglePlay); b.id = 'ls-play'; return b; })(),
-      ALS.iconBtn('notes', T('Notes (N)'), toggleNotes),
+      (function () { var b = ALS.iconBtn('play', T('Autoplay (P)'), togglePlay); b.id = 'ls-play'; b.setAttribute('aria-pressed', 'false'); b.hidden = st.view !== 'present'; return b; })(),
       ALS.iconBtn('grid', T('Overview (O)'), toggleOverview),
-      ALS.iconBtn('expand', T('Full screen (F)'), fullscreen),
+      (function () { var b = textBtn('ls-help', 'help', T('Help'), T('Keyboard shortcuts and settings') + ' (?)', function () { ALS.help(); }); b.setAttribute('aria-haspopup', 'dialog'); return b; })(),
       ALS.iconBtn('down', T('Hide: {0}', T('Controls')), function () { ALS.togglePanel('controls', false); }, 'als-panel-close')
     ])]));
     app.appendChild(ALS.dock([bottom]));
@@ -1108,7 +1686,7 @@ ALS.boot(function (lesson) {
     renderStage(false);
   }
 
-  function toggleNotes() { st.notes = !st.notes; ALS.store.set('notes', st.notes); var keep = st.step; renderStage(false); st.step = keep; applySteps(false); if (st.notes) { if (!slides[st.i].notes) ALS.toast(T('No notes on this slide')); else ensureVisible($('#ls-notes')); } }
+  function toggleNotes() { st.notes = !st.notes; ALS.store.set('notes', st.notes); var keep = st.step; renderStage(false); st.step = keep; applySteps(false); if (st.notes) { if (!speakerNotes(slides[st.i])) ALS.toast(T('No notes on this slide')); else ensureVisible($('#ls-notes')); } }
   function toggleMore() { st.more = !st.more; ALS.store.set('more', st.more); var keep = st.step; renderStage(false); st.step = keep; applySteps(false); if (st.more) { if (!slides[st.i].more) ALS.toast(T('No extra detail on this slide')); else ensureVisible($('#ls-more')); } }
   function toggleOverview() { st.overview = !st.overview; renderStage(true); }
   function fullscreen() {
@@ -1128,9 +1706,10 @@ ALS.boot(function (lesson) {
     slides.forEach(function (s, k) {
       var n = slideNode(s, k, true);
       stage.appendChild(n);
-      if (s.layout === 'check') {
-        var opt = $('.ls-option[data-k="' + s.answer + '"]', n);
-        if (opt) opt.classList.add('is-right');
+      if (s.layout === 'check' && !s.pre) {
+        var pk = ans(s).pick;
+        markCheck(n, s, pk == null ? null : +pk);
+        var pfb = $('.ls-check-fb', n); if (pfb) ALS.rich(pfb, checkFeedback(s, pk == null ? null : +pk));
       }
       var cap = $('.ls-caption:not(.ls-cap-sizer)', n);
       if (cap && isDiagram(s)) {
@@ -1138,16 +1717,54 @@ ALS.boot(function (lesson) {
         ALS.rich(cap, pcaps.length ? pcaps.map(function (c, j) { return '**' + T('Step') + ' ' + (j + 1) + '.** ' + c; }).join('\n\n') : (s.caption || ''));
       }
       if (cap && s.layout === 'figure') {
-        ALS.rich(cap, [s.caption || ''].concat((s.marks || []).map(function (m, j) { return '**' + (m.label || j + 1) + '.** ' + (m.text || ''); })).join('\n\n'));
+        ALS.rich(cap, figCaps(s).filter(Boolean).join('\n\n'));
       }
       if (s.layout === 'code' && codeExplain(s).length) { var ex = $('.ls-explain:not(.ls-cap-sizer)', n); if (ex) ALS.rich(ex, codeExplain(s).join('\n\n')); }
-      if (withMore && s.more) $('.ls-inner', n).appendChild(rich('div', '**' + T('More detail') + '.** ' + s.more, 'als-callout als-callout--info ls-more'));
+      if (withMore && s.more) $('.ls-inner', n).appendChild(rich('div', labelled(T('More detail'), s.more), 'als-callout als-callout--info ls-more'));
     });
     st.all = keepAll;
     ALS.renderMath(stage);
     if (q.get('print') === '1') return; // headless PDF: leave everything revealed
     setTimeout(function () { window.print(); stage.classList.remove('is-printing'); st.depth = keepDepth; refilter(); renderStage(false); }, 250);
   }
+
+  /* the help dialog: views, depth, the controls that are not on the toolbar, and clearing the learner's answers */
+  function seg2(items, cur, pick, label) {
+    return E('div', { class: 'als-toggle-group', role: 'group', 'aria-label': label }, items.map(function (it) {
+      return E('button', { type: 'button', class: 'als-toggle', 'aria-pressed': String(it[0] === cur), text: it[1], onclick: function () { pick(it[0]); } });
+    }));
+  }
+  ALS.helpSections.push(function (dlg) {
+    function act(fn) { return function () { dlg.close(); fn(); }; }
+    var kids = [
+      E('h3', { text: T('This lesson') }),
+      E('div', { class: 'als-switch-row' }, [E('span', { class: 'als-label', text: T('View') }),
+        seg2([['guided', T('Guided mode')], ['study', T('Study view')], ['present', T('Present view')]], st.view, function (v) { dlg.close(); if (v !== st.view) setView(v); }, T('View'))])
+    ];
+    if (depths.length > 1) kids.push(E('div', { class: 'als-switch-row' }, [E('span', { class: 'als-label', text: T('Depth') }),
+      seg2(depths.map(function (d) { return [d, T(d)]; }), st.depth, function (d) { dlg.close(); if (d !== st.depth) setDepth(d); }, T('Depth'))]));
+    kids.push(E('div', { class: 'als-row', style: 'margin-top:.5rem' }, [
+      E('button', { type: 'button', class: 'als-btn als-btn--sm', 'aria-pressed': String(!!st.notes), html: ALS.icon('notes') + '<span>' + ALS.esc(T('Notes')) + '</span>', onclick: act(toggleNotes) }),
+      E('button', { type: 'button', class: 'als-btn als-btn--sm', html: ALS.icon('grid') + '<span>' + ALS.esc(T('Overview')) + '</span>', onclick: act(toggleOverview) }),
+      E('button', { type: 'button', class: 'als-btn als-btn--sm', html: ALS.icon('expand') + '<span>' + ALS.esc(T('Full screen')) + '</span>', onclick: act(fullscreen) })
+    ]));
+    kids.push(E('h3', { text: T('Your answers') }),
+      E('p', { class: 'als-field-hint', style: 'margin:0 0 .6rem', text: T('Guesses and answers you type are saved in this browser only. They are never sent anywhere.') }),
+      E('button', { type: 'button', class: 'als-btn als-btn--sm als-btn--bad', html: ALS.icon('trash') + '<span>' + ALS.esc(T('Clear my answers')) + '</span>', onclick: act(clearAnswers) }));
+    return E('div', {}, kids);
+  });
+  var BACK = ALS.rtl ? '→' : '←';
+  ALS.helpKeys = [
+    { keys: [FWD, T('Space'), T('Enter'), T('Page Down')], what: T('Next step'), single: false },
+    { keys: [BACK, T('Backspace'), T('Page Up')], what: T('Previous step'), single: false },
+    { keys: [T('Home'), T('End')], what: T('First or last slide'), single: false },
+    { keys: ['V'], what: T('Change view') }, { keys: ['A'], what: T('All at once') },
+    depths.length > 1 ? { keys: ['D'], what: T('Change depth') } : null,
+    { keys: ['E'], what: T('More detail on this slide') }, { keys: ['X'], what: T('Show explanation now') },
+    { keys: ['I'], what: T('Intuition') }, { keys: ['B'], what: T('Background') },
+    { keys: ['N'], what: T('Notes') }, { keys: ['O'], what: T('Overview') }, { keys: ['F'], what: T('Full screen') },
+    { keys: ['T'], what: T('Outline') }, { keys: ['P'], what: T('Autoplay (Present view only)') }
+  ];
 
   var keys = {
     ' ': next, 'PageDown': next, 'Enter': next, 'PageUp': prev, 'Backspace': prev,
@@ -1170,7 +1787,11 @@ ALS.boot(function (lesson) {
 
   // touch swipe
   var tx = null;
-  document.addEventListener('touchstart', function (e) { tx = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchstart', function (e) {
+    // a swipe that starts on something that scrolls sideways or takes text is not a page turn
+    var t = e.target && e.target.closest ? e.target.closest('.ls-svg, .ls-table-wrap, .als-code, textarea, input, .ls-fig') : null;
+    tx = t ? null : e.touches[0].clientX;
+  }, { passive: true });
   document.addEventListener('touchend', function (e) {
     if (tx == null) return;
     var dx = (e.changedTouches[0].clientX - tx) * (ALS.rtl ? -1 : 1); tx = null;
@@ -1184,15 +1805,472 @@ ALS.boot(function (lesson) {
   document.addEventListener('als:panels', function () { if ($('#ls-current')) paintChrome(); });
   document.addEventListener('als:math', function () { renderOutline(); paintChrome(); });
 
+  /* ---------- render check (?measure=1): walk every slide at every step at the reference viewport and record what
+     the data validator cannot see. The result is written into the page as a JSON script element (id als-measure) for
+     `als.py measure` (headless browser, --dump-dom). Findings use the validator's shape; `fix` speaks in data terms.
+     Diagnostic text for the lesson author, not interface text, so it is not translated. ---------- */
+  var TALL_PX = 250; // a self-paced slide may scroll this much before R-OVF-1 warns
+  var MRULES = { 'R-OVF-1': 'warning', 'R-OVL-1': 'error', 'R-CLIP-1': 'error', 'R-CON-1': 'error', 'R-FNT-1': 'warning', 'R-MATH-1': 'error' };
+  function measureLesson() {
+    var t0 = Date.now(), out = { done: true, slides: all.length, viewport: [window.innerWidth, window.innerHeight], mode: document.documentElement.getAttribute('data-als-mode'), view: st.view, math: window.katex ? 'ok' : 'unavailable', steps: 0, findings: [] };
+    var seen = {}, tall = {};
+    function cut(x, n) { x = String(x == null ? '' : x).replace(/\s+/g, ' ').trim(); return x.length > (n || 60) ? x.slice(0, (n || 60) - 1) + '…' : x; }
+    function add(rule, s, step, f) {
+      var slideNo = all.indexOf(s) + 1, key = rule + '|' + slideNo + '|' + (f.key || f.found || f.why);
+      if (seen[key]) return;
+      seen[key] = 1;
+      out.findings.push({ rule: rule, severity: f.severity || MRULES[rule], slide: slideNo, step: step, title: cut(ALS.plain(slideTitle(s)), 80), field: f.field || '', found: cut(f.found, 90), why: f.why, fix: f.fix || '' });
+    }
+    /* colour arithmetic */
+    function parse(c) {
+      if (!c || c === 'none' || c === 'transparent') return null;
+      var m = c.match(/rgba?\(([^)]+)\)/), p;
+      if (m) { p = m[1].split(/[,\s/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; }
+      m = c.match(/color\(srgb ([^)]+)\)/);
+      if (m) { p = m[1].split(/[\s/]+/).filter(Boolean).map(Number); return [p[0] * 255, p[1] * 255, p[2] * 255, p.length > 3 ? p[3] : 1]; }
+      return null;
+    }
+    function lin(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+    function lum(c) { return 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]); }
+    function over(top, bot) { var a = top[3]; return [top[0] * a + bot[0] * (1 - a), top[1] * a + bot[1] * (1 - a), top[2] * a + bot[2] * (1 - a), 1]; }
+    function ratio(fg, bg) { var a = lum(fg), b = lum(bg); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); }
+    function opac(el) { var o = 1; for (var e = el; e && e.nodeType === 1; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o; }
+    function htmlBg(el) {
+      var stack = [];
+      for (var e = el; e && e.nodeType === 1; e = e.parentElement) { var c = parse(getComputedStyle(e).backgroundColor); if (c && c[3] > 0) stack.push(c); }
+      var col = parse(getComputedStyle(document.body).backgroundColor) || [255, 255, 255, 1];
+      if (col[3] < 1) col = over(col, [255, 255, 255, 1]);
+      for (var i = stack.length - 1; i >= 0; i--) col = over(stack[i], col);
+      return col;
+    }
+    var SHAPES = 'rect, circle, ellipse, polygon, path';
+    /* the colour behind a point of a drawing: the card behind the svg, then every filled shape under the point, in paint order */
+    function svgBg(svg, el, x, y) {
+      var col = htmlBg(svg.parentElement);
+      if (el && el.closest && el.closest('.d-halo')) return col; // a halo paints the card colour around the label
+      var shapes = svg.querySelectorAll(SHAPES);
+      for (var i = 0; i < shapes.length; i++) {
+        var sh = shapes[i];
+        if (sh.closest('defs, clipPath, marker, mask')) continue;
+        if (el && (el.compareDocumentPosition(sh) & 4)) break; // painted after the label
+        var cs = getComputedStyle(sh), f = parse(cs.fill);
+        if (!f || cs.visibility === 'hidden' || cs.display === 'none') continue;
+        var r = sh.getBoundingClientRect();
+        if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
+        if (sh.tagName === 'path' && sh.isPointInFill) { try { var m = sh.getScreenCTM().inverse(), pt = svg.createSVGPoint(); pt.x = x; pt.y = y; if (!sh.isPointInFill(pt.matrixTransform(m))) continue; } catch (e) { /* keep */ } }
+        f[3] *= (+cs.fillOpacity || 1) * opac(sh);
+        if (f[3] > 0.02) col = over(f, col);
+      }
+      return col;
+    }
+    function rectOf(el) {
+      if (el.classList && el.classList.contains('d-fo')) {
+        var span = el.querySelector('span') || el, rg = document.createRange(); rg.selectNodeContents(span); return rg.getBoundingClientRect();
+      }
+      return el.getBoundingClientRect();
+    }
+    function vbRect(svg) {
+      var vb = svg.viewBox && svg.viewBox.baseVal, m = svg.getScreenCTM();
+      if (!vb || !vb.width || !m) return null;
+      return { left: m.a * vb.x + m.e, top: m.d * vb.y + m.f, right: m.a * (vb.x + vb.width) + m.e, bottom: m.d * (vb.y + vb.height) + m.f, scale: m.a };
+    }
+    function partOf(el, svg) { var g = el.closest('g[id]'); return g && svg.contains(g) ? g.getAttribute('id') : ''; }
+    function shown(el) { return opac(el) > 0.05 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[data-ls-hidden="1"]'); }
+    function labelText(el) {
+      if (!el.querySelector || !el.querySelector('.katex-mathml')) return el.textContent;
+      var txt = '', w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) if (!w.currentNode.parentElement.closest('.katex-mathml')) txt += w.currentNode.textContent;
+      return txt;
+    }
+
+    /* fixes, in the lesson author's terms */
+    function overlapFix(s, a, b) {
+      var ids = [a, b].join(' ');
+      if (s.layout === 'plot') {
+        if (/(^|\s)c\d+/.test(ids) || (s.curves || []).some(function (c) { return c.id && (c.id === a || c.id === b); })) return 'shorten the curve label, or set "legend": "left" so the legend sits elsewhere';
+        if (/(^|\s)p\d+/.test(ids)) return 'shorten the point label or move the point ("at"); labels of points that are close collide';
+        if (/(^|\s)t\d+/.test(ids)) return 'move the note: change its "at" or "anchor"';
+        if (/(^|\s)l\d+/.test(ids)) return 'shorten the guide-line label';
+        if (/(^|\s)a\d+/.test(ids)) return 'shorten the area label';
+        if (/axes/.test(ids)) return 'set fewer "ticks", or a shorter xlabel/ylabel';
+        return 'shorten one of the labels or move it ("at")';
+      }
+      if (s.layout === 'flow') {
+        if (/>/.test(ids)) return 'shorten the edge label, or give that edge a "curve" (or a node an "at") so the labels separate';
+        return 'shorten the node labels or use at most 4 nodes per row';
+      }
+      if (s.layout === 'grid') return 'shorten the row or column labels';
+      if (s.layout === 'tree') return 'shorten the node labels or split the tree';
+      if (s.layout === 'bars') return 'shorten the bar labels or use fewer bars';
+      if (s.layout === 'layers') return 'shorten the layer labels';
+      return 'move one of the two labels in "svg" (change its x or y) or shorten it';
+    }
+    function sizeFix(s, px, vbW, tall) {
+      if (tall) return 'the figure is scaled down to fit the screen height: ' + (s.layout === 'flow' ? (s.dir === 'down' ? 'fewer rows, or "dir": "right" if the labels are short' : 'fewer rows of nodes') : s.layout === 'tree' ? 'fewer levels, or split the tree' : 'a wider, less tall drawing (viewBox about 640 x 360)');
+      if (s.layout === 'diagram') return 'the drawing is ' + Math.round(vbW) + ' units wide and shown smaller: use font-size of at least 14 in a narrower viewBox (about 640 wide)';
+      if (s.layout === 'flow') return 'the flow is ' + Math.round(vbW) + ' units wide and scaled down: use fewer nodes per row, shorter labels, or "dir": "down"';
+      if (s.layout === 'grid') return 'the grid is scaled down: fewer columns, or split it into two grids';
+      return 'the figure is ' + Math.round(vbW) + ' units wide and scaled down: fewer parts or shorter labels';
+    }
+    var BODY_SEL = '.ls-prose, .ls-lead, .ls-big, .ls-tutor, .ls-explain, .ls-def, .ls-option-text, .ls-deriv-body > .t';
+    var SECONDARY_SEL = 'code, .ls-detail, .ls-deriv-row .w, .ls-quote-by, .ls-caption, .ls-hint, .ls-drawer-body, .ls-resolve, .ls-check-fb, .ls-guess, .ls-takeaway, .ls-formula-note, .ls-predict';
+    var UI_SEL = '.ls-scroll-hint, .als-kicker, .als-chip, .als-kbd, .ls-dots, .ls-caption-step, .als-src, .ls-option-key, .ls-level, .als-label, .ls-guess-note, .als-field-hint, .als-btn, .als-beyond, .ls-count, .n, .ls-section-n, .ls-peek-bar, .ls-dots-lbl, .als-sr-only, .ls-opt-tags, summary';
+
+    function probe(s, stepNo, last) {
+      var node = $('#ls-current'); if (!node) return;
+      $$('.ls-fig-frame', node).forEach(placeChips); // the page places them a tick after rendering
+      var frame = node.getBoundingClientRect();
+      /* R-OVF-1: wider than the window, or a box that needs sideways scrolling */
+      if (document.documentElement.scrollWidth > window.innerWidth + 1) add('R-OVF-1', s, stepNo, { key: 'page-x', found: (document.documentElement.scrollWidth - window.innerWidth) + 'px too wide', why: 'the page scrolls sideways at 1280 px', fix: 'shorten the widest element (table cells, code lines, a wide drawing)' });
+      /* how many characters fit, measured on the longest line */
+      var codeFit = function (pre) {
+        var longest = null, n = 0;
+        $$('.ln', pre).forEach(function (ln) { var k = ln.textContent.replace(/\s+$/, '').length; if (k > n) { n = k; longest = ln; } });
+        if (!longest || !n) return 'shorten the longest code lines';
+        var rg = document.createRange(); rg.selectNodeContents(longest);
+        var tw = rg.getBoundingClientRect().width, cw = tw / Math.max(1, longest.textContent.length);
+        var room = pre.clientWidth - (pre.scrollWidth - tw), fit = Math.max(1, Math.floor(room / (cw || 1)));
+        return 'the longest line is ' + n + ' characters and about ' + fit + ' fit: break it, or shorten names';
+      };
+      $$('.ls-table-wrap, .als-code', node).forEach(function (b) {
+        if (b.scrollWidth > b.clientWidth + 2) add('R-OVF-1', s, stepNo, { key: 'x-' + b.className, field: b.classList.contains('als-code') ? 'code' : 'rows', found: (b.scrollWidth - b.clientWidth) + 'px cut off', why: 'the ' + (b.classList.contains('als-code') ? 'code' : 'table') + ' is wider than the slide and must be scrolled sideways', fix: b.classList.contains('als-code') ? codeFit(b) : 'use fewer columns or shorter cells (move detail into "explain")' });
+      });
+      $$('.als-math-display[data-done]', node).forEach(function (m) {
+        if (m.scrollWidth > m.clientWidth + 2) add('R-OVF-1', s, stepNo, { key: 'mx-' + m.getAttribute('data-tex'), severity: 'error', field: 'math', found: m.getAttribute('data-tex'), why: 'a display formula is wider than the slide even at half size, so its end is cut off', fix: 'split the formula over rows of a steps slide, or define a symbol for a repeated part' });
+      });
+      /* R-OVF-1, tall slides. A self-paced page may scroll a little, so this fires only when it matters:
+         (a) the main content is more than TALL_PX taller than the window at the last step, (b) a drawing and
+         the caption of the current step cannot be on screen together, or (c) a check's question and its options
+         cannot be seen together */
+      var top = $('.als-topbar'), dock = $('.als-dock'), k0 = all.indexOf(s);
+      var avail = (dock && dock.offsetHeight ? dock.getBoundingClientRect().top : window.innerHeight) - (top ? top.getBoundingClientRect().bottom : 0);
+      function span(a, b) { var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); return Math.max(ra.bottom, rb.bottom) - Math.min(ra.top, rb.top); }
+      var drawing = $('.ls-svg, .ls-fig-frame', node), cap = $('.ls-cap-stack', node), head = $('.ls-inner', node);
+      /* only while the drawing is being built and a step caption is showing; at the synthesis step the
+         explanation joins in and is what the learner scrolls to */
+      var capNow = $('.ls-caption:not(.ls-cap-sizer)', node);
+      if (drawing && cap && head && capNow && capNow.textContent.trim() && !node.classList.contains('is-synth') && cap.getBoundingClientRect().height) {
+        var dc = Math.max(drawing.getBoundingClientRect().bottom, cap.getBoundingClientRect().bottom) - head.getBoundingClientRect().top;
+        if (dc > avail + 4 && !tall[k0]) tall[k0] = { s: s, step: stepNo, kind: 'caption', over: Math.round(dc - avail) }; // the caption box's own padding may be cut
+      }
+      if (s.layout === 'check') {
+        var q = $('.ls-big', node), opts = $('.ls-options', node);
+        if (q && opts) { var qo = span(q, opts); if (qo > avail - 16 && !tall[k0]) tall[k0] = { s: s, step: stepNo, kind: 'check', over: Math.round(qo - avail + 16) }; }
+      }
+      if (last && !tall[k0]) {
+        /* the main content (heading, lead, the layout itself); the explanation, drawers, key point and answer
+           cards may be scrolled to */
+        var bottom = frame.top;
+        $$('.ls-inner > *:not(.ls-takeaway):not(.ls-resolve):not(.ls-peek-bar):not(.als-src):not(.als-provenance), .ls-primary', node).forEach(function (c) {
+          if (c.classList.contains('ls-body')) return;
+          var r = c.getBoundingClientRect(); if (r.height) bottom = Math.max(bottom, r.bottom);
+        });
+        var need = bottom - frame.top + 28;
+        if (need > avail + TALL_PX) tall[k0] = { s: s, step: stepNo, kind: 'main', over: Math.round(need - avail) };
+      }
+      /* drawings: overlap, clipping, label size, contrast of labels and meaningful strokes */
+      $$('.ls-svg svg', node).forEach(function (svg) {
+        var vb = vbRect(svg); if (!vb) return;
+        var vbW = svg.viewBox.baseVal.width;
+        /* scaled by height when the drawing is narrower on screen than the space it could take */
+        var holder = svg.closest('.ls-svg'), vbTall = !!holder && svg.getBoundingClientRect().width < holder.getBoundingClientRect().width - 40;
+        var labels = [];
+        /* R-OVL-1: an edge ("a>b") that passes through the box of a node that is not one of its ends reads as a
+           different link. Sampled along the drawn path, in drawing units, 3 units inside each box. */
+        (function () {
+          var boxes = [];
+          $$('g[id]', svg).forEach(function (g) {
+            var id = g.getAttribute('id'); if (id.indexOf('>') > -1 || !shown(g)) return;
+            var shape = g.querySelector(':scope > rect, :scope > circle'); if (!shape) return;
+            try { var bb = shape.getBBox(); if (bb.width && bb.height) boxes.push({ id: id, b: bb }); } catch (e) { /* not rendered */ }
+          });
+          if (!boxes.length) return;
+          $$('g[id*=">"]', svg).forEach(function (g) {
+            if (!shown(g)) return;
+            var ends = g.getAttribute('id').split('>'), ln = g.querySelector('path, line');
+            if (!ln || typeof ln.getTotalLength !== 'function') return;
+            var L = 0; try { L = ln.getTotalLength(); } catch (e) { return; }
+            if (!L) return;
+            for (var k = 1; k < 40; k++) {
+              var pt = ln.getPointAtLength(L * k / 40);
+              var hitB = boxes.filter(function (x) { return ends.indexOf(x.id) < 0 && pt.x > x.b.x + 3 && pt.x < x.b.x + x.b.width - 3 && pt.y > x.b.y + 3 && pt.y < x.b.y + x.b.height - 3; })[0];
+              if (hitB) {
+                add('R-OVL-1', s, stepNo, { key: 'edge-' + g.getAttribute('id') + '-' + hitB.id, field: g.getAttribute('id'), found: 'edge ' + ends.join(' → ') + ' crosses ' + hitB.id, why: 'an edge passes through the box of a node that is not one of its ends, so the drawing shows a link that is not there', fix: s.layout === 'diagram' ? 'route the path around the box' : 'reorder the nodes or set the edge\'s curve; report it if the layout chose this path' });
+                break;
+              }
+            }
+          });
+        })();
+        $$('text, .d-fo', svg).forEach(function (t) {
+          if (t.closest('defs, title, desc') || (t.tagName === 'text' && t.closest('foreignObject')) || !shown(t) || !labelText(t).trim()) return;
+          var r = rectOf(t); if (!r.width || !r.height) return;
+          labels.push({ el: t, r: r, id: partOf(t, svg), txt: labelText(t) });
+          // R-CLIP-1 for labels
+          if (r.left < vb.left - 1.5 || r.right > vb.right + 1.5 || r.top < vb.top - 1.5 || r.bottom > vb.bottom + 1.5)
+            add('R-CLIP-1', s, stepNo, { key: 'clip-t-' + labelText(t), field: partOf(t, svg), found: labelText(t), why: 'a label reaches outside the drawing area and is cut off or collides with the page', fix: s.layout === 'diagram' ? 'move the label inside the viewBox, or widen the viewBox' : 'shorten the label' + (s.layout === 'plot' ? ' or move it away from the edge of the axes' : '') });
+          // R-FNT-1 for drawing labels: rendered size
+          var px = parseFloat(getComputedStyle(t).fontSize) * vb.scale;
+          if (px < 13.5) add('R-FNT-1', s, stepNo, { key: 'svgfont', field: s.layout === 'diagram' ? 'svg' : '', found: labelText(t) + ' at ' + px.toFixed(1) + 'px', why: 'diagram labels are drawn below 14 px at the 1280 px reference size', fix: sizeFix(s, px, vbW, vbTall) });
+          // R-CON-1 for labels
+          var cs = getComputedStyle(t), fg = parse(t.classList.contains('d-fo') ? cs.color : cs.fill);
+          if (fg) {
+            fg[3] *= opac(t);
+            var bg = svgBg(svg, t, (r.left + r.right) / 2, (r.top + r.bottom) / 2), cr = ratio(over(fg, bg), bg);
+            var large = px >= 24 || (+cs.fontWeight >= 700 && px >= 18.66);
+            if (cr < (large ? 3 : 4.5) - 0.02) add('R-CON-1', s, stepNo, { key: 'c-' + labelText(t), field: partOf(t, svg), found: labelText(t) + ' at ' + cr.toFixed(2) + ':1', why: 'a drawing label is below ' + (large ? 3 : 4.5) + ':1 against what is behind it', fix: s.layout === 'diagram' ? 'use the d-text classes instead of fixed colours, or move the label off the filled shape' : 'move the label off the filled area (another position or a shorter label)' });
+          }
+        });
+        // R-OVL-1: label boxes that overlap
+        for (var i = 0; i < labels.length; i++) for (var j = i + 1; j < labels.length; j++) {
+          var A = labels[i].r, B = labels[j].r;
+          var w = Math.min(A.right, B.right) - Math.max(A.left, B.left), h = Math.min(A.bottom, B.bottom) - Math.max(A.top, B.top);
+          if (w <= 2 || h <= 3) continue;
+          if (w * h < 0.2 * Math.min(A.width * A.height, B.width * B.height)) continue;
+          add('R-OVL-1', s, stepNo, { key: 'o-' + labels[i].txt + '|' + labels[j].txt, field: [labels[i].id, labels[j].id].filter(Boolean).join(' / '), found: cut(labels[i].txt, 40) + '" over "' + cut(labels[j].txt, 40), why: 'two labels in the drawing overlap', fix: overlapFix(s, labels[i].id, labels[j].id) });
+        }
+        // R-OVL-1: a label hidden under an opaque shape painted after it (an edge label under a box)
+        var covers = $$(SHAPES, svg).filter(function (sh) {
+          if (sh.closest('defs, clipPath, marker, mask, foreignObject') || !shown(sh)) return false;
+          var f = parse(getComputedStyle(sh).fill); return f && f[3] * (+getComputedStyle(sh).fillOpacity || 1) * opac(sh) > 0.6;
+        });
+        labels.forEach(function (L) {
+          var A = L.r, cx = (A.left + A.right) / 2, cy = (A.top + A.bottom) / 2;
+          for (var k = 0; k < covers.length; k++) {
+            var sh = covers[k];
+            if (!(L.el.compareDocumentPosition(sh) & 4) || sh.contains(L.el)) continue; // only shapes painted later
+            var g = sh.closest('g[id]'); if (g && g.contains(L.el)) continue; // a node's own box sits under its own text
+            var B = sh.getBoundingClientRect();
+            var w = Math.min(A.right, B.right) - Math.max(A.left, B.left), h = Math.min(A.bottom, B.bottom) - Math.max(A.top, B.top);
+            if (w <= 2 || h <= 3 || w * h < 0.3 * A.width * A.height) continue;
+            if (sh.tagName === 'path' && sh.isPointInFill) { try { var pt = svg.createSVGPoint(); pt.x = cx; pt.y = cy; if (!sh.isPointInFill(pt.matrixTransform(sh.getScreenCTM().inverse()))) continue; } catch (e) { /* keep */ } }
+            add('R-OVL-1', s, stepNo, { key: 'u-' + L.txt, field: [L.id, partOf(sh, svg)].filter(Boolean).join(' / '), found: cut(L.txt, 40) + '" under ' + (partOf(sh, svg) || sh.tagName), why: 'a label is hidden under a shape drawn on top of it', fix: s.layout === 'flow' ? 'give the two nodes more room (another "at" row or column), shorten the edge label, or give the edge a "curve"' : overlapFix(s, L.id, partOf(sh, svg)) });
+            break;
+          }
+        });
+        // R-OVL-1: an edge or annotation label over a node's box (whichever is painted on top)
+        var nodeBoxes = $$('g.ls-node-in[id]', svg).filter(function (g) { return shown(g); }).map(function (g) {
+          var sh = g.querySelector(':scope > rect, :scope > circle, :scope > ellipse, :scope > polygon');
+          return sh && shown(sh) ? { g: g, r: sh.getBoundingClientRect() } : null;
+        }).filter(Boolean);
+        labels.forEach(function (L) {
+          var A = L.r;
+          for (var k = 0; k < nodeBoxes.length; k++) {
+            var n = nodeBoxes[k], B = n.r;
+            if (n.g.contains(L.el)) continue;
+            var w = Math.min(A.right, B.right) - Math.max(A.left, B.left), h = Math.min(A.bottom, B.bottom) - Math.max(A.top, B.top);
+            if (w <= 3 || h <= 3 || w * h < 0.12 * A.width * A.height) continue;
+            add('R-OVL-1', s, stepNo, { key: 'n-' + L.txt, field: [L.id, n.g.id].filter(Boolean).join(' / '), found: cut(L.txt, 40) + '" over node ' + n.g.id, why: 'a label lies over the box of a node', fix: s.layout === 'flow' ? 'shorten the edge label, give the nodes more room (another "at" row or column), or give the edge a "curve"' : overlapFix(s, L.id, n.g.id) });
+            break;
+          }
+        });
+        // R-CLIP-1 for marks, and R-CON-1 for strokes that carry meaning
+        $$('path, line, circle, rect, polygon, polyline, ellipse', svg).forEach(function (g) {
+          if (g.closest('defs, clipPath, marker, mask, foreignObject') || g.hasAttribute('clip-path') || g.closest('[clip-path]') || !shown(g)) return;
+          var r = g.getBoundingClientRect(); if (!r.width && !r.height) return;
+          if (r.left < vb.left - 1.5 || r.right > vb.right + 1.5 || r.top < vb.top - 1.5 || r.bottom > vb.bottom + 1.5)
+            add('R-CLIP-1', s, stepNo, { key: 'clip-m-' + partOf(g, svg), field: partOf(g, svg), found: g.tagName + (partOf(g, svg) ? ' in ' + partOf(g, svg) : ''), why: 'a mark reaches outside the drawing area', fix: s.layout === 'diagram' ? 'keep every shape inside the viewBox, or widen the viewBox' : s.layout === 'plot' ? 'keep points, notes and lines inside the x and y ranges' : 'use fewer parts or shorter labels' });
+          var cls = g.getAttribute('class') || '';
+          if (/\bd-fill(?:-[a-z0-9]+)?\b/.test(cls)) {
+            /* a filled shape (node, bar, band): its fill or its outline must reach 3:1 against the figure */
+            var gcs = getComputedStyle(g), bg0 = htmlBg(svg.parentElement), best = 0;
+            var fc = parse(gcs.fill), stc = parse(gcs.stroke);
+            if (fc) { fc[3] *= opac(g) * (+gcs.fillOpacity || 1); best = Math.max(best, ratio(over(fc, bg0), bg0)); }
+            if (stc && parseFloat(gcs.strokeWidth) > 0.5) { stc[3] *= opac(g) * (+gcs.strokeOpacity || 1); best = Math.max(best, ratio(over(stc, bg0), bg0)); }
+            if (best < 2.98) add('R-CON-1', s, stepNo, { key: 'shape-' + cls, field: partOf(g, svg), found: cls.replace(/\s*ls-\S+/g, '') + ' at ' + best.toFixed(2) + ':1', why: 'a filled shape has neither a fill nor an outline at 3:1 against the figure background', fix: 'use the d-fill classes without extra opacity, and no hard-coded colours' });
+            return;
+          }
+          if (!/\bd-(accent2?|good|bad|line)\b/.test(cls)) return;
+          var sc = parse(getComputedStyle(g).stroke); if (!sc) return;
+          sc[3] *= opac(g) * (+getComputedStyle(g).strokeOpacity || 1);
+          var bgc = htmlBg(svg.parentElement), cr2 = ratio(over(sc, bgc), bgc);
+          if (cr2 < 2.98) add('R-CON-1', s, stepNo, { key: 'stroke-' + cls, field: partOf(g, svg), found: cls.replace(/\s*ls-\S+/g, '') + ' at ' + cr2.toFixed(2) + ':1', why: 'a line that carries meaning is below 3:1 against the figure background', fix: 'use the d-line, d-accent, d-good or d-bad classes without extra opacity' });
+        });
+      });
+      /* figure mark labels that cover each other */
+      var chips = $$('.ls-fig-mark:not(.is-off) > .n', node).map(function (c) { return { r: c.getBoundingClientRect(), txt: c.textContent, el: c }; });
+      chips.forEach(function (ch) {
+        var fr0 = ch.el.closest('.ls-fig-frame').getBoundingClientRect(), R0 = ch.r;
+        if (R0.left < fr0.left - 1 || R0.right > fr0.right + 1 || R0.top < fr0.top - 1 || R0.bottom > fr0.bottom + 1)
+          add('R-CLIP-1', s, stepNo, { key: 'chipclip-' + ch.txt, field: 'marks', found: cut(ch.txt, 40), why: 'a mark label is cut off at the edge of the figure', fix: 'shorten the mark label, or move the mark away from the edge ("x", "y")' });
+        var ownM = ch.el.parentNode.getBoundingClientRect();
+        $$('.ls-fig-mark:not(.is-off)', node).forEach(function (m) {
+          if (m === ch.el.parentNode) return;
+          var B0 = m.getBoundingClientRect();
+          if (inside(ownM, B0) || inside(B0, ownM)) return;
+          var w0 = Math.min(R0.right, B0.right) - Math.max(R0.left, B0.left), h0 = Math.min(R0.bottom, B0.bottom) - Math.max(R0.top, B0.top);
+          if (w0 > 3 && h0 > 3) add('R-OVL-1', s, stepNo, { key: 'chipmark-' + ch.txt, field: 'marks', found: cut(ch.txt, 40) + '" over mark "' + cut(($('.n', m) || {}).getAttribute ? $('.n', m).getAttribute('data-label') : '', 40), why: 'a mark label covers another marked region of the figure', fix: 'shorten the mark label, or give the marks more room ("x", "y", "w", "h")' });
+        });
+      });
+      for (var ci = 0; ci < chips.length; ci++) for (var cj = ci + 1; cj < chips.length; cj++) {
+        var P = chips[ci].r, Q = chips[cj].r;
+        if (Math.min(P.right, Q.right) - Math.max(P.left, Q.left) > 2 && Math.min(P.bottom, Q.bottom) - Math.max(P.top, Q.top) > 3)
+          add('R-OVL-1', s, stepNo, { key: 'chip-' + chips[ci].txt + '|' + chips[cj].txt, field: 'marks', found: cut(chips[ci].txt, 40) + '" over "' + cut(chips[cj].txt, 40), why: 'two mark labels on the figure overlap', fix: 'shorten the mark labels, or move the marks further apart ("x", "y")' });
+      }
+      /* HTML text: contrast and size */
+      var walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT), done = new Set();
+      while (walker.nextNode()) {
+        var tn = walker.currentNode;
+        if (!tn.textContent.trim()) continue;
+        var el = tn.parentElement;
+        if (el.closest('svg, .als-sr-only, [aria-hidden="true"], .ls-cap-sizer, .katex-mathml, .ls-step.is-hidden, [hidden], details:not([open]) > :not(summary)')) continue;
+        var kt = el.closest('.katex'); if (kt) el = kt;
+        if (done.has(el)) continue;
+        done.add(el);
+        var r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
+        var cs = getComputedStyle(el); if (cs.visibility === 'hidden') continue;
+        var op = opac(el); if (op < 0.05) continue;
+        var fg = parse(cs.color); if (!fg) continue;
+        fg[3] *= op;
+        var bg = htmlBg(el), cr = ratio(over(fg, bg), bg), px = parseFloat(cs.fontSize), large = px >= 24 || (+cs.fontWeight >= 700 && px >= 18.66);
+        var text = kt ? (kt.closest('.als-math') || kt).getAttribute('data-tex') || kt.textContent : tn.textContent;
+        if (cr < (large ? 3 : 4.5) - 0.02) add('R-CON-1', s, stepNo, { key: 'h-' + cut(text, 30) + '-' + (el.className || ''), found: cut(text, 50) + ' at ' + cr.toFixed(2) + ':1', why: 'text is below ' + (large ? 3 : 4.5) + ':1 against its background', fix: 'this is a template colour: report it; in the data, remove inline colours or HTML from the text' });
+        if (el.closest(UI_SEL)) continue;
+        var display = kt && kt.closest('.als-math-display');
+        var min = display || el.closest(SECONDARY_SEL) ? 16 : (el.closest(BODY_SEL) ? 18 : 16);
+        if (px < min - 0.5) add('R-FNT-1', s, stepNo, { key: 'f-' + (display ? 'math' : el.className + px), field: display ? 'math' : '', found: cut(text, 50) + ' at ' + px.toFixed(1) + 'px', why: display ? 'a display formula is shrunk to fit the width and drops below 16 px' : 'content text is below ' + min + ' px', fix: display ? 'split the formula over two rows of a steps slide, or shorten it (define a symbol for a repeated part)' : 'this is a template size: report it' });
+      }
+      /* R-MATH-1 */
+      $$('.katex-error, .als-math.als-math-raw', node).forEach(function (m) {
+        if (!window.katex) return;
+        var host = m.closest('.als-math'), src = (host && host.getAttribute('data-tex')) || m.textContent;
+        var msg = String(m.getAttribute('title') || '').replace(/^ParseError: KaTeX parse error: /, '');
+        add('R-MATH-1', s, stepNo, { key: 'm-' + src, found: src, why: 'this maths did not render' + (msg ? ': ' + cut(msg, 90) : ''), fix: 'check the TeX: unbalanced braces, an unknown command, or a macro that is not in "macros"' });
+      });
+    }
+
+    var keep = { i: st.i, step: st.step, all: st.all, depth: st.depth };
+    st.all = false; st.overview = false;
+    if (depths.indexOf('deep') > -1 || DEPTH.deep != null) { st.depth = 'deep'; refilter(); renderOutline(); }
+    slides.forEach(function (s, k) {
+      st.i = k; st.step = 0; renderStage(false);
+      var nd = $('#ls-current'); if (nd) nd.classList.remove('ls-init');
+      var n = stepCount(s);
+      for (var j = 0; j < n; j++) {
+        if (j) { st.step = j; applySteps(false); }
+        window.scrollTo(0, 0);
+        out.steps++;
+        probe(s, n > 1 ? j + 1 : 0, j === n - 1);
+      }
+    });
+    var WIN = window.innerWidth + 'x' + window.innerHeight;
+    Object.keys(tall).forEach(function (k) {
+      var x = tall[k];
+      if (x.kind === 'caption') add('R-OVF-1', x.s, x.step, { key: 'tall', severity: 'info', found: x.over + 'px too tall', why: 'the title, the drawing (at its smallest readable size) and the caption of this step cannot be on screen together in a ' + WIN + ' window', fix: 'shorten the title, the lead or the longest caption, or use a less tall drawing (fewer rows or levels)' });
+      else if (x.kind === 'check') add('R-OVF-1', x.s, x.step, { key: 'tall', severity: 'info', found: x.over + 'px too tall', why: 'the question and its options cannot be seen together in a ' + WIN + ' window', fix: 'shorten the question or the options (move worked detail into "explain")' });
+      else add('R-OVF-1', x.s, x.step, { key: 'tall', severity: 'info', found: x.over + 'px taller than the window', why: 'at its last step the main content (heading, lead and layout, without the explanation) is far taller than a ' + WIN + ' window', fix: 'shorten the points or rows, move detail into "explain", "more" or a drawer, or split the slide' });
+    });
+    out.findings.sort(function (a, b) { return a.slide - b.slide || (a.step || 0) - (b.step || 0); });
+    out.ms = Date.now() - t0;
+    st.i = keep.i; st.step = keep.step; st.all = keep.all; st.depth = keep.depth; refilter(); renderOutline(); renderStage(false);
+    var tag = document.createElement('script');
+    tag.type = 'application/json'; tag.id = 'als-measure';
+    tag.textContent = JSON.stringify(out).replace(/</g, '\\u003c');
+    document.body.appendChild(tag);
+    return out;
+  }
+  ALS.measureLesson = measureLesson;
+
+  /* wait for the maths library (or its failure) and the fonts, then run the check */
+  function whenSettled(fn) {
+    var waited = 0;
+    (function poll() {
+      var mathPending = ALS._katexLoading && !window.katex && !ALS._katexFailed && waited < 8000;
+      if (mathPending) { waited += 100; return setTimeout(poll, 100); }
+      var go2 = function () { setTimeout(fn, 50); };
+      /* figure images are decoded once up front; a new <img> with the same source then has its size at once
+         (the "list of available images"), so a synchronous walk sees real figure frames */
+      var imgs = all.filter(function (x) { return x.layout === 'figure' && x.image; }).map(function (x) {
+        var im = new Image(); im.src = x.image; return im.decode ? im.decode().then(null, function () {}) : Promise.resolve();
+      });
+      var fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+      Promise.all(imgs.concat([fontsReady])).then(go2, go2);
+    })();
+  }
+
+  /* URL options: ?depth=, ?view=guided|study|present, ?print=1, ?measure=1, ?still=1, and deep links
+     ?slide=N (1-based, numbered as in the data file, so hidden-depth slides can be opened too) with
+     &step=K (1-based) | last | all. ?mode=light|dark is read by core.js. */
   var params = new URLSearchParams(location.search);
+  if (params.get('still') === '1' || params.get('measure') === '1') document.documentElement.classList.add('als-still');
   var askedDepth = depthName(params.get('depth'));
   if (depths.indexOf(askedDepth) > -1) { st.depth = askedDepth; refilter(); }
   if (params.get('view') === 'present' || params.get('view') === 'study' || params.get('view') === 'guided') { st.view = params.get('view'); document.documentElement.setAttribute('data-ls-view', st.view); }
+  if (params.get('print') !== '1') presentOutline();
   var start = parseInt((location.hash || '').slice(1), 10);
   st.i = isNaN(start) ? 0 : Math.max(0, Math.min(slides.length - 1, start - 1));
+  var askSlide = parseInt(params.get('slide'), 10), askStep = params.get('step');
+  if (!isNaN(askSlide)) {
+    var target = all[Math.max(0, Math.min(all.length - 1, askSlide - 1))];
+    if (slides.indexOf(target) < 0) { st.depth = 'deep'; refilter(); }
+    st.i = Math.max(0, slides.indexOf(target));
+    if (askStep === 'all') st.all = true;
+    else if (askStep != null) st.all = false;
+  }
   if (st.all) st.step = stepCount(slides[st.i]) - 1;
+  else if (!isNaN(askSlide) && askStep != null) {
+    var nSteps = stepCount(slides[st.i]);
+    st.step = askStep === 'last' ? nSteps - 1 : Math.max(0, Math.min(nSteps - 1, (parseInt(askStep, 10) || 1) - 1));
+  }
   render();
+  if (!isNaN(askSlide)) {
+    try { history.replaceState(null, '', location.pathname + location.search + '#' + (st.i + 1)); } catch (e) { /* file:// */ }
+    document.documentElement.setAttribute('data-als-steps', String(stepCount(slides[st.i]))); // read by ALS shot --step each
+    applySteps(false);
+    /* bring the drawing (or the step) into view for a screenshot, once maths and fonts have their final size.
+       Still pages shift the stage instead of scrolling: a headless --screenshot ignores the window's scroll offset */
+    /* still pages are measured again on resize: a headless screenshot lays the page out in a window smaller
+       than the picture (its frame) and resizes just before taking it */
+    var still = document.documentElement.classList.contains('als-still');
+    var focusDeepLink = function () {
+      var stage = $('#ls-stage');
+      if (still && stage) stage.style.transform = '';
+      fitFigure($('#ls-current')); // maths and fonts may have changed the heading's height
+      /* the window height that shows the whole slide between the top bar and the dock (read by ALS shot) */
+      var inner = $('#ls-current .ls-inner'), dk = $('.als-dock');
+      if (inner) {
+        var bottom = 0;
+        Array.prototype.forEach.call(inner.children, function (c) { var r = c.getBoundingClientRect(); if (r.height) bottom = Math.max(bottom, r.bottom); });
+        var dockH = dk && dk.offsetHeight ? window.innerHeight - dk.getBoundingClientRect().top : 0;
+        document.documentElement.setAttribute('data-als-need-h', String(Math.ceil(bottom + dockH + 28)));
+      }
+      var focusEl = $('#ls-current .ls-svg, #ls-current .ls-fig') || $('#ls-current .ls-step.is-current');
+      if (!focusEl) return;
+      var endEl = $('#ls-current .ls-cap-stack') || focusEl;
+      var fr = focusEl.getBoundingClientRect(), topB = $('.als-topbar'), dockB = $('.als-dock');
+      var y1 = dockB && dockB.offsetHeight ? dockB.getBoundingClientRect().top : window.innerHeight;
+      var need = Math.round(endEl.getBoundingClientRect().bottom - (y1 - 12));
+      var off = Math.min(need, Math.round(fr.top - (topB ? topB.getBoundingClientRect().bottom : 0) - 12));
+      if (!(off > 0)) return;
+      if (still && stage) stage.style.transform = 'translateY(' + (-off) + 'px)';
+      else window.scrollBy(0, off);
+    };
+    if (askStep !== 'all' && params.get('measure') !== '1') whenSettled(function () {
+      focusDeepLink();
+      if (still) window.addEventListener('resize', focusDeepLink);
+    });
+    /* a deep-linked page says when it has settled (read by ALS shot through the DevTools protocol) */
+    if (params.get('measure') !== '1') whenSettled(function () {
+      if (!document.documentElement.hasAttribute('data-als-need-h')) {
+        var inner2 = $('#ls-current .ls-inner'), dk2 = $('.als-dock'), bottom2 = 0;
+        if (inner2) Array.prototype.forEach.call(inner2.children, function (c) { var r = c.getBoundingClientRect(); if (r.height) bottom2 = Math.max(bottom2, r.bottom); });
+        var dockH2 = dk2 && dk2.offsetHeight ? window.innerHeight - dk2.getBoundingClientRect().top : 0;
+        document.documentElement.setAttribute('data-als-need-h', String(Math.ceil(bottom2 + dockH2 + 28)));
+      }
+      /* ready only once the slide's maths is typeset and the fonts are in (a busy machine can take longer than
+         whenSettled's 8 s for the maths library), up to 45 s */
+      var t0 = Date.now();
+      (function ready() {
+        var raw = $$('#ls-current .als-math:not([data-done])').length;
+        if (raw && !ALS._katexFailed && Date.now() - t0 < 45000) { if (window.katex) ALS.renderMath($('#ls-current')); return setTimeout(ready, 150); }
+        var fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+        fontsReady.then(function () {
+          requestAnimationFrame(function () { requestAnimationFrame(function () { document.documentElement.setAttribute('data-als-ready', '1'); }); });
+        });
+      })();
+    });
+  }
   if (params.get('print') === '1') printAll();
+  if (params.get('measure') === '1') whenSettled(measureLesson);
 });
 </script>
 </body>

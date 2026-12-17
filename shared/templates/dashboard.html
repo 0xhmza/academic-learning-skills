@@ -12,14 +12,14 @@
   .db-tiles { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); margin: 1.5rem 0 2rem; }
   .db-tile .v { font-family: var(--font-display); font-size: 2.25rem; font-weight: var(--display-weight); letter-spacing: var(--display-tracking); line-height: 1.1; font-variant-numeric: tabular-nums; }
   .db-tile .l { font-size: .8125rem; color: var(--text-muted); }
-  .db-tile .s { font-size: .75rem; color: var(--text-faint); margin-top: .2rem; }
+  .db-tile .s { font-size: .8125rem; color: var(--text-muted); margin-top: .2rem; }
   .db-cols { display: grid; gap: 1.5rem; }
   @media (min-width: 960px) { .db-cols { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; } }
   .db-mod + .db-mod { margin-top: 1rem; }
   .db-mod-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: .75rem; flex-wrap: wrap; }
   .db-topic { display: grid; grid-template-columns: minmax(0, 1fr) 7rem 2.75rem; gap: .75rem; align-items: center; font-size: .875rem; padding: .3rem 0; border-bottom: 1px dashed var(--border); }
   .db-topic:last-child { border-bottom: 0; }
-  .db-topic .w { color: var(--text-faint); font-size: .7rem; margin-inline-start: .35rem; }
+  .db-topic .w { color: var(--text-muted); font-size: .75rem; margin-inline-start: .35rem; }
   .db-topic .pct { font-family: var(--font-mono); font-size: .75rem; text-align: end; color: var(--text-muted); }
   .db-list { list-style: none; margin: 0; padding: 0; }
   .db-list li { display: grid; grid-template-columns: 4.5rem 1fr; gap: .75rem; padding: .55rem 0; border-bottom: 1px solid var(--border); font-size: .9rem; }
@@ -96,7 +96,7 @@ ALS.boot(function (d) {
   if (d.deadlines && d.deadlines.length) {
     var ul = E('ul', { class: 'db-list' });
     d.deadlines.forEach(function (x) {
-      ul.appendChild(E('li', {}, [E('span', { class: 'db-date', html: dd(x.date) }), E('span', {}, [E('span', { text: x.title }), E('div', { class: 'als-faint', style: 'font-size:.75rem', text: [x.module, x.category].filter(Boolean).join(' · ') })])]));
+      ul.appendChild(E('li', {}, [E('span', { class: 'db-date', html: dd(x.date) }), E('span', {}, [E('span', { text: x.title }), E('div', { class: 'als-muted', style: 'font-size:.8125rem', text: [x.module, x.category].filter(Boolean).join(' · ') })])]));
     });
     dl.appendChild(ul);
   } else dl.appendChild(E('p', { class: 'db-empty', text: T('No deadlines imported. Import your Moodle calendar to see them here.') }));

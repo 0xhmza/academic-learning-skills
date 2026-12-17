@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PHYS 2110 Lecture 5: The action potential</title>
+<style>
+@page { size: 13.33in 7.5in; margin: 0; }
+html, body { margin: 0; padding: 0; }
+body { font-family: Calibri, "Segoe UI", Arial, sans-serif; color: #1c2430; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+section { width: 13.33in; height: 7.48in; box-sizing: border-box; padding: 0.45in 0.8in 0.5in; position: relative; overflow: hidden; break-after: page; page-break-after: always; }
+section:last-child { break-after: auto; page-break-after: auto; }
+section.fig { padding: 0; }
+section.fig img { position: absolute; top: 0; left: 0; width: 13.33in; height: 7.5in; }
+.course { font-size: 11pt; color: #5f6b7a; letter-spacing: .05em; text-transform: uppercase; }
+h1 { font-size: 40pt; margin: 1.3in 0 .2in; color: #1b2a4a; }
+h2 { font-size: 29pt; margin: .08in 0 .22in; padding-bottom: .07in; border-bottom: 3px solid #1b2a4a; color: #1b2a4a; }
+ul, ol { font-size: 22pt; line-height: 1.36; margin: 0; padding-left: .45in; }
+ul ul { font-size: 19pt; }
+li { margin: .03in 0; }
+.sub { font-size: 20pt; color: #4b5563; }
+.pn { position: absolute; right: .5in; bottom: .28in; font-size: 12pt; color: #5f6b7a; }
+.eq { font-family: "Cambria Math", "Times New Roman", serif; font-size: 22pt; margin: .08in 0 .12in .45in; }
+table.t { border-collapse: collapse; font-size: 19pt; margin: .05in 0 .15in .45in; }
+table.t th, table.t td { border: 1.5px solid #8a94a8; padding: .05in .22in; text-align: center; }
+table.t th { background: #e9eef5; }
+.small { font-size: 15pt; color: #4b5563; }
+</style>
+</head>
+<body>
+
+<section>
+<div class="course">PHYS 2110 · Human Physiology</div>
+<h1>Lecture 5<br>Excitable membranes: the action potential</h1>
+<p class="sub">Equilibrium potentials · phases · voltage-gated channels · refractoriness</p>
+<div class="pn">1</div>
+</section>
+
+<section>
+<div class="course">PHYS 2110 · Lecture 5</div>
+<h2>Today</h2>
+<ol>
+<li>Recap: membrane transport</li>
+<li>Ion gradients and equilibrium potentials</li>
+<li>Resting membrane potential</li>
+<li>The action potential: phases</li>
+<li>Voltage-gated Na⁺ and K⁺ channels</li>
+<li>Refractory periods, all-or-none, coding</li>
+<li>Drugs and clinical links</li>
+<li>Next time: propagation</li>
+</ol>
+<div class="pn">2</div>
+</section>
+
+<section>
+<div class="course">PHYS 2110 · Lecture 5</div>
+<h2>Recap: membrane transport</h2>
+<ul>
+<li>Na⁺/K⁺-ATPase: 3 Na⁺ out, 2 K⁺ in per ATP</li>
+<li>Primary active transport → builds the gradients</li>
+<li>Secondary active transport: SGLT1, Na⁺/Ca²⁺ exchanger</li>
+<li>Channels: passive, fast, selective</li>
+</ul>
+<div class="pn">3</div>
+</section>
+
+<section>
+<div class="course">PHYS 2110 · Lecture 5</div>
+<h2>Ion gradients → equilibrium potentials</h2>
+<table class="t">
+<tr><th>ion</th><th>outside (mM)</th><th>inside (mM)</th><th>E<sub>ion</sub> at 37 °C</th></tr>
+<tr><th>K⁺</th><td>5</td><td>140</td><td>≈ −89 mV</td></tr>
+<tr><th>Na⁺</th><td>145</td><td>15</td><td>≈ +61 mV</td></tr>
+</table>
+<div class="eq">E<sub>X</sub> = (RT / zF) · ln([X]<sub>o</sub> / [X]<sub>i</sub>) = 61.5 mV · log<sub>10</sub>([X]<sub>o</sub> / [X]<sub>i</sub>) &nbsp;(z = +1, 37 °C)</div>
+<ul>
+<li>E<sub>X</sub>: membrane potential at which net flux of X is zero</li>
+<li>Driving force on X = V<sub>m</sub> − E<sub>X</sub></li>
+</ul>
+<div class="pn">4</div>
+</section>
+
+<section>
+<div class="course">PHYS 2110 · Lecture 5</div>
+<h2>Resting membrane potential</h2>
+<ul>
+<li>Typical neuron: V<sub>m</sub> ≈ −70 mV</li>
+<li>At rest: K⁺ leak channels dominate → V<sub>m</sub> near E<sub>K</sub></li>
+<li>Small Na⁺ leak → V<sub>m</sub> sits above E<sub>K</sub></li>
+<li>Pump: small direct (electrogenic) share; mainly keeps gradients</li>
+<li>Depolarise = V<sub>m</sub> less negative · hyperpolarise = more negative</li>
+</ul>
+<div class="pn">5</div>
+</section>
+
+<section class="fig">
+<img src="figures/fig-ap-trace.png" alt="">
+<div class="pn">6</div>
+</section>
+
+<section>
+<div class="course">PHYS 2110 · Lecture 5</div>
+<h2>Phases (numbers as in Fig. 5.1)</h2>
+<ol>
+<li>Stimulus depolarises membrane to threshold</li>
+<li>Rising phase: voltage-gated Na⁺ channels open → Na⁺ in → more depolarisation → more channels open</li>
+<li>Overshoot: V<sub>m</sub> &gt; 0; peak ≈ +30 mV, still below E<sub>Na</sub></li>
+<li>Repolarisation: Na⁺ channels inactivate; voltage-gated K⁺ channels open → K⁺ out</li>
+<li>After-hyperpolarisation: K⁺ channels slow to close → V<sub>m</sub> toward E<sub>K</sub></li>
+</ol>
+<div class="pn">7</div>
+</section>
+
+<section>
+<div class="course">PHYS 2110 · Lecture 5</div>
+<h2>Phases (numbers as in Fig. 5.1)</h2>
+<ol>
+<li>Stimulus depolarises membrane to threshold</li>
+<li>Rising phase: voltage-gated Na⁺ channels open → Na⁺ in → more depolarisation → more channels open</li>
+<li>Overshoot: V<sub>m</sub> &gt; 0; peak ≈ +30 mV, still below E<sub>Na</sub></li>
+<li>Repolarisation: Na⁺ channels inactivate; voltage-gated K⁺ channels open → K⁺ out</li>
+<li>After-hyperpolarisation: K⁺ channels slow to close → V<sub>m</sub> toward E<sub>K</sub></li>
+<li>Return to rest: K⁺ channels close; leak channels restore ≈ −70 mV</li>
+</ol>
+<div class="pn">8</div>
+</section>
+
+<section class="fig">
+<img src="figures/fig-na-channel.png" alt="">
+<div class="pn">9</div>
+</section>
+
+<section>
+<div class="course">PHYS 2110 · Lecture 5</div>
+<h2>Voltage-gated Na⁺ channel</h2>
+<ul>
+<li>Two gates in series (Fig. 5.2)
+  <ul><li>activation gate (m): opens fast on depolarisation</li>
+  <li>inactivation gate (h): closes more slowly, ≈ 1 ms</li></ul></li>
+<li>Inactivated ≠ closed: cannot open again until V<sub>m</sub> repolarises</li>
+<li>Blocked by tetrodotoxin (TTX), from outside</li>
+<li>Local anaesthetics (lidocaine): block from inside, use-dependent</li>
+</ul>
+<div class="pn">10</div>
+</section>
+
+<section>
+<div class="course">PHYS 2110 · Lecture 5</div>
+<h2>Voltage-gated K⁺ channel</h2>
+<ul>
+<li>"Delayed rectifier"</li>
+<li>One kind of gate (n); opens on depolarisation, but slower than Na⁺ m gate</li>
+<li>No fast inactivation</li>
+<li>Closes slowly after repolarisation → undershoot</li>
+<li>Blocked by tetraethylammonium (TEA) → broader AP</li>
+</ul>
+<div class="pn">11</div>
+</section>
+
+<section class="fig">
+<img src="figures/fig-conductances.png" alt="">
+<div class="pn">12</div>
+</section>
+
+<section>
+<div class="course">PHYS 2110 · Lecture 5</div>
+<h2>Two feedback loops</h2>
+<ul>
+<li>Na⁺: depolarisation → g<sub>Na</sub> ↑ → Na⁺ influx → more depolarisation
+  <ul><li>positive feedback (Hodgkin cycle) → explosive upstroke</li></ul></li>
+<li>K⁺: depolarisation → g<sub>K</sub> ↑ (delayed) → K⁺ efflux → repolarisation
+  <ul><li>negative feedback</li></ul></li>
+<li>Threshold: inward Na⁺ current just exceeds outward K⁺ + leak current</li>
+<li>Peak below E<sub>Na</sub>: inactivation + rising g<sub>K</sub></li>
+</ul>
+<div class="pn">13</div>
+</section>
+
+<section>
+<div class="course">PHYS 2110 · Lecture 5</div>
+<h2>Refractory periods</h2>
+<ul>
+<li>Absolute (ARP): Na⁺ channels inactivated → no second AP, any stimulus
+  <ul><li>≈ 1–2 ms</li></ul></li>
+<li>Relative (RRP): some Na⁺ channels reset, g<sub>K</sub> still raised
+  <ul><li>AP possible, but stronger stimulus needed</li></ul></li>
+<li>Consequences
+  <ul><li>upper limit on firing frequency</li><li>AP travels one way along the axon</li></ul></li>
+</ul>
+<div class="pn">14</div>
+</section>
+
+<section>
+<div class="course">PHYS 2110 · Lecture 5</div>
+<h2>All-or-none; how strength is coded</h2>
+<ul>
+<li>Below threshold: graded, local potential; decays with distance</li>
+<li>At / above threshold: full AP, same size</li>
+<li>Stronger stimulus → <b>more</b> APs per second, not bigger APs</li>
+<li>Intensity coded by frequency (and number of fibres recruited)</li>
+</ul>
+<div class="pn">15</div>
+</section>
+
+<section>
+<div class="course">PHYS 2110 · Lecture 5</div>
+<h2>How many ions cross?</h2>
+<div class="eq">Q = C<sub>m</sub> · ΔV</div>
+<ul>
+<li>C<sub>m</sub> ≈ 1 µF/cm²; ΔV ≈ 100 mV (rest → peak)</li>
+<li>→ ≈ 10⁻⁷ C/cm² ≈ 1 pmol Na⁺ per cm² per AP</li>
+<li>Tiny vs. ions in the cytoplasm → concentrations ≈ unchanged</li>
+<li>One AP does not need the pump; pump restores over many APs</li>
+</ul>
+<div class="pn">16</div>
+</section>
+
+<section>
+<div class="course">PHYS 2110 · Lecture 5</div>
+<h2>Drugs and clinical links</h2>
+<ul>
+<li>TTX (puffer fish): no APs → paralysis</li>
+<li>Lidocaine: blocks pain fibres that fire most</li>
+<li>Hyperkalaemia: [K⁺]<sub>o</sub> ↑ → E<sub>K</sub> less negative → rest depolarised
+  <ul><li>sustained depolarisation → Na⁺ channels inactivate → excitability ↓ (heart!)</li></ul></li>
+</ul>
+<div class="pn">17</div>
+</section>
+
+<section>
+<div class="course">PHYS 2110 · Lecture 5</div>
+<h2>Next time: propagation</h2>
+<ul>
+<li>Local currents spread to neighbouring membrane</li>
+<li>Conduction velocity ↑ with axon diameter</li>
+<li>Myelin: ↓ capacitance, ↑ membrane resistance</li>
+<li>Saltatory conduction: node to node (nodes of Ranvier)</li>
+<li>Demyelinating disease: multiple sclerosis</li>
+</ul>
+<div class="pn">18</div>
+</section>
+
+<section>
+<div class="course">PHYS 2110 · Lecture 5</div>
+<h2>Reading and practice</h2>
+<ul>
+<li>Textbook chapter on excitable cells: sections on membrane potential and action potential</li>
+<li>Practice set 5: Nernst calculations (Q1–4), AP phases (Q5–8)</li>
+<li>Lab 3 next week: compound action potential, frog sciatic nerve</li>
+</ul>
+<div class="pn">19</div>
+</section>
+
+<section>
+<div class="course">PHYS 2110 · Lecture 5</div>
+<h2>Summary</h2>
+<ul>
+<li>Gradients set E<sub>K</sub> and E<sub>Na</sub>; rest near E<sub>K</sub></li>
+<li>AP: Na⁺ channels open (positive feedback), then inactivate; K⁺ channels open late</li>
+<li>Refractoriness from Na⁺ inactivation + slow K⁺ closing</li>
+<li>All-or-none; strength coded by frequency</li>
+</ul>
+<div class="pn">20</div>
+</section>
+
+</body>
+</html>

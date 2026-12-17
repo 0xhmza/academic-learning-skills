@@ -1,0 +1,336 @@
+{
+  "als": "1",
+  "kind": "lesson",
+  "title": "The nerve impulse, part 2: refractoriness, conduction and the synapse",
+  "subtitle": "Layout gallery, part 2 of 2: the remaining layouts on the same topic",
+  "module": "gallery",
+  "subject": "Physiology",
+  "mode": "learn",
+  "grounding": "bridged",
+  "depth": "medium",
+  "explain": "full",
+  "sources": [
+    { "id": "L5", "title": "Lecture 5: Conduction and the synapse", "file": "sources/L05.pdf" }
+  ],
+  "coverage": [
+    { "source": "L5", "pages": "1-15", "skipped": [{ "pages": "15", "why": "reading list, no new content" }] }
+  ],
+  "slides": [
+    {
+      "layout": "title",
+      "title": "After the spike",
+      "subtitle": "Why spikes travel one way, how fast they go, and what happens at the end of the axon",
+      "kicker": "Gallery · Part 2 of 2"
+    },
+    {
+      "layout": "recall",
+      "title": "Why not fire again at once?",
+      "id": "pre-refractory",
+      "pre": true,
+      "lead": "Write a first answer from what you already know; you will compare it with the channel cycle in a moment.",
+      "question": "Right after a spike, the membrane is back near −70 mV. Why can the neuron still not fire a second spike for about a millisecond?",
+      "answer": "The Na⁺ channels that opened during the spike have closed into an inactivated state. They must first return to the closed state before they can open again, which takes about a millisecond.",
+      "src": "L5 p.2"
+    },
+    {
+      "layout": "objectives",
+      "title": "After this lesson you can",
+      "points": [
+        "explain the refractory period from the three states of the Na⁺ channel",
+        "explain why myelin makes conduction fast",
+        "describe how a spike becomes transmitter release at a synapse"
+      ],
+      "src": "L5 p.1"
+    },
+    {
+      "layout": "flow",
+      "title": "The Na⁺ channel cycles through three states",
+      "id": "states",
+      "lead": "Follow one Na⁺ channel through a spike to see why it cannot open twice in a row.",
+      "resolves": "pre-refractory",
+      "shape": "cycle",
+      "nodes": [
+        "c: Closed",
+        { "id": "o", "label": "Open", "style": "accent" },
+        { "id": "i", "label": "Inactivated", "style": "accent2" }
+      ],
+      "edges": ["c>o: depolarise", "o>i: ~1 ms", "i>c: repolarise"],
+      "captions": [
+        "At rest the channel is Closed but ready: a depolarise signal can open it.",
+        "Depolarisation opens the channel; Na⁺ flows through while it is Open.",
+        "Within about 1 ms it becomes Inactivated, and only repolarisation returns it to Closed."
+      ],
+      "explain": "Go round the cycle once: Closed can open, Open inactivates by itself after about a millisecond, and Inactivated cannot open at all until the membrane repolarises and the channel returns to Closed. The time spent in Inactivated is the absolute refractory period.",
+      "alt": "A cycle of three states: Closed to Open on depolarisation, Open to Inactivated after about 1 ms, Inactivated back to Closed on repolarisation.",
+      "takeaway": "Inactivated channels cannot open, so a spike cannot follow at once.",
+      "src": "L5 p.3"
+    },
+    {
+      "layout": "flow",
+      "level": "deep",
+      "title": "The upstroke feeds itself until the channels inactivate",
+      "lead": "Inactivation is what stops a loop that would otherwise run away.",
+      "shape": "cycle",
+      "nodes": [
+        "d: Depolarisation",
+        { "id": "o", "label": "Na⁺ channels open", "style": "accent" },
+        "f: Na⁺ flows in",
+        "p: Inside more positive"
+      ],
+      "edges": ["d>o: opens", "o>f: lets in", "f>p: raises", "p>d: adds to"],
+      "captions": [
+        "A small Depolarisation starts the loop.",
+        "Depolarisation makes more Na⁺ channels open.",
+        "Through the open channels Na⁺ flows in.",
+        "The inside becomes more positive, which adds to the depolarisation and closes the loop."
+      ],
+      "explain": "Go round the loop from Depolarisation to Inside more positive and back: every arrow makes the next step bigger, which is positive feedback. The loop runs until the Na⁺ channels open step stalls because the channels inactivate, and that is why the spike has a peak.",
+      "alt": "A loop of four steps: depolarisation opens Na⁺ channels, Na⁺ flows in, the inside becomes more positive, which adds to the depolarisation.",
+      "takeaway": "Positive feedback drives the upstroke; inactivation ends it.",
+      "src": "L5 p.3"
+    },
+    {
+      "layout": "check",
+      "title": "Channels in the refractory period",
+      "lead": "Use the channel cycle to explain a fact about spikes.",
+      "question": "During the absolute refractory period, most voltage-gated Na⁺ channels in that patch of membrane are…",
+      "options": ["closed and ready to open", "open", "inactivated", "carrying K⁺ instead"],
+      "answer": 2,
+      "feedback": [
+        "Closed channels could open, so the membrane could fire: that is the state at rest.",
+        "Open channels belong to the rising phase of the spike, not to the period after it.",
+        "Right: inactivated channels cannot open until the membrane repolarises.",
+        "Na⁺ channels are selective; K⁺ moves through its own channels."
+      ],
+      "explain": "The absolute refractory period lasts as long as most Na⁺ channels stay Inactivated; no stimulus can open them, so no spike can start.",
+      "tests": ["states"],
+      "src": "L5 p.3"
+    },
+    {
+      "layout": "figure",
+      "title": "Four regions of the neuron each play a part in the impulse",
+      "lead": "Place the events of the spike on the cell itself, from where it starts to where it ends.",
+      "image": "neuron.svg",
+      "marks": [
+        { "x": 14, "y": 34, "w": 15, "h": 32, "label": "soma", "text": "The soma adds up the inputs arriving from the dendrites." },
+        { "x": 26.5, "y": 42, "w": 6, "h": 16, "label": "axon hillock", "text": "The axon hillock has the most Na⁺ channels, so the spike starts here." },
+        { "x": 33, "y": 42, "w": 41, "h": 16, "label": "myelin", "text": "Myelin insulates the axon; the spike jumps between the gaps." },
+        { "x": 79, "y": 28, "w": 14, "h": 46, "label": "terminals", "text": "At the terminals the spike opens Ca²⁺ channels and releases transmitter." }
+      ],
+      "captions": [
+        "The whole neuron, from dendrites to terminals; the marks follow the impulse.", "The soma collects input.",
+        "The axon hillock decides whether a spike starts.",
+        "Myelin speeds the spike along the axon.",
+        "The terminals pass the signal to the next cell."
+      ],
+      "explain": "Read the figure from left to right in the order of events: input at the soma, the decision at the axon hillock, fast travel under the myelin, and release at the terminals.",
+      "alt": "Drawing of a neuron: branching dendrites, a round soma, an axon wrapped in four myelin segments, and three terminal boutons.",
+      "takeaway": "A spike starts at the axon hillock and ends in transmitter release at the terminals.",
+      "src": "L5 p.4"
+    },
+    {
+      "layout": "compare",
+      "title": "Myelin trades space for speed",
+      "id": "myelin",
+      "lead": "With the regions placed, compare the two ways an axon can carry the spike.",
+      "columns": [
+        {
+          "heading": "Unmyelinated axon",
+          "text": "Every patch of membrane must fire in turn.",
+          "points": [
+            { "text": "Slow: about 1 m/s", "detail": "Each patch charges its neighbour through the leaky membrane before that neighbour fires." },
+            { "text": "Thin and cheap to build", "detail": "No glial wrapping is needed, so many fibres fit in a small nerve." }
+          ]
+        },
+        {
+          "heading": "Myelinated axon",
+          "text": "Only the gaps between myelin segments fire.",
+          "points": [
+            { "text": "Fast: up to about 100 m/s", "detail": "Current flows quickly under the insulation and triggers the next gap directly." },
+            { "text": "Thicker and costly", "detail": "Glial cells wrap the axon many times, which takes space and energy to build." }
+          ]
+        }
+      ],
+      "explain": "Ask what the spike has to do in each column: in the unmyelinated axon it regenerates at every patch, while in the myelinated axon it regenerates only at the gaps and the current covers the insulated stretches almost instantly.",
+      "takeaway": "Myelin speeds conduction by letting the spike regenerate only at the gaps.",
+      "src": "L5 p.5"
+    },
+    {
+      "layout": "bars",
+      "title": "Conduction speed spans two orders of magnitude across fibre types",
+      "lead": "Put numbers on the comparison: the four classic fibre types, from thick myelinated to thin unmyelinated.",
+      "labels": ["Aα", "Aβ", "Aδ", "C"],
+      "values": [100, 50, 15, 1],
+      "highlight": [4],
+      "ylabel": "speed (m/s)",
+      "captions": [
+        "The axis measures speed in m/s for each fibre type.",
+        "Aα fibres, the thickest myelinated ones, reach about 100 m/s.",
+        "Aβ fibres conduct touch at about 50 m/s.",
+        "Aδ fibres carry sharp pain at about 15 m/s.",
+        "C fibres have no myelin and crawl at about 1 m/s."
+      ],
+      "explain": "Read the bars from Aα to C: each step down loses thickness and myelin, and speed falls with it. The highlighted C bar is why a burn is felt twice: a sharp first pain through Aδ, then a slow dull pain through C.",
+      "takeaway": "Thicker, myelinated fibres conduct up to 100 times faster than thin bare ones.",
+      "src": "L5 p.6"
+    },
+    {
+      "layout": "flow",
+      "title": "At the synapse the electrical signal becomes a chemical one",
+      "lead": "When the spike reaches a terminal, it hands over to a chain of chemical steps.",
+      "dir": "down",
+      "nodes": [
+        "spike: Spike arrives",
+        "ca: Ca²⁺ enters",
+        "fuse: Vesicles fuse",
+        "bind: Transmitter binds",
+        "open: Channels open"
+      ],
+      "edges": ["spike>ca", "ca>fuse", "fuse>bind", "bind>open", "bind>fuse: reuptake"],
+      "captions": [
+        "The Spike arrives at the terminal.",
+        "Depolarisation opens Ca²⁺ channels and Ca²⁺ enters.",
+        "Ca²⁺ triggers the Vesicles fuse step with the membrane.",
+        "The released Transmitter binds receptors on the next cell.",
+        "Bound receptors make Channels open; reuptake recycles the transmitter into new vesicles."
+      ],
+      "explain": "Follow the chain from Spike arrives to Channels open: each box hands over to the next, and the reuptake arrow on the side returns transmitter from Transmitter binds to Vesicles fuse, so the terminal does not run out.",
+      "takeaway": "Ca²⁺ entry is the link between the spike and transmitter release.",
+      "src": "L5 p.7"
+    },
+    {
+      "layout": "grid",
+      "title": "Four neurons fire at different rates over the same 300 ms",
+      "lead": "Recordings from several cells show how timing carries information.",
+      "label": "Spikes per 50 ms bin",
+      "rowLabels": ["Neuron 1", "Neuron 2", "Neuron 3", "Neuron 4"],
+      "colLabels": ["0–50 ms", "50–100", "100–150", "150–200", "200–250", "250–300"],
+      "cells": [[0, 1, 4, 6, 3, 1], [2, 2, 2, 2, 2, 2], [0, 0, 1, 5, 7, 2], [5, 3, 1, 0, 0, 0]],
+      "heat": true,
+      "captions": [
+        "Neuron 1 rises to a peak of 6 spikes between 150 and 200 ms.",
+        "Neuron 2 fires steadily at 2 spikes per bin: it does not respond.",
+        "Neuron 3 peaks later, with 7 spikes between 200 and 250 ms.",
+        "Neuron 4 fires early and falls silent: it is turned off by the stimulus."
+      ],
+      "explain": "Compare the rows bin by bin: Neuron 1 and Neuron 3 respond with a delay of about 50 ms between them, Neuron 2 ignores the stimulus, and Neuron 4 is suppressed by it. The heat shading makes the moving peak visible at a glance.",
+      "takeaway": "Spike rate over time, not the size of single spikes, carries the message.",
+      "src": "L5 p.8"
+    },
+    {
+      "layout": "check",
+      "title": "Reading the rate grid",
+      "lead": "Use the grid to read a response, not just a number.",
+      "question": "Which neuron in the grid is suppressed by the stimulus?",
+      "options": ["Neuron 1", "Neuron 2", "Neuron 3", "Neuron 4"],
+      "answer": 3,
+      "feedback": [
+        "Neuron 1 increases its rate to a peak: it is excited.",
+        "Neuron 2 keeps the same rate throughout: it does not respond.",
+        "Neuron 3 increases its rate later: it is excited with a delay.",
+        "Right: Neuron 4 starts at 5 spikes per bin and falls to 0."
+      ],
+      "explain": "Suppression shows as a rate that falls below its starting value; only Neuron 4 drops, from 5 spikes per bin to none.",
+      "src": "L5 p.8"
+    },
+    {
+      "layout": "layers",
+      "title": "A reflex arc needs only three layers of neurons",
+      "lead": "Spikes and synapses combine into circuits; the simplest one is the reflex.",
+      "layers": [
+        { "n": 2, "label": "sensory" },
+        { "n": 4, "label": "interneurons" },
+        { "n": 2, "label": "motor" }
+      ],
+      "captions": [
+        "Sensory neurons carry the stimulus into the spinal cord.",
+        "Interneurons relay and spread the signal inside the cord.",
+        "Motor neurons carry the command out to the muscle."
+      ],
+      "explain": "Trace a spike from the sensory layer through the interneurons to the motor layer: every arrow is a synapse, so the reflex is fast because the chain is short.",
+      "takeaway": "Fewer synapses in a chain means a faster response.",
+      "src": "L5 p.9"
+    },
+    {
+      "layout": "tree",
+      "level": "deep",
+      "title": "The nervous system divides into central and peripheral parts",
+      "lead": "Place the reflex arc in the larger plan of the nervous system.",
+      "root": [
+        "All nerves",
+        ["Central", "Brain", "Spinal cord"],
+        ["Peripheral", ["Somatic", "Sensory", "Motor"], "Autonomic"]
+      ],
+      "captions": [
+        "Start from All nerves: the nervous system as a whole.",
+        "It splits into the Central and the Peripheral parts.",
+        "Central holds Brain and Spinal cord; Peripheral splits into Somatic and Autonomic.",
+        "Somatic carries the Sensory and Motor fibres that a reflex arc uses."
+      ],
+      "explain": "Follow the reflex arc through the tree: its sensory and motor neurons belong to the Somatic branch of the Peripheral part, and its interneurons sit in the Spinal cord of the Central part.",
+      "takeaway": "A reflex crosses from the peripheral into the central nervous system and back.",
+      "src": "L5 p.10"
+    },
+    {
+      "layout": "timeline",
+      "title": "Two centuries of measuring the nerve impulse",
+      "lead": "The ideas in this lesson arrived one measurement at a time.",
+      "events": [
+        { "when": "1791", "what": "Galvani makes frog legs twitch with electricity" },
+        { "when": "1850", "what": "Helmholtz measures conduction speed in frog nerve, about 27 m/s" },
+        { "when": "1939", "what": "Hodgkin and Huxley record a spike from inside a squid axon" },
+        { "when": "1952", "what": "Hodgkin and Huxley publish their model of Na⁺ and K⁺ currents" },
+        { "when": "1976", "what": "Neher and Sakmann record the current of a single channel" }
+      ],
+      "explain": "Notice how each step on the timeline measured something smaller: a whole leg in 1791, a whole nerve in 1850, one axon in 1939 and 1952, and one channel in 1976.",
+      "takeaway": "Each advance resolved the impulse at a finer scale, ending at single channels.",
+      "src": "L5 p.11"
+    },
+    {
+      "layout": "code",
+      "level": "deep",
+      "title": "A leaky integrate-and-fire neuron in ten lines of Python",
+      "lead": "Turn the threshold idea into a simulation you can run and change.",
+      "lang": "python",
+      "code": "dt, tau = 0.1, 10.0          # ms\nv_rest, v_th, v_reset = -70.0, -55.0, -75.0\nv, spikes = v_rest, []\nfor k in range(1000):\n    i_in = 20.0 if 200 <= k < 800 else 0.0\n    v += dt / tau * (v_rest - v + i_in)\n    if v >= v_th:\n        spikes.append(k * dt)\n        v = v_reset\nprint(len(spikes), \"spikes\")",
+      "highlight": [[1, 3], [4, 6], [7, 9], [10]],
+      "explain": [
+        "Set the time step, the membrane time constant and the three voltages in mV.",
+        "Each step, inject a current between 20 and 80 ms and let the voltage relax towards rest plus input.",
+        "When the voltage crosses threshold, record a spike and reset below rest: the refractory dip.",
+        "Print how many spikes the 60 ms input produced."
+      ],
+      "about": "Read the loop as the membrane in miniature: the update line is the leak pulling the voltage back to rest, the threshold test is the voltage-gated switch, and the reset below rest stands in for the refractory period.",
+      "takeaway": "Leak, threshold and reset are enough to make a neuron fire at a rate set by its input.",
+      "src": "L5 p.12"
+    },
+    {
+      "layout": "quote",
+      "title": "What actually travels along the axon",
+      "lead": "The whole mechanism fits in a single sentence about what moves along the fibre.",
+      "quote": "A nerve fibre does not conduct a current; it conducts a disturbance that renews itself at every point.",
+      "by": "Lecture 5 notes",
+      "explain": "Connect the sentence to the channel cycle: the disturbance renews itself because each patch of membrane opens its own Na⁺ channels, and it cannot turn back because the patch behind it is refractory.",
+      "src": "L5 p.13"
+    },
+    {
+      "layout": "recall",
+      "title": "Why myelin is fast",
+      "lead": "Before the summary, pull back the comparison of the two axons.",
+      "question": "In your own words: why does a myelinated axon conduct a spike faster than an unmyelinated one?",
+      "answer": "In a myelinated axon the spike regenerates only at the gaps between myelin segments; along the insulated stretches the current spreads almost instantly, so the spike jumps from gap to gap instead of firing every patch in turn.",
+      "tests": ["myelin"],
+      "src": "L5 p.5"
+    },
+    {
+      "layout": "summary",
+      "title": "Remember",
+      "points": [
+        "Inactivated Na⁺ channels make the membrane refractory, so spikes travel one way.",
+        "Myelin lets the spike regenerate only at the gaps, raising speed up to about 100 m/s.",
+        "At the terminal, Ca²⁺ entry turns the spike into transmitter release."
+      ],
+      "src": "L5 p.14"
+    }
+  ]
+}

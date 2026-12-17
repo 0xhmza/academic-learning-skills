@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="Arial, Helvetica, sans-serif">
+  <rect width="1280" height="720" fill="#ffffff"/>
+  <text x="60" y="62" font-size="34" font-weight="bold" fill="#1b2a4a">Fig. 5.3  Na⁺ and K⁺ conductances during the action potential</text>
+  <line x1="60" y1="80" x2="1220" y2="80" stroke="#1b2a4a" stroke-width="2"/>
+  <!-- top: Vm trace (scaled), bottom: conductances; shared time axis -->
+  <text x="150" y="120" font-size="18" fill="#777">Vm (same AP as Fig. 5.1)</text>
+  <path d="M140,280 L348,280 C370,279 395,268 410,260 C430,248 470,160 500,146 C510,141 520,141 530,146 C580,175 680,270 722,280 C760,292 800,295 826,294 C900,293 1000,283 1180,280"
+        fill="none" stroke="#9aa3b2" stroke-width="3"/>
+  <!-- conductance axes -->
+  <line x1="140" y1="330" x2="140" y2="620" stroke="#222" stroke-width="2.5"/>
+  <line x1="140" y1="620" x2="1180" y2="620" stroke="#222" stroke-width="2.5"/>
+  <text x="56" y="475" font-size="20" fill="#222" text-anchor="middle" transform="rotate(-90 56 475)">conductance g (relative)</text>
+  <g font-size="18" fill="#222" text-anchor="middle">
+    <text x="140" y="646">0</text><text x="348" y="646">1</text><text x="556" y="646">2</text>
+    <text x="764" y="646">3</text><text x="972" y="646">4</text><text x="1180" y="646">5</text>
+  </g>
+  <g stroke="#222" stroke-width="2">
+    <line x1="348" y1="620" x2="348" y2="628"/><line x1="556" y1="620" x2="556" y2="628"/>
+    <line x1="764" y1="620" x2="764" y2="628"/><line x1="972" y1="620" x2="972" y2="628"/>
+    <line x1="1180" y1="620" x2="1180" y2="628"/>
+  </g>
+  <text x="660" y="684" font-size="22" fill="#222" text-anchor="middle">time (ms)</text>
+  <!-- gNa: fast rise, peak near 1.7 ms, back near zero by 2.6 ms -->
+  <path d="M140,618 L380,618 C420,616 450,500 490,360 C505,330 515,330 530,360 C560,450 600,580 680,612 C700,617 720,618 1180,618"
+        fill="none" stroke="#8e44ad" stroke-width="4.5"/>
+  <text x="535" y="345" font-size="22" font-weight="bold" fill="#8e44ad">g Na⁺</text>
+  <!-- gK: slower rise, peak near 2.7 ms, outlasts repolarisation -->
+  <path d="M140,618 L420,618 C470,615 540,560 600,500 C650,455 700,440 740,445 C800,452 860,520 940,575 C1000,605 1080,616 1180,618"
+        fill="none" stroke="#e67e22" stroke-width="4.5"/>
+  <text x="760" y="432" font-size="22" font-weight="bold" fill="#e67e22">g K⁺</text>
+  <!-- annotations -->
+  <text x="840" y="350" font-size="18" fill="#333">g K⁺ still raised after repolarisation</text>
+  <text x="840" y="372" font-size="18" fill="#333">→ Vm dips below rest (phase 5)</text>
+  <line x1="826" y1="296" x2="826" y2="620" stroke="#bbb" stroke-dasharray="6 6"/>
+</svg>

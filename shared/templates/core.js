@@ -1,8 +1,9 @@
 /* ALS core runtime, shared by every template and inlined at build time.
    Provides: data loading, i18n (ALS.t) and right-to-left support, theme + light/dark switching,
    safe Markdown-lite with KaTeX maths (including automatic typesetting of plain-text maths and numbers),
-   code highlighting, SVG sanitising, storage, downloads, keyboard helpers, the top bar, collapsible
-   panels and the status bar (panel toggles, study timer, focus countdown, clock, text zoom). */
+   code highlighting, SVG sanitising, storage, downloads, keyboard helpers (with a switch for single-key
+   shortcuts, WCAG 2.1.4), tooltips, the help dialog, the top bar, collapsible panels and the status bar
+   (panel toggles, study timer, Pomodoro timer, clock, text zoom). */
 (function () {
   'use strict';
 
@@ -93,8 +94,16 @@
     var d = I18N[ALS.lang];
     var out = (d && d[s]) || s;
     for (var i = 1; i < arguments.length; i++) out = out.split('{' + (i - 1) + '}').join(String(arguments[i]));
-    return out;
+    return ALS.lang === 'ar' ? arPlural(out) : out;
   };
+  /* Arabic counted nouns: 3 to 10 take the plural (5 دقائق, not 5 دقيقة); other counts keep the singular form */
+  var AR_PLURALS = { 'دقيقة': 'دقائق', 'جولة': 'جولات', 'شريحة': 'شرائح', 'خطوة': 'خطوات', 'ثانية': 'ثوانٍ' };
+  function arPlural(str) {
+    return str.replace(/(\d+)(\s*)(دقيقة|جولة|شريحة|خطوة|ثانية)(?![؀-ۿ])/g, function (all, n, sp, w) {
+      return +n >= 3 && +n <= 10 ? n + sp + AR_PLURALS[w] : all;
+    });
+  }
+  ALS._arPlural = arPlural;
   var T = ALS.t;
 
   /* ---------------- storage (never required to work) ---------------- */
@@ -189,12 +198,25 @@
   var EQ_RE = new RegExp('(^|[\\s(\\[,;:*])(' + EXPR + '(?:\\s?(?:<=|>=|!=|=|<|>)\\s?' + EXPR + ')+)(?=$|[\\s)\\],;:.!?*])', 'g');
   var POW_RE = /^\(?(?:\d+(?:\.\d+)?)?[A-Za-z]{0,2}(?:[_^](?:\{[^{}]{1,12}\}|-?\d{1,3}|[A-Za-z]))+\)?$/;
   var NUM_RE = /(^|[\s(\[=:,;*])(-?\d+(?:[.,]\d+)?%?)(?=$|[\s)\],;:.!?*])/g;
-  var PEEL = /^([(\["'“‘]*)([\s\S]*?)([)\]"'”’.,;:!?]*)$/;
+  var PEEL = /^([(\["'“‘«‹„‚]*)([\s\S]*?)([)\]"'”’“‘»›.,;:!?،؛؟]*)$/;
   var OP_TOK = /^(?:[+\-*\/=<>]|<=|>=|!=)$/;
   var NUM_TOK = /^-?\d+(?:[.,]\d+)?%?$/;
   var VAR_TOK = new RegExp('^-?' + ATOM + '$');
   var FN_TOK = new RegExp('^(?:' + FUNC_NAMES + ')\\([^()\\s]*\\)$');
   var CHEM = /^(?:[A-Z][a-z]?[\u2080-\u2089]*){1,6}$/;
+  /* ions and units stay ordinary upright text, never maths: Na⁺, Ca²⁺, Cl⁻, SO₄²⁻; cm², mm³, m/s², kg·m/s², s⁻¹ */
+  var ION = /^(?:[A-Z][a-z]?[\u2080-\u2089]*){1,6}[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]*[\u207a\u207b]$/;
+  var UNIT_SYM = '(?:[YZEPTGMkhdcmµμunpfa]?(?:m|g|s|l|L|mol|cd|A|K|N|J|W|V|C|F|Pa|Hz|Ω|T|eV|Wb|Gy|Sv|Bq|kat)|min|h|bar|atm|°C)';
+  var UNIT_PART = UNIT_SYM + '(?:[\u00b2\u00b3\u00b9\u2070\u2074-\u2079\u207b]+)?';
+  var UNIT_RE = new RegExp('^' + UNIT_PART + '(?:[/·⋅]' + UNIT_PART + ')*$');
+  /* a unit token: several unit symbols joined by / or ·, or one multi-letter unit (cm², mol); a lone letter with a
+     power (m², s⁻¹) only right after a number, since x² on its own is maths */
+  function isUnit(body, prev) {
+    if (!UNIT_RE.test(body) || !/[\u00b2\u00b3\u00b9\u2070\u2074-\u2079\u207b]/.test(body)) return false;
+    if (/[/·⋅]/.test(body)) return true;
+    var letters = body.replace(/[^A-Za-zµμΩ°]/g, '');
+    return letters.length > 1 || /^-?\d+(?:[.,]\d+)?$/.test(prev || '');
+  }
 
   /* Split a token into leading punctuation, body and trailing punctuation, keeping balanced brackets in the body. */
   function peel(tok) {
@@ -204,9 +226,14 @@
     return { pre: pre, body: body, post: post };
   }
   /* M = unmistakable maths, O = operator, N = number, V = single symbol or call, C = chemical formula, X = ordinary text */
-  function kind(body) {
+  /* a name that runs Latin letters into a Greek one (Aα, Aδ fibres, TNFα, IFN-γ) is a name, not maths */
+  var GREEK_NAME = /^[A-Z][A-Za-z]*-?[\u0370-\u03ff]$/;
+  function kind(body, prev) {
     if (!body || /[\u0590-\u06ff]/.test(body)) return 'X';
+    if (GREEK_NAME.test(body)) return 'X';
+    if (ION.test(body) || isUnit(body, prev)) return 'X';
     if (CHEM.test(body) && /[\u2080-\u2089]/.test(body)) return 'C';
+    if (/^\u2212\d+(?:[.,]\d+)?%?$/.test(body)) return 'N'; // "\u221289" in "\u221289 mV" is a number, not maths on its own
     if ((UNI_RE.test(body.normalize('NFD')) && !wordy(body)) || POW_RE.test(body)) return 'M';
     if (OP_TOK.test(body)) return 'O';
     if (NUM_TOK.test(body)) return 'N';
@@ -226,11 +253,11 @@
       while (j < parts.length) {
         var t = parts[j];
         if (!t || t.indexOf('\u0000') > -1 || t.indexOf('](') > -1 || /^https?:/.test(t)) break;
-        var p = peel(t), k = kind(p.body || t.replace(/[.,;:!?]+$/, ''));
+        var p = peel(t), k = kind(p.body || t.replace(/[.,;:!?]+$/, ''), j >= 2 ? peel(parts[j - 2]).body : '');
         if (k === 'X' || (k === 'C' && j > i)) break;
         kinds.push(k);
         j += 2;
-        if (k === 'C' || /[.;:!?"'”’]/.test(p.post) || /\n/.test(parts[j - 1] || '')) break;
+        if (k === 'C' || /[.;:!?"'”’»›؛؟]/.test(p.post) || /\n/.test(parts[j - 1] || '')) break;
       }
       var n = kinds.length;
       while (n > 0 && kinds[n - 1] === 'O') n--;                    // no trailing operator
@@ -272,6 +299,81 @@
     return s;
   }
 
+  /* Right-to-left pages: a left-to-right run (Latin words, ions such as Na⁺, a signed number with its unit such as
+     −70 mV) is isolated so its characters keep their order and do not trade places with the Arabic around it.
+     A number and its unit are joined by a no-break space so they never wrap apart. HTML gets <bdi dir="ltr">;
+     plain strings (SVG labels) get the Unicode isolates LRI…PDI. */
+  var LTR_CH = '[A-Za-z0-9\u00c0-\u024f\u0370-\u03ff\u1f00-\u1fff\u2070-\u209f\u00b2\u00b3\u00b9\u00b5\u00b0\u2126]';
+  var LTR_TOK = '[+\\-\u2212\u00b1]?' + LTR_CH + '+(?:[.,:/\\-\u2013\u00b7\u22c5\u00d7\u202f]' + LTR_CH + '+)*%?';
+  var LTR_RUN = new RegExp(LTR_TOK + '(?:[ \u00a0]+' + LTR_TOK + ')*', 'g');
+  function glueUnits(run) { return run.replace(/(\d%?)[ ](?=[A-Za-z\u00b5\u00b0\u2126%])/g, '$1\u00a0'); }
+  function needsIsolate(run) { return /[A-Za-z\u0370-\u03ff\u2070-\u209f\u00b2\u00b3\u00b9+\-\u2212\u00b1]/.test(run); }
+  /* a number grouped with spaces ("20 000", "1 500 000") is one number: a narrow no-break space between the groups
+     keeps it on one line and, being a number separator, keeps it one left-to-right run in right-to-left text
+     (with a plain space an Arabic page shows "000 20") */
+  var THOUSANDS = /(^|[^\d.,\u202f])(\d{1,3})((?:[ \u00a0]\d{3})+)(?![\d])/g;
+  function groupDigits(t) { return t.replace(THOUSANDS, function (all, pre, head, rest) { return pre + head + rest.replace(/[ \u00a0]/g, '\u202f'); }); }
+  ALS.groupDigits = groupDigits;
+  ALS.bidiText = function (str) {
+    if (/\d[ \u00a0]\d{3}/.test(str)) str = groupDigits(String(str));
+    if (!ALS.rtl || !/[\u0590-\u08ff]/.test(str)) return str;
+    return String(str).replace(LTR_RUN, function (run, off, all) {
+      var gap = off > 0 && /[\u0621-\u064a]/.test(all.charAt(off - 1)) ? '\u2009' : '';
+      return gap + (needsIsolate(run) ? '\u2066' + glueUnits(run) + '\u2069' : run);
+    });
+  };
+  /* On every page a number keeps its unit on the same line ("-70 mV", "37 °C", "5 %"): a no-break space, outside
+     code and maths. Only known unit symbols, so "3 more" is left alone. */
+  var UNIT_GAP = /(\d)[ ](?=(?:[pnuµmckMG]?(?:V|A|s|Hz|m|g|L|W|J|Ω|S|F|M|mol|Pa|K)|°C?|%|mmHg|bpm)(?![A-Za-z]|\.\d))/g;
+  function glueAll(html) {
+    if (!/\d[ \u00a0]/.test(html)) return html;
+    var skip = null, depth = 0;
+    return html.split(/(<[^>]+>)/).map(function (part) {
+      if (part.charAt(0) === '<') {
+        var m = part.match(/^<(\/?)([a-zA-Z]+)/);
+        if (m) {
+          var tag = m[2].toLowerCase();
+          if (skip) { if (tag === skip) depth += m[1] ? -1 : 1; if (depth === 0) skip = null; }
+          else if (!m[1] && (tag === 'code' || tag === 'pre' || (tag === 'span' && /als-math/.test(part)))) { skip = tag; depth = 1; }
+        }
+        return part;
+      }
+      return skip ? part : groupDigits(part).replace(UNIT_GAP, '$1\u00a0');
+    }).join('');
+  }
+  ALS.glueUnits = glueAll;
+  ALS.bidiHtml = function (html) {
+    html = glueAll(html);
+    if (!ALS.rtl) return html;
+    if (!/[\u0590-\u08ff]/.test(html)) {
+      /* a run with no right-to-left text at all (a table cell "+67 mV", "Na⁺", a Latin label) on a right-to-left
+         page: one left-to-right isolate, or its signs and superscripts land on the wrong side */
+      var plain = html.replace(/<[^>]+>/g, '');
+      if (!plain || /<(?:p|div|ul|ol|li|pre|table|h\d|blockquote|bdi)\b/i.test(html) || !needsIsolate(plain)) return html;
+      return '<bdi dir="ltr">' + html + '</bdi>';
+    }
+    var skip = null, depth = 0;
+    return html.split(/(<[^>]+>)/).map(function (part) {
+      if (part.charAt(0) === '<') {
+        var m = part.match(/^<(\/?)([a-zA-Z]+)/);
+        if (m) {
+          var tag = m[2].toLowerCase();
+          if (skip) { if (tag === skip) depth += m[1] ? -1 : 1; if (depth === 0) skip = null; }
+          else if (!m[1] && (tag === 'code' || tag === 'bdi' || tag === 'pre' || (tag === 'span' && /als-math/.test(part)))) { skip = tag; depth = 1; }
+        }
+        return part;
+      }
+      if (skip || !part) return part;
+      return part.replace(LTR_RUN, function (run, off, all) {
+        var gap = off > 0 && /[\u0621-\u064a]/.test(all.charAt(off - 1)) ? '\u2009' : '';
+        return gap + (needsIsolate(run) ? '<bdi dir="ltr">' + glueUnits(run) + '</bdi>' : run);
+      });
+    }).join('')
+      /* a unit right after inline maths ("$[K^+] = 5$ mM") stays with it: one isolate, joined by a no-break space */
+      .replace(/(<span class="als-math"[^>]*>[^<]*<\/span>)[  ]+(?:<bdi dir="ltr">)?([A-Za-zµ°Ω%][^<\s]{0,7})(?:<\/bdi>)?(?=[\s<.,;:،؛]|$)/g,
+        function (all, mathEl, unit) { return /^[A-Za-zµ°Ω%][A-Za-zµ°Ω²³⁻¹\/·]*$/.test(unit) ? '<bdi dir="ltr">' + mathEl + ' ' + unit + '</bdi>' : all; });
+  };
+
   /* Render a rich-text string to safe HTML. opts.inline = no paragraph wrapping; opts.plain = no automatic maths. */
   ALS.md = function (text, opts) {
     opts = opts || {};
@@ -308,7 +410,7 @@
         return '<p>' + inline(block).replace(/\n/g, '<br>') + '</p>';
       }).join('');
     }
-    return out.replace(/\u0000(\d+)\u0000/g, function (_, i) { return store[+i]; });
+    return ALS.bidiHtml(out.replace(/\u0000(\d+)\u0000/g, function (_, i) { return store[+i]; }));
   };
 
   /* Plain text of a rich string (browser tab title, outlines, word counts). */
@@ -344,12 +446,35 @@
     ALS.fitMath(root);
   };
 
-  /* Display maths never scrolls: it is scaled down to the width it has (to half size at most). */
+  /* Display maths never scrolls. A formula wider than its box is first scaled down to 80 %; if that is not
+     enough it is set again so that it may break after its relations and binary operators (=, +, …) like a
+     line of text, centred; only a part that cannot break is then scaled further, to half size at most. */
+  var MATH_FLOOR = 0.8;
+  function setWrapped(n, on) {
+    if (!window.katex || n.classList.contains('is-wrapped') === on) return;
+    var tex = n.getAttribute('data-tex');
+    try {
+      window.katex.render(on ? '\\displaystyle ' + tex : tex, n, { displayMode: !on, throwOnError: false, strict: 'ignore', macros: ALS.macros });
+      n.classList.toggle('is-wrapped', on);
+    } catch (e) { /* keep the display form */ }
+  }
   ALS.fitMath = function (root) {
     ALS.$$('.als-math-display[data-done]', root || document).forEach(function (n) {
       n.style.fontSize = '';
+      setWrapped(n, false);
       var avail = n.clientWidth, need = n.scrollWidth;
+      if (!(avail > 0 && need > avail + 1)) return;
+      var k = avail / need * 0.985;
+      if (k >= MATH_FLOOR) { n.style.fontSize = k.toFixed(3) + 'em'; return; }
+      setWrapped(n, true);
+      avail = n.clientWidth; need = n.scrollWidth;
       if (avail > 0 && need > avail + 1) n.style.fontSize = Math.max(0.5, avail / need * 0.985).toFixed(3) + 'em';
+    });
+    /* inline maths stays on one line ("x = 6" never splits at "="), unless it is wider than its column */
+    ALS.$$('.als-math:not(.als-math-display)[data-done]', root || document).forEach(function (n) {
+      n.classList.remove('may-break');
+      var box = n.closest('p, li, td, th, div, dd, figcaption');
+      if (box && box.clientWidth && n.getBoundingClientRect().width > box.clientWidth) n.classList.add('may-break');
     });
   };
   var fitTimer;
@@ -361,7 +486,7 @@
     document.head.appendChild(ALS.el('link', { rel: 'stylesheet', href: KATEX + 'katex.min.css', crossorigin: 'anonymous' }));
     var sc = ALS.el('script', { src: KATEX + 'katex.min.js', crossorigin: 'anonymous', defer: true });
     sc.onload = function () { ALS.renderMath(document); document.dispatchEvent(new Event('als:math')); };
-    sc.onerror = function () { /* offline: TeX stays readable as raw text */ };
+    sc.onerror = function () { ALS._katexFailed = true; /* offline: TeX stays readable as raw text */ };
     document.head.appendChild(sc);
   };
 
@@ -420,7 +545,10 @@
      allowHtml keeps <foreignObject>; only for drawings this toolkit generates itself, whose labels are escaped. */
   ALS.safeSvg = function (svgText, allowHtml) {
     try {
-      var doc = new DOMParser().parseFromString(String(svgText), 'image/svg+xml');
+      svgText = String(svgText);
+      // without the SVG namespace the parser makes plain XML elements, which neither render nor take styles
+      if (!/<svg\b[^>]*\sxmlns=/.test(svgText)) svgText = svgText.replace(/<svg\b/, '<svg xmlns="http://www.w3.org/2000/svg"');
+      var doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
       var svg = doc.documentElement;
       if (!svg || svg.nodeName.toLowerCase() !== 'svg' || doc.getElementsByTagName('parsererror').length) return null;
       var walk = function (n) {
@@ -441,17 +569,154 @@
     } catch (e) { return null; }
   };
 
-  /* ---------------- keyboard ---------------- */
+  /* ---------------- keyboard ----------------
+     One dispatcher for the page. A later ALS.onKey map overrides an earlier one for the same key, so a page's
+     own keys win over the core ones. Single-key shortcuts (a printable character with no modifier: letters,
+     digits, punctuation) can be switched off and the choice is remembered for every page (WCAG 2.1.4).
+     Arrow keys, Space, Enter, Page Up/Down, Home, End, Backspace and Escape always work. */
+  var KEYMAP = {};
+  ALS.isSingleKey = function (key) { return typeof key === 'string' && key.length === 1 && key !== ' '; };
+  ALS.shortcutsOn = function () { return ALS.store.globalGet('keys', '1') !== '0'; };
+  ALS.setShortcuts = function (on) {
+    ALS.store.globalSet('keys', on ? '1' : '0');
+    document.dispatchEvent(new Event('als:keys'));
+  };
+  /* Which handler a key event triggers, or null. Pure, so it can be tested without a browser. */
+  ALS.keyAction = function (e, map, shortcutsOn) {
+    var t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return null;
+    if (t && t.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return null; // let the focused button act
+    if (t && t.getAttribute && t.getAttribute('role') === 'switch' && (e.key === 'Enter' || e.key === ' ')) return null;
+    if (e.ctrlKey || e.metaKey || e.altKey) return null;
+    if (shortcutsOn === false && ALS.isSingleKey(e.key)) return null;
+    return map[e.key] || null;
+  };
   ALS.onKey = function (map) {
+    Object.keys(map).forEach(function (k) { KEYMAP[k] = map[k]; });
+    if (ALS._keysBound) return;
+    ALS._keysBound = true;
     document.addEventListener('keydown', function (e) {
-      var t = e.target;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
-      if (t && t.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return; // let the focused button act
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      var fn = map[e.key] || map[e.code];
+      if (document.querySelector && document.querySelector('dialog[open]')) return; // a modal dialog has the keys
+      var fn = ALS.keyAction(e, KEYMAP, ALS.shortcutsOn());
       if (fn) { e.preventDefault(); fn(e); }
     });
   };
+
+  /* Keys a page documents in the help dialog: [{ keys: ['N'], what: 'Notes' }, …]. Single-key entries are
+     shown struck through while single-key shortcuts are off. */
+  ALS.helpKeys = [];
+  ALS.helpSections = [];
+  function kbd(k) { return ALS.el('kbd', { class: 'als-kbd', text: k }); }
+  ALS.help = function () {
+    var old = ALS.$('#als-help'); if (old) old.remove();
+    var on = ALS.shortcutsOn();
+    var dlg = ALS.el('dialog', { id: 'als-help', class: 'als-dialog', 'aria-labelledby': 'als-help-title' });
+    var sw = ALS.switchEl(on, T('Single-key shortcuts'), function (v) { ALS.setShortcuts(v); paintKeys(); });
+    sw.id = 'als-keys-switch';
+    var list = ALS.el('dl', { class: 'als-keys' });
+    function paintKeys() {
+      var now = ALS.shortcutsOn();
+      list.innerHTML = '';
+      ALS.helpKeys.concat(coreKeys()).forEach(function (h) {
+        if (!h) return;
+        var single = h.single != null ? !!h.single : h.keys.every(function (k) { return ALS.isSingleKey(k); });
+        var dt = ALS.el('dt', { class: single && !now ? 'is-off' : '' }, h.keys.map(kbd));
+        list.appendChild(dt);
+        list.appendChild(ALS.el('dd', { class: single && !now ? 'is-off' : '', text: h.what + (single && !now ? ' (' + T('off') + ')' : '') }));
+      });
+    }
+    paintKeys();
+    var body = [
+      ALS.el('div', { class: 'als-dialog-head' }, [
+        ALS.el('div', {}, [
+          ALS.el('h2', { class: 'als-dialog-title', id: 'als-help-title', text: T('Keyboard shortcuts and settings') }),
+          ALS.el('p', { class: 'als-dialog-desc', text: T('Arrow keys, Space, Enter, Page Up, Page Down, Home and End always work.') })
+        ]),
+        ALS.iconBtn('x', T('Close'), function () { dlg.close(); }, 'als-btn--sm')
+      ]),
+      ALS.el('div', { class: 'als-switch-row' }, [ALS.el('label', { class: 'als-label', for: 'als-keys-switch', text: T('Single-key shortcuts') }), sw]),
+      ALS.el('p', { class: 'als-field-hint', style: 'margin:0', text: T('Letter and number keys act on the page. Turn this off if you use speech input or a screen reader.') })
+    ];
+    ALS.helpSections.forEach(function (fn) { var n = fn(dlg); if (n) body.push(n); });
+    body.push(ALS.el('h3', { text: T('Keys') }), list);
+    body.forEach(function (n) { dlg.appendChild(n); });
+    dlg.addEventListener('close', function () { dlg.remove(); var b = ALS.$('#als-help-btn'); if (b) b.focus(); });
+    dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); }); // click on the backdrop
+    document.body.appendChild(dlg);
+    try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); }
+    /* focus the title, not the Close button: its tooltip would pop up on open */
+    var ttl = ALS.$('#als-help-title', dlg); if (ttl) { ttl.setAttribute('tabindex', '-1'); ttl.focus(); }
+    return dlg;
+  };
+  function coreKeys() {
+    return [
+      { keys: ['Z'], what: T('Focus mode: hide all panels') },
+      POMO_KINDS[(ALS.data || {}).kind] ? { keys: ['M'], what: T('Pomodoro timer') } : null,
+      { keys: ['?'], what: T('Keyboard shortcuts and settings') }
+    ];
+  }
+
+  /* shadcn-style switch: <button role="switch" aria-checked>. onchange(bool) runs after each toggle. */
+  ALS.switchEl = function (checked, label, onchange) {
+    var b = ALS.el('button', { type: 'button', role: 'switch', class: 'als-switch', 'aria-checked': String(!!checked), 'aria-label': label });
+    b.addEventListener('click', function () {
+      var v = b.getAttribute('aria-checked') !== 'true';
+      b.setAttribute('aria-checked', String(v));
+      if (onchange) onchange(v);
+    });
+    return b;
+  };
+
+  /* ---------------- tooltips: one bubble for every [data-tip], on hover and on keyboard focus ---------------- */
+  var tipTimer = null, tipFor = null;
+  function tipEl(target) {
+    var t = ALS.$('#als-tooltip');
+    if (!t) t = ALS.el('div', { id: 'als-tooltip', class: 'als-tooltip', role: 'tooltip' });
+    // inside a modal dialog the bubble must live in the dialog (the top layer), or it is drawn underneath
+    var host = (target.closest && target.closest('dialog[open]')) || document.body;
+    if (t.parentNode !== host) host.appendChild(t);
+    return t;
+  }
+  function showTip(target) {
+    var text = target.getAttribute('data-tip'); if (!text) return;
+    var t = tipEl(target);
+    t.textContent = text;
+    tipFor = target;
+    var label = target.getAttribute('aria-label') || '';
+    if (label !== text && !target.getAttribute('aria-describedby')) { target.setAttribute('aria-describedby', 'als-tooltip'); target._tipDesc = true; }
+    var r = target.getBoundingClientRect();
+    t.style.left = '0px'; t.style.top = '0px';
+    t.setAttribute('data-show', 'true');
+    var w = t.offsetWidth, h = t.offsetHeight;
+    var x = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+    var y = r.top - h - 8;
+    if (y < 8) y = r.bottom + 8;
+    t.style.left = Math.round(x) + 'px'; t.style.top = Math.round(y) + 'px';
+    /* a control whose tip changes while the bubble is up (the Pomodoro button when a phase ends) updates it */
+    if (window.MutationObserver) {
+      if (tipObs) tipObs.disconnect();
+      tipObs = new MutationObserver(function () { if (tipFor === target) { var nt = target.getAttribute('data-tip'); if (nt) t.textContent = nt; else hideTip(); } });
+      tipObs.observe(target, { attributes: true, attributeFilter: ['data-tip'] });
+    }
+  }
+  var tipObs = null;
+  function hideTip() {
+    if (tipObs) { tipObs.disconnect(); tipObs = null; }
+    clearTimeout(tipTimer);
+    var t = ALS.$('#als-tooltip'); if (t) t.removeAttribute('data-show');
+    if (tipFor && tipFor._tipDesc) { tipFor.removeAttribute('aria-describedby'); tipFor._tipDesc = false; }
+    tipFor = null;
+  }
+  function tipTarget(e) { return e.target && e.target.closest ? e.target.closest('[data-tip]') : null; }
+  document.addEventListener('pointerover', function (e) {
+    var t = tipTarget(e); if (!t || t === tipFor) return;
+    hideTip(); tipTimer = setTimeout(function () { showTip(t); }, 450);
+  });
+  document.addEventListener('pointerout', function (e) { var t = tipTarget(e); if (t && (!e.relatedTarget || !t.contains(e.relatedTarget))) hideTip(); });
+  document.addEventListener('focusin', function (e) { var t = tipTarget(e); hideTip(); if (t && t.matches && t.matches(':focus-visible')) showTip(t); });
+  document.addEventListener('focusout', hideTip);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideTip(); }, true);
+  window.addEventListener('scroll', hideTip, { passive: true });
 
   /* ---------------- icons ---------------- */
   var P = {
@@ -481,6 +746,12 @@
     book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
     layers: '<path d="m12 2 9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5M3 17l9 5 9-5"/>',
     down: '<path d="m6 9 6 6 6-6"/>',
+    help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
+    hourglass: '<path d="M5 22h14M5 2h14M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2"/>',
+    info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+    alert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
+    pencil: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+    trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
     up: '<path d="m18 15-6-6-6 6"/>',
     minus: '<path d="M5 12h14"/>',
     plus: '<path d="M12 5v14M5 12h14"/>'
@@ -489,7 +760,7 @@
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[name] || '') + '</svg>';
   };
   ALS.iconBtn = function (name, label, onclick, extraClass) {
-    return ALS.el('button', { type: 'button', class: 'als-btn als-btn--ghost als-iconbtn ' + (extraClass || ''), 'aria-label': label, title: label, html: ALS.icon(name), onclick: onclick });
+    return ALS.el('button', { type: 'button', class: 'als-btn als-btn--ghost als-iconbtn ' + (extraClass || ''), 'aria-label': label, 'data-tip': label, html: ALS.icon(name), onclick: onclick });
   };
 
   /* ---------------- fonts + mode ---------------- */
@@ -511,13 +782,15 @@
 
   ALS.applyMode = function () {
     var pref = ALS.store.globalGet('mode', 'auto');
+    var asked = /[?&]mode=(light|dark)(?:&|$)/.exec((typeof location !== 'undefined' && location.search) || ''); // ?mode= for screenshots and checks; not stored
+    if (asked) pref = asked[1];
     var dark = pref === 'dark' || (pref === 'auto' && media && media.matches);
     root.setAttribute('data-als-mode', dark ? 'dark' : 'light');
     var btn = ALS.$('#als-mode-btn');
     if (btn) {
       btn.innerHTML = ALS.icon(dark ? 'sun' : 'moon');
       btn.setAttribute('aria-label', dark ? T('Switch to light mode') : T('Switch to dark mode'));
-      btn.title = btn.getAttribute('aria-label');
+      btn.setAttribute('data-tip', btn.getAttribute('aria-label'));
     }
   };
   if (media && media.addEventListener) media.addEventListener('change', ALS.applyMode);
@@ -546,12 +819,13 @@
     return node;
   };
   ALS.panelHidden = function (id) { return hiddenList().indexOf(id) > -1; };
-  ALS.togglePanel = function (id, show) {
+  /* persist === false: a change for this view only (Present closes the outline), not remembered */
+  ALS.togglePanel = function (id, show, persist) {
     var list = hiddenList(), at = list.indexOf(id);
     var want = show == null ? at > -1 : show;
     if (want && at > -1) list.splice(at, 1);
     if (!want && at < 0) list.push(id);
-    setHidden(list);
+    setHidden(list, persist);
   };
   ALS.isZen = function () {
     var list = hiddenList(), o = others();
@@ -598,9 +872,9 @@
   /* ---------------- status bar ----------------
      ALS.dock([controls…]) returns the bottom dock: optional controls above the status bar.
      ALS.status([{ k: 'Slide', v: '4 / 12' }, …]) fills the middle of the bar. */
-  var timer = { sec: 0, total: 0, running: true, focusEnd: 0, focusLen: 25 * 60 };
+  var timer = { sec: 0, total: 0, running: true };
   function seg(cls, title, kids, onclick) {
-    return ALS.el(onclick ? 'button' : 'span', { class: 'als-seg-item ' + (cls || ''), title: title || null, type: onclick ? 'button' : null, onclick: onclick || null }, kids);
+    return ALS.el(onclick ? 'button' : 'span', { class: 'als-seg-item ' + (cls || ''), 'data-tip': title || null, 'aria-label': onclick && title ? title : null, type: onclick ? 'button' : null, onclick: onclick || null }, kids);
   }
   function ico(name) { return ALS.el('span', { class: 'i', html: ALS.icon(name) }); }
   ALS.status = function (items) {
@@ -608,34 +882,199 @@
     box.innerHTML = '';
     (items || []).forEach(function (it) {
       if (!it) return;
-      box.appendChild(ALS.el('span', { class: 'als-seg-item' + (it.cls ? ' ' + it.cls : ''), title: it.title || null, html: (it.k ? '<span class="k">' + ALS.esc(it.k) + '</span> ' : '') + '<span class="v">' + ALS.esc(it.v) + '</span>' }));
+      box.appendChild(ALS.el('span', { class: 'als-seg-item' + (it.cls ? ' ' + it.cls : ''), 'data-tip': it.title || null, html: (it.k ? '<span class="k">' + ALS.esc(it.k) + '</span> ' : '') + '<span class="v">' + ALS.esc(it.v) + '</span>' }));
     });
   };
   function paintTimer() {
-    var a = ALS.$('#als-timer'), b = ALS.$('#als-focus'), c = ALS.$('#als-clock .v');
+    var a = ALS.$('#als-timer'), c = ALS.$('#als-clock .v');
     if (a) {
       ALS.$('.v', a).textContent = ALS.clock(timer.sec);
       a.classList.toggle('is-paused', !timer.running);
-      a.title = T('Study time on this page ({0} in total). Click to pause or resume.', ALS.clock(timer.total + timer.sec));
-    }
-    if (b) {
-      var left = timer.focusEnd ? Math.max(0, Math.round((timer.focusEnd - Date.now()) / 1000)) : timer.focusLen;
-      ALS.$('.v', b).textContent = ALS.clock(left);
-      b.classList.toggle('is-on', !!timer.focusEnd);
+      var tip = T('Study time on this page ({0} in total). Click to pause or resume.', ALS.clock(timer.total + timer.sec));
+      a.setAttribute('data-tip', tip); a.setAttribute('aria-label', tip);
     }
     if (c) { var d = new Date(); c.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+    paintPomo();
   }
   function tick() {
     if (!document.hidden && timer.running) { timer.sec++; if (timer.sec % 15 === 0) ALS.store.set('time', timer.total + timer.sec); }
-    if (timer.focusEnd && Date.now() >= timer.focusEnd) {
-      timer.focusEnd = 0;
-      ALS.toast(T('Focus block finished. Take a short break.'));
-      var f = ALS.$('#als-focus'); if (f) { f.classList.add('is-done'); setTimeout(function () { f.classList.remove('is-done'); }, 6000); }
-    }
+    pomoTick();
     paintTimer();
     document.dispatchEvent(new Event('als:tick'));
   }
   ALS.elapsed = function () { return timer.sec; };
+
+  /* ---------------- Pomodoro ----------------
+     Focus rounds with short breaks and a long break after every fourth round. The state lives in
+     localStorage under one key for every page (an end timestamp while running), so the timer keeps going
+     when the learner moves from a lesson to flashcards. Off until the learner starts it; never blocks the
+     page; sound is off unless switched on. Mounted on lesson, flashcard and trainer pages only. */
+  var POMO_KINDS = { lesson: 1, deck: 1, quiz: 1 };
+  var POMO = ALS.pomo = {
+    defaults: function () { return { on: false, phase: 'focus', round: 1, running: false, end: 0, left: 25 * 60, lens: { focus: 25, short: 5, long: 15 }, every: 4, sound: false }; },
+    clean: function (st) {
+      var d = POMO.defaults();
+      if (!st || typeof st !== 'object') return d;
+      var lens = st.lens || {};
+      ['focus', 'short', 'long'].forEach(function (k) { var v = +lens[k]; d.lens[k] = isFinite(v) && v >= 1 && v <= 180 ? Math.round(v) : d.lens[k]; });
+      d.on = !!st.on; d.running = !!st.running; d.sound = !!st.sound;
+      d.phase = st.phase === 'short' || st.phase === 'long' ? st.phase : 'focus';
+      d.every = +st.every >= 2 && +st.every <= 8 ? Math.round(+st.every) : 4;
+      d.round = Math.max(1, Math.min(d.every, Math.round(+st.round) || 1));
+      d.end = +st.end || 0;
+      d.left = isFinite(+st.left) && +st.left > 0 ? Math.round(+st.left) : POMO.length(d, d.phase);
+      if (d.running && !d.end) d.running = false;
+      return d;
+    },
+    length: function (st, phase) { return st.lens[phase] * 60; },
+    /* the phase after the current one: focus -> short break, or the long break after `every` rounds; break -> focus */
+    next: function (st) {
+      if (st.phase === 'focus') return { phase: st.round >= st.every ? 'long' : 'short', round: st.round };
+      return { phase: 'focus', round: st.phase === 'long' ? 1 : Math.min(st.every, st.round + 1) };
+    },
+    remaining: function (st, now) {
+      if (st.running) return Math.max(0, Math.ceil((st.end - now) / 1000));
+      return st.left;
+    },
+    start: function (st, now) { var x = POMO.clean(st); x.on = true; x.running = true; x.end = now + x.left * 1000; return x; },
+    pause: function (st, now) { var x = POMO.clean(st); if (x.running) { x.left = Math.max(1, POMO.remaining(x, now)); x.running = false; x.end = 0; } return x; },
+    reset: function (st) { var x = POMO.clean(st), d = POMO.defaults(); d.lens = x.lens; d.every = x.every; d.sound = x.sound; d.left = POMO.length(d, 'focus'); return d; },
+    /* if the running phase is over, move to the next phase (waiting for the learner to start it) */
+    advance: function (st, now) {
+      var x = POMO.clean(st);
+      if (!x.running || now < x.end) return { state: x, ended: null };
+      var ended = x.phase, n = POMO.next(x);
+      x.phase = n.phase; x.round = n.round; x.running = false; x.end = 0; x.left = POMO.length(x, n.phase);
+      return { state: x, ended: ended, endedAt: st.end };
+    },
+    load: function () { var raw = ALS.store.globalGet('pomo', null); try { return POMO.clean(raw ? JSON.parse(raw) : null); } catch (e) { return POMO.defaults(); } },
+    save: function (st) { ALS.store.globalSet('pomo', JSON.stringify(st)); }
+  };
+  function pomoMounted() { return !!ALS.$('#als-pomo'); }
+  function phaseName(p) { return p === 'focus' ? T('Focus') : p === 'short' ? T('Short break') : T('Long break'); }
+  function pomoTick() {
+    if (!ALS.data || !POMO_KINDS[ALS.data.kind]) return;
+    var st = POMO.load(), r = POMO.advance(st, Date.now());
+    if (!r.ended) return;
+    POMO.save(r.state);
+    // a phase that ended long ago (page closed) changes the state but is not announced
+    if (Date.now() - (r.endedAt || 0) < 10 * 60 * 1000) pomoNotice(r.ended, r.state);
+  }
+  function beep() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      var ac = new AC(), o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sine'; o.frequency.value = 660; o.connect(g); g.connect(ac.destination);
+      g.gain.setValueAtTime(0.0001, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.15, ac.currentTime + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.6);
+      o.start(); o.stop(ac.currentTime + 0.65);
+    } catch (e) { /* no audio */ }
+  }
+  function pomoNotice(ended, st) {
+    var n = ALS.$('#als-pomo-notice');
+    if (!n) { n = ALS.el('div', { id: 'als-pomo-notice', class: 'als-pomo-notice als-noprint', role: 'status', 'aria-live': 'polite', hidden: true }); document.body.appendChild(n); }
+    n.innerHTML = '';
+    var lines = [];
+    if (ended === 'focus') {
+      lines.push(st.phase === 'long' ? T('{0} focus rounds done. Take a {1}-minute long break.', st.every, st.lens.long) : T('Focus time is over. Take a {0}-minute break.', st.lens.short));
+      if (ALS.data && ALS.data.kind === 'lesson') lines.push(T('Before the break, say the last key point from memory.'));
+    } else {
+      lines.push(T('Break is over. Start the next focus round when you are ready.'));
+    }
+    lines.forEach(function (l) { n.appendChild(ALS.el('p', { text: l })); });
+    // sit above the dock (lesson controls and status bar) so no control is covered
+    var dock = ALS.$('.als-dock');
+    n.style.bottom = Math.round(dock && dock.offsetHeight ? window.innerHeight - dock.getBoundingClientRect().top + 10 : 44) + 'px';
+    n.appendChild(ALS.el('div', { class: 'als-row' }, [
+      ALS.el('button', { type: 'button', class: 'als-btn als-btn--ghost als-btn--sm', text: T('Dismiss'), onclick: function () { n.hidden = true; } }),
+      ALS.el('button', { type: 'button', class: 'als-btn als-btn--sm', text: st.phase === 'focus' ? T('Start focus') : T('Start break'), onclick: function () { n.hidden = true; POMO.save(POMO.start(POMO.load(), Date.now())); paintPomo(); } })
+    ]));
+    n.hidden = false;
+    if (st.sound) beep();
+    clearTimeout(ALS._pomoNoticeTimer);
+    ALS._pomoNoticeTimer = setTimeout(function () { n.hidden = true; }, 60 * 1000);
+    paintPomo();
+  }
+  function paintPomo() {
+    var b = ALS.$('#als-pomo'); if (!b) return;
+    var st = POMO.load(), left = POMO.remaining(st, Date.now());
+    var v = ALS.$('.v', b);
+    v.textContent = st.on ? ALS.clock(left) : '';
+    v.hidden = !st.on;
+    b.classList.toggle('is-on', st.on && st.running && st.phase === 'focus');
+    b.classList.toggle('is-break', st.on && st.running && st.phase !== 'focus');
+    b.classList.toggle('is-paused', st.on && !st.running);
+    var label = st.on ? T('Pomodoro timer') + ': ' + phaseName(st.phase) + ', ' + ALS.clock(left) + (st.running ? '' : ' (' + T('paused') + ')') : T('Pomodoro timer') + ' (' + T('off') + ')';
+    b.setAttribute('aria-label', label); b.setAttribute('data-tip', label);
+    var pop = ALS.$('#als-pomo-pop');
+    if (pop && !pop.hidden) paintPomoPop(pop, st, left);
+  }
+  function paintPomoPop(pop, st, left) {
+    var t = ALS.$('.als-pomo-time', pop); if (t) t.textContent = ALS.clock(left);
+    var ph = ALS.$('.als-pomo-phase-name', pop); if (ph) ph.textContent = phaseName(st.phase);
+    var rd = ALS.$('.als-pomo-round', pop); if (rd) rd.textContent = T('Round {0} of {1}', st.round, st.every);
+    var go = ALS.$('#als-pomo-go', pop);
+    if (go) { go.textContent = st.running ? T('Pause') : (st.on && st.left < POMO.length(st, st.phase) ? T('Resume') : T('Start')); }
+  }
+  ALS.pomoToggle = function (force) {
+    if (!pomoMounted()) return;
+    var pop = ALS.$('#als-pomo-pop'), btn = ALS.$('#als-pomo');
+    var open = force == null ? !(pop && !pop.hidden) : force;
+    if (!open) { if (pop) { pop.hidden = true; } btn.setAttribute('aria-expanded', 'false'); return; }
+    if (pop) pop.remove();
+    var st = POMO.load();
+    pop = ALS.el('div', { id: 'als-pomo-pop', class: 'als-popover als-noprint', role: 'dialog', 'aria-labelledby': 'als-pomo-title' });
+    function update(fn) { POMO.save(fn(POMO.load(), Date.now())); paintPomo(); }
+    function lenInput(key, label) {
+      var id = 'als-pomo-' + key;
+      var inp = ALS.el('input', { id: id, class: 'als-input', type: 'number', min: '1', max: '180', step: '1', inputmode: 'numeric', value: String(st.lens[key]) });
+      inp.addEventListener('change', function () {
+        update(function (x) {
+          var v = Math.round(+inp.value);
+          if (!(v >= 1 && v <= 180)) { inp.value = String(x.lens[key]); return x; }
+          var atStart = !x.running && x.left === POMO.length(x, x.phase);
+          x.lens[key] = v;
+          if (atStart && x.phase === key) x.left = POMO.length(x, key);
+          return x;
+        });
+      });
+      return ALS.el('div', { class: 'als-field' }, [ALS.el('label', { class: 'als-label', for: id, text: label }), inp]);
+    }
+    var sound = ALS.switchEl(st.sound, T('Sound when a phase ends'), function (v) { update(function (x) { x.sound = v; return x; }); });
+    sound.id = 'als-pomo-sound';
+    [
+      ALS.el('div', { class: 'als-pomo-phase' }, [
+        ALS.el('h2', { class: 'als-popover-title', id: 'als-pomo-title', text: T('Pomodoro timer') }),
+        ALS.el('span', { class: 'als-chip als-pomo-round' })
+      ]),
+      ALS.el('p', { class: 'als-popover-desc', text: T('Focus rounds with short breaks. The timer keeps running when you move to another page of your module.') }),
+      ALS.el('div', { class: 'als-pomo-phase' }, [ALS.el('span', { class: 'als-pomo-phase-name als-label' }), ALS.el('span', { class: 'als-pomo-time', 'aria-hidden': 'true' })]),
+      ALS.el('div', { class: 'als-pomo-actions' }, [
+        ALS.el('button', { type: 'button', id: 'als-pomo-go', class: 'als-btn als-btn--primary als-btn--sm', onclick: function () { update(function (x, now) { return x.running ? POMO.pause(x, now) : POMO.start(x, now); }); } }),
+        ALS.el('button', { type: 'button', class: 'als-btn als-btn--sm', text: T('Reset'), onclick: function () { update(function (x) { return POMO.reset(x); }); } })
+      ]),
+      ALS.el('hr', { class: 'als-sep' }),
+      ALS.el('div', { class: 'als-pomo-lens' }, [lenInput('focus', T('Focus (min)')), lenInput('short', T('Short break (min)')), lenInput('long', T('Long break (min)'))]),
+      ALS.el('div', { class: 'als-switch-row' }, [ALS.el('label', { class: 'als-label', for: 'als-pomo-sound', text: T('Sound when a phase ends') }), sound])
+    ].forEach(function (n) { pop.appendChild(n); });
+    document.body.appendChild(pop);
+    btn.setAttribute('aria-expanded', 'true');
+    paintPomoPop(pop, st, POMO.remaining(st, Date.now()));
+    var r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+    pop.style.left = Math.round(Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w))) + 'px';
+    pop.style.top = Math.round(Math.max(8, r.top - h - 8)) + 'px';
+    var first = ALS.$('#als-pomo-go', pop); if (first) first.focus();
+  };
+  document.addEventListener('keydown', function (e) {
+    var pop = ALS.$('#als-pomo-pop');
+    if (e.key === 'Escape' && pop && !pop.hidden) { ALS.pomoToggle(false); var b = ALS.$('#als-pomo'); if (b) b.focus(); }
+  });
+  document.addEventListener('pointerdown', function (e) {
+    var pop = ALS.$('#als-pomo-pop');
+    if (pop && !pop.hidden && !pop.contains(e.target) && !(e.target.closest && e.target.closest('#als-pomo'))) ALS.pomoToggle(false);
+  });
+  window.addEventListener('storage', function (e) { if (e.key === 'als:pomo') paintPomo(); });
+
   function applyZoom() {
     var z = parseFloat(ALS.store.globalGet('zoom', '100')) || 100;
     root.style.fontSize = z === 100 ? '' : z + '%';
@@ -654,22 +1093,23 @@
       var label = T('Show or hide: {0}', ALS.panels[id]);
       var b = seg('als-seg-btn', label, [ico((PANEL_META[id] || ['panelTop'])[0])], function () { ALS.togglePanel(id); });
       b.setAttribute('data-panel-toggle', id);
-      b.setAttribute('aria-label', label);
       left.appendChild(b);
     });
     var zen = seg('als-seg-btn', T('Focus mode: hide all panels (Z)'), [ico('zen')], ALS.zen);
-    zen.id = 'als-zen'; zen.setAttribute('aria-label', T('Focus mode: hide all panels (Z)'));
+    zen.id = 'als-zen';
     left.appendChild(zen);
     var info = ALS.el('div', { class: 'als-status-group als-status-info', id: 'als-status-info' });
     var right = ALS.el('div', { class: 'als-status-group als-status-end' });
     var t1 = seg('als-seg-btn', '', [ico('timer'), ALS.el('span', { class: 'v', text: '0:00' })], function () { timer.running = !timer.running; paintTimer(); });
     t1.id = 'als-timer';
-    var t2 = seg('als-seg-btn', T('Focus countdown. Click to start or stop a 25-minute block; Shift+click for 50 minutes.'), [ico('target'), ALS.el('span', { class: 'v', text: '25:00' })], function (e) {
-      if (timer.focusEnd) timer.focusEnd = 0;
-      else { timer.focusLen = (e && e.shiftKey ? 50 : 25) * 60; timer.focusEnd = Date.now() + timer.focusLen * 1000; ALS.toast(T('Focus block started: {0} minutes', timer.focusLen / 60)); }
-      paintTimer();
-    });
-    t2.id = 'als-focus';
+    var items = [t1];
+    if (ALS.data && POMO_KINDS[ALS.data.kind]) {
+      var pomo = seg('als-seg-btn', T('Pomodoro timer'), [ico('hourglass'), ALS.el('span', { class: 'v', text: '' })], function () { ALS.pomoToggle(); });
+      pomo.id = 'als-pomo';
+      pomo.setAttribute('aria-haspopup', 'dialog');
+      pomo.setAttribute('aria-expanded', 'false');
+      items.push(pomo);
+    }
     var clock = seg('als-hide-sm', T('Time'), [ALS.el('span', { class: 'v', text: '' })]); clock.id = 'als-clock';
     var zv = ALS.el('span', { class: 'v', id: 'als-zoom-value', text: '100%' });
     var zoom = ALS.el('span', { class: 'als-seg-group als-hide-sm' }, [
@@ -677,9 +1117,12 @@
       seg('als-seg-btn', T('Reset text size'), [zv], function () { setZoom(0); }),
       seg('als-seg-btn', T('Larger text'), [ico('plus')], function () { setZoom(10); })
     ]);
-    var hide = seg('als-seg-btn', T('Hide: {0}', T('Status bar')) + ' (B)', [ico('down')], function () { ALS.togglePanel('status', false); });
-    hide.setAttribute('aria-label', T('Hide: {0}', T('Status bar')));
-    [t1, t2, clock, zoom, hide].forEach(function (n) { right.appendChild(n); });
+    var help = seg('als-seg-btn', T('Keyboard shortcuts and settings') + ' (?)', [ico('help')], function () { ALS.help(); });
+    help.id = 'als-help-btn';
+    help.setAttribute('aria-haspopup', 'dialog');
+    var hide = seg('als-seg-btn', T('Hide: {0}', T('Status bar')), [ico('down')], function () { ALS.togglePanel('status', false); });
+    items.push(clock, zoom, help, hide);
+    items.forEach(function (n) { right.appendChild(n); });
     bar.appendChild(left); bar.appendChild(info); bar.appendChild(right);
     return bar;
   };
@@ -694,7 +1137,7 @@
       handles.appendChild(ALS.el('button', { type: 'button', class: 'als-handle', 'data-handle': id, title: label, 'aria-label': label, html: ALS.icon((PANEL_META[id] || ['panelTop'])[0]), onclick: function () { ALS.togglePanel(id, true); } }));
     });
     document.body.appendChild(handles);
-    setTimeout(function () { setHidden(hiddenList(), false); applyZoom(); paintTimer(); }, 0);
+    setTimeout(function () { setHidden(hiddenList(), false); applyZoom(); pomoTick(); paintTimer(); }, 0);
     if (!ALS._ticking) ALS._ticking = setInterval(tick, 1000);
     return dock;
   };
@@ -703,7 +1146,7 @@
   ALS.provenance = function (item) {
     if (!item) return null;
     var bits = [];
-    if (item.src) bits.push('<span class="als-src" title="' + ALS.esc(T('Source in your material')) + '">' + ALS.esc(item.src) + '</span>');
+    if (item.src) bits.push('<span class="als-src" title="' + ALS.esc(T('Source in your material')) + '">' + ALS.bidiHtml(ALS.esc(item.src)) + '</span>');
     if (item.grounded === false) bits.push('<span class="als-beyond" title="' + ALS.esc(T('Added beyond your course material')) + '">' + ALS.esc(T('beyond your notes')) + '</span>');
     if (!bits.length) return null;
     return ALS.el('div', { class: 'als-row als-provenance', html: bits.join(' ') });
@@ -744,7 +1187,9 @@
     ALS.loadFonts();
     ALS.applyMode();
     if (ALS.hasMath(node.textContent)) ALS.loadKatex();
-    ALS.onKey({ 'z': ALS.zen, 'Z': ALS.zen, 'b': function () { ALS.togglePanel('status'); }, 'B': function () { ALS.togglePanel('status'); } });
+    var coreMap = { 'z': ALS.zen, 'Z': ALS.zen, 'b': function () { ALS.togglePanel('status'); }, 'B': function () { ALS.togglePanel('status'); }, '?': function () { ALS.help(); } };
+    if (POMO_KINDS[d.kind]) { coreMap.m = coreMap.M = function () { ALS.pomoToggle(); }; }
+    ALS.onKey(coreMap);
     window.addEventListener('beforeunload', function () { ALS.store.set('time', timer.total + timer.sec); });
     render(d);
     ALS.applyMode();

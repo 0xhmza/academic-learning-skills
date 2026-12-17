@@ -1,0 +1,423 @@
+{
+  "als": "1",
+  "kind": "lesson",
+  "title": "The nerve impulse, part 1: the resting membrane and the spike",
+  "subtitle": "Layout gallery, part 1 of 2: every layout and field on one physiology topic",
+  "module": "gallery",
+  "subject": "Physiology",
+  "mode": "learn",
+  "grounding": "bridged",
+  "depth": "medium",
+  "explain": "full",
+  "sources": [
+    {
+      "id": "L4",
+      "title": "Lecture 4: The action potential",
+      "file": "sources/L04.pdf"
+    }
+  ],
+  "coverage": [
+    {
+      "source": "L4",
+      "pages": "1-13",
+      "skipped": [
+        {
+          "pages": "13",
+          "why": "reading list, no new content"
+        }
+      ]
+    }
+  ],
+  "macros": {
+    "\\Eion": "E_{\\mathrm{ion}}"
+  },
+  "slides": [
+    {
+      "layout": "title",
+      "title": "The nerve impulse",
+      "subtitle": "How a resting neuron stores charge and releases it as a spike",
+      "kicker": "Gallery · Part 1 of 2"
+    },
+    {
+      "layout": "check",
+      "title": "Guess the first ion to move",
+      "id": "pre-entry",
+      "pre": true,
+      "lead": "Commit to a guess before any detail. A wrong guess is expected; it makes the answer stick when it arrives.",
+      "question": "When a neuron fires, which ion rushes into the cell first?",
+      "options": [
+        "Na⁺",
+        "K⁺",
+        "Cl⁻",
+        "Ca²⁺"
+      ],
+      "answer": 0,
+      "feedback": [
+        "Right: Na⁺ channels open first, and Na⁺ flows in down its steep gradient.",
+        "K⁺ moves too, but later and outwards: it ends the spike rather than starting it.",
+        "Cl⁻ channels stay mostly shut during the upstroke of an axon's spike.",
+        "Ca²⁺ enters at the axon terminal, after the spike has arrived there."
+      ],
+      "explain": "The upstroke of the spike is carried by Na⁺ entering through voltage-gated channels; K⁺ leaves afterwards and brings the membrane back down.",
+      "src": "L4 p.2"
+    },
+    {
+      "layout": "objectives",
+      "title": "After this lesson you can",
+      "points": [
+        "explain why the resting membrane sits near −70 mV",
+        "compute an equilibrium potential with the Nernst equation",
+        "read the Na⁺ and K⁺ currents of a spike from a plot"
+      ],
+      "src": "L4 p.1"
+    },
+    {
+      "layout": "points",
+      "title": "Six resting-membrane facts set up everything that happens when the neuron fires",
+      "lead": "Before the spike, the neuron is a charged battery. These six facts explain how the charge is stored.",
+      "points": [
+        {
+          "text": "Na⁺ is about 12 times more concentrated outside the cell",
+          "detail": "Roughly 145 mM outside against 12 mM inside, so Na⁺ is always pushed inwards when a path opens."
+        },
+        {
+          "text": "K⁺ is about 28 times more concentrated inside",
+          "detail": "Roughly 140 mM inside against 5 mM outside, so K⁺ tends to leak outwards."
+        },
+        {
+          "text": "At rest the membrane leaks mainly K⁺",
+          "detail": "Open leak channels let K⁺ out, and each K⁺ that leaves takes a positive charge with it."
+        },
+        {
+          "text": "The leak leaves the inside about 70 mV negative",
+          "detail": "Charge separation builds until the electrical pull back in nearly balances the outward push of the gradient."
+        },
+        {
+          "text": "A pump keeps the gradients from running down",
+          "detail": "The sodium–potassium pump spends adenosine triphosphate (ATP) to move 3 Na⁺ out and 2 K⁺ in per cycle."
+        },
+        {
+          "text": "Voltage-gated channels wait for a trigger",
+          "detail": "They stay shut at −70 mV and open when the membrane is pushed up to a threshold near −55 mV."
+        }
+      ],
+      "explain": "Read the six facts as one chain: the two concentration gradients store energy, the K⁺ leak turns that energy into a voltage of about −70 mV, the pump keeps the gradients topped up, and the voltage-gated channels are the switch that will release the energy.",
+      "takeaway": "The resting voltage comes from a K⁺ leak acting on gradients the pump maintains.",
+      "notes": "Ask the room which of the six facts would fail first if the pump stopped.",
+      "src": "L4 p.3"
+    },
+    {
+      "layout": "text",
+      "title": "Why a cell needs a voltage at all",
+      "lead": "With the six facts in hand, step back and ask what the stored voltage is for.",
+      "body": "A neuron has to send a signal over distances up to a metre, much faster than molecules can diffuse. The stored voltage across the membrane lets it do that: opening a few channels releases a pulse of current that triggers the next patch of membrane, and the pulse travels along the axon without fading.",
+      "explain": "Keep the comparison with diffusion in mind: diffusion over a metre would take years, while the spike covers it in milliseconds because each patch of membrane re-amplifies the signal from its own stored charge.",
+      "src": "L4 p.4"
+    },
+    {
+      "layout": "definition",
+      "title": "The spike has a precise name",
+      "lead": "The pulse that travels along the axon is the central object of this lesson, so give it its exact name.",
+      "term": "Action potential",
+      "kind": "Definition",
+      "definition": "A brief, all-or-none reversal of the membrane potential, from about −70 mV to about +40 mV and back, lasting about 1 ms and carried by voltage-gated Na⁺ and K⁺ channels.",
+      "example": "A touch on the fingertip starts action potentials in a sensory axon that reach the spinal cord in about 20 ms.",
+      "explain": "Read the definition clause by clause: all-or-none means a stimulus above threshold gives a full spike and one below gives none; the reversal means the inside briefly becomes positive; the 1 ms timescale is set by how fast the channels open and close.",
+      "intuition": "Think of a row of dominoes: a push below threshold does nothing, a push above it topples every domino with the same force, however hard you pushed.",
+      "takeaway": "An action potential is all-or-none: its size does not depend on the stimulus.",
+      "src": "L4 p.5"
+    },
+    {
+      "layout": "formula",
+      "title": "The Nernst equation gives the voltage at which one ion stops moving",
+      "lead": "To see how far each ion can push the voltage, balance its concentration gradient against the electrical pull.",
+      "formula": "\\Eion = \\frac{RT}{zF} \\ln \\frac{[\\mathrm{ion}]_{\\mathrm{out}}}{[\\mathrm{ion}]_{\\mathrm{in}}}",
+      "parts": [
+        {
+          "sym": "\\Eion",
+          "means": "the equilibrium potential of the ion, inside relative to outside"
+        },
+        {
+          "sym": "RT/F",
+          "means": "thermal voltage: gas constant $R$ times temperature $T$ over the Faraday constant $F$, about $26.7$ mV at body temperature"
+        },
+        {
+          "sym": "z",
+          "means": "the ion's charge: $+1$ for Na⁺ and K⁺, $-1$ for Cl⁻, $+2$ for Ca²⁺"
+        },
+        {
+          "sym": "[\\mathrm{ion}]_{\\mathrm{out}}, [\\mathrm{ion}]_{\\mathrm{in}}",
+          "means": "concentrations outside and inside the cell, in mM"
+        }
+      ],
+      "explain": "Read the equation from the ratio outwards: a large ratio of outside to inside concentration gives a large logarithm, so a large voltage is needed to hold the ion back. The factor $RT/zF$ converts that ratio into volts and flips the sign for negative ions.",
+      "bridge": "The natural logarithm $\\ln$ turns a ratio into a signed number: $\\ln 1 = 0$, ratios above 1 give positive values and ratios below 1 give negative ones.",
+      "takeaway": "Each ion pulls the membrane towards its own equilibrium potential.",
+      "src": "L4 p.6"
+    },
+    {
+      "layout": "steps",
+      "title": "Computing the equilibrium potential of K⁺",
+      "id": "nernst-k",
+      "lead": "Apply the Nernst equation to K⁺, the ion that sets the resting potential.",
+      "given": "$[\\mathrm{K}^+]_{\\mathrm{out}} = 5$ mM, $[\\mathrm{K}^+]_{\\mathrm{in}} = 140$ mM, $RT/F = 26.7$ mV, $z = +1$",
+      "steps": [
+        {
+          "text": "Form the concentration ratio",
+          "math": "\\frac{5}{140} \\approx 0.0357",
+          "why": "the equation needs outside over inside"
+        },
+        {
+          "text": "Take the natural logarithm",
+          "math": "\\ln 0.0357 \\approx -3.33",
+          "why": "a ratio below 1 gives a negative logarithm",
+          "predict": "Will the logarithm be positive or negative? Decide before revealing."
+        },
+        {
+          "text": "Scale by the thermal voltage",
+          "math": "E_{\\mathrm{K}} \\approx 26.7 \\times (-3.33) \\approx -89 \\text{ mV}",
+          "why": "with $z = +1$ the factor is $26.7$ mV"
+        },
+        {
+          "text": "Compare with the resting potential",
+          "math": "-89 \\text{ mV} < -70 \\text{ mV}",
+          "why": "a small Na⁺ leak holds the membrane above the K⁺ value",
+          "level": "deep"
+        }
+      ],
+      "result": "$E_{\\mathrm{K}} \\approx -89$ mV, close to but below the resting potential of about $-70$ mV.",
+      "explain": "Follow the sign through the steps: because K⁺ is concentrated inside, the ratio is below 1, the logarithm is negative and the equilibrium potential is negative. The resting potential sits near $E_{\\mathrm{K}}$ because K⁺ dominates the resting leak.",
+      "takeaway": "A gradient pointing out of the cell gives a negative equilibrium potential.",
+      "calc": [
+        "5 / 140 = 0.0357",
+        "ln(5 / 140) = -3.33",
+        "26.7 * ln(5 / 140) = -89"
+      ],
+      "src": "L4 p.7"
+    },
+    {
+      "layout": "check",
+      "title": "Equilibrium potential of Na⁺",
+      "lead": "Use the same steps on the ion with the opposite gradient.",
+      "question": "With $[\\mathrm{Na}^+]_{\\mathrm{out}} = 145$ mM and $[\\mathrm{Na}^+]_{\\mathrm{in}} = 12$ mM, which value is closest to $E_{\\mathrm{Na}}$?",
+      "options": [
+        "$-67$ mV",
+        "$+67$ mV",
+        "$+27$ mV",
+        "$+145$ mV"
+      ],
+      "answer": 1,
+      "feedback": [
+        "The sign is flipped: Na⁺ is concentrated outside, so the ratio is above 1 and the logarithm positive.",
+        "Right: $26.7 \\times \\ln(145/12) \\approx 26.7 \\times 2.49 \\approx +67$ mV.",
+        "That is the thermal voltage alone; it still has to be multiplied by $\\ln(145/12)$.",
+        "That is the outside concentration in mM, not a voltage."
+      ],
+      "explain": "The ratio $145/12 \\approx 12.1$ has logarithm about $2.49$, and $26.7 \\times 2.49 \\approx 67$, so $E_{\\mathrm{Na}} \\approx +67$ mV.",
+      "tests": [
+        "nernst-k"
+      ],
+      "calc": [
+        "26.7 * ln(145 / 12) = 66.5"
+      ],
+      "src": "L4 p.7"
+    },
+    {
+      "layout": "section",
+      "number": 2,
+      "title": "The spike",
+      "lead": "With both equilibrium potentials known, watch the membrane swing from one to the other."
+    },
+    {
+      "layout": "diagram",
+      "title": "Two channels move two ions in opposite directions",
+      "lead": "Zoom in on a patch of membrane to see where each current flows.",
+      "svg": "<svg viewBox='0 0 520 220' xmlns='http://www.w3.org/2000/svg'><g id='mem'><rect class='d-fill' x='20' y='90' width='480' height='40' rx='6'/><text class='d-text-muted d-halo' x='30' y='70'>outside</text><text class='d-text-muted d-halo' x='30' y='170'>inside</text></g><g id='na'><rect class='d-fill-accent' x='150' y='84' width='36' height='52' rx='6'/><line class='d-accent ls-draw' stroke-width='3' x1='168' y1='30' x2='168' y2='184' marker-end='url(#als-arrow-accent)'/><text class='d-text d-halo' x='184' y='42'>Na⁺ in</text></g><g id='k'><rect class='d-fill-accent2' x='330' y='84' width='36' height='52' rx='6'/><line class='d-accent2 ls-draw' stroke-width='3' x1='348' y1='190' x2='348' y2='36' marker-end='url(#als-arrow-accent2)'/><text class='d-text d-halo' x='364' y='200'>K⁺ out</text></g></svg>",
+      "steps": [
+        [
+          "mem"
+        ],
+        [
+          "na"
+        ],
+        [
+          "k"
+        ]
+      ],
+      "captions": [
+        "The membrane separates outside from inside; at rest the inside is negative.",
+        "The Na⁺ channel opens first and Na⁺ flows in, pushing the inside positive.",
+        "The K⁺ channel opens later and K⁺ flows out, bringing the inside back down."
+      ],
+      "explain": "Match the two arrows to the two halves of the spike: the arrow labelled Na⁺ in drives the rise, and the arrow labelled K⁺ out drives the fall. Both ions move down their own gradients, so no energy is spent during the spike itself.",
+      "alt": "A membrane strip with a Na⁺ channel letting Na⁺ in and a K⁺ channel letting K⁺ out.",
+      "takeaway": "Na⁺ in raises the voltage; K⁺ out lowers it again.",
+      "src": "L4 p.8"
+    },
+    {
+      "layout": "plot",
+      "title": "The Na⁺ current comes first and the K⁺ current follows",
+      "id": "currents",
+      "lead": "Plot both currents against time to see the order in which the channels act.",
+      "resolves": "pre-entry",
+      "x": [
+        0,
+        4
+      ],
+      "y": [
+        0,
+        1.4
+      ],
+      "xlabel": "time (ms)",
+      "ylabel": "current (a.u.)",
+      "curves": [
+        {
+          "id": "na",
+          "fn": "6*x*exp(-2*x)",
+          "label": "Na⁺ in"
+        },
+        {
+          "id": "k",
+          "fn": "1.5*x^2*exp(-x)",
+          "label": "K⁺ out",
+          "style": "accent2"
+        }
+      ],
+      "areas": [
+        {
+          "curve": "na",
+          "from": 0,
+          "to": 1.2,
+          "label": "Na⁺ charge"
+        },
+        {
+          "curve": "k",
+          "base": "na",
+          "from": 1.5,
+          "to": 4,
+          "label": "net K⁺ out",
+          "tone": "accent2"
+        }
+      ],
+      "steps": [
+        [
+          "axes"
+        ],
+        [
+          "na"
+        ],
+        [
+          "a1"
+        ],
+        [
+          "k"
+        ],
+        [
+          "a2"
+        ]
+      ],
+      "captions": [
+        "Time runs along the axis in milliseconds; current size runs upwards.",
+        "The Na⁺ in curve peaks at about 0.5 ms.",
+        "The shaded Na⁺ charge under the curve is the charge that lifts the membrane.",
+        "The K⁺ out curve rises later and peaks near 2 ms.",
+        "Between the two curves after 1.5 ms, the net K⁺ out area returns the charge."
+      ],
+      "explain": "Compare the two shaded areas: the Na⁺ charge area under the Na⁺ in curve is the charge that raises the voltage, and the net K⁺ out area between the curves is the charge that lowers it again. The areas are similar in size, which is why the membrane ends near where it started. Neither other guess starts the spike: Cl⁻ channels stay mostly shut during the upstroke, and Ca²⁺ enters only at the axon terminal.",
+      "alt": "Two humped curves over 4 ms: Na⁺ current peaking at 0.5 ms, K⁺ current peaking at 2 ms, with the area under the first and between them shaded.",
+      "takeaway": "Area under a current curve is charge: the spike moves charge in, then out.",
+      "more": "In the Hodgkin–Huxley model the K⁺ conductance rises as the fourth power of a gating variable, which is why its curve starts so flat.",
+      "src": "L4 p.9"
+    },
+    {
+      "layout": "pitfall",
+      "id": "gradient-myth",
+      "title": "A spike barely changes the concentrations",
+      "lead": "The shaded areas move charge; it is tempting to think they also empty the gradients.",
+      "wrong": "Each spike lets so much Na⁺ in that the cell must pump it out before it can fire again.",
+      "ask": "How much does one spike change the inside Na⁺ concentration?",
+      "why": "Only a tiny fraction of the ions near the membrane needs to cross to swing the voltage by about 100 mV; in a large axon the inside concentration changes by far less than 1 %.",
+      "right": "The gradients barely change per spike; the pump restores them slowly over thousands of spikes.",
+      "explain": "Separate two quantities that are easy to confuse: the charge that crosses, which is large enough to change the voltage, and the number of ions inside, which is so much larger that it hardly changes.",
+      "takeaway": "Voltage changes need few ions; concentrations stay nearly fixed.",
+      "src": "L4 p.10"
+    },
+    {
+      "layout": "table",
+      "title": "Each ion has its own gradient, equilibrium potential and job",
+      "lead": "Collect the four ions side by side before the second part of the lesson uses them.",
+      "columns": [
+        "Ion",
+        "Inside (mM)",
+        "Outside (mM)",
+        "Ratio out/in",
+        "Equilibrium potential",
+        "Main channel",
+        "Role in signalling"
+      ],
+      "rows": [
+        [
+          "Na⁺",
+          "12",
+          "145",
+          "12",
+          "+67 mV",
+          "voltage-gated Na⁺",
+          "rising phase"
+        ],
+        [
+          "K⁺",
+          "140",
+          "5",
+          "0.036",
+          "−89 mV",
+          "K⁺ leak and delayed rectifier",
+          "resting potential, falling phase"
+        ],
+        [
+          "Cl⁻",
+          "10",
+          "110",
+          "11",
+          "−64 mV",
+          "Cl⁻ leak, gamma-aminobutyric acid (GABA) receptors",
+          "stabilising inhibition"
+        ],
+        [
+          "Ca²⁺",
+          "0.0001",
+          "2",
+          "20 000",
+          "+132 mV",
+          "voltage-gated Ca²⁺",
+          "transmitter release"
+        ]
+      ],
+      "explain": "Read across each row: the ratio column predicts the sign of the equilibrium potential, and the last column says where that ion matters. Ca²⁺ has by far the largest ratio, which is why even a few open Ca²⁺ channels flood the terminal.",
+      "takeaway": "The ratio out/in fixes the sign and size of each equilibrium potential.",
+      "src": "L4 p.11"
+    },
+    {
+      "layout": "recall",
+      "title": "Reading the current plot",
+      "lead": "Before the summary, pull back what the current plot showed.",
+      "question": "In which order do the Na⁺ and K⁺ currents flow during a spike, and what does the area under each curve stand for?",
+      "answer": "Na⁺ flows in first, peaking at about 0.5 ms; K⁺ flows out later, peaking near 2 ms. The area under each current curve is the charge moved, in for Na⁺ and out for K⁺.",
+      "tests": [
+        "currents",
+        "gradient-myth"
+      ],
+      "src": "L4 p.9"
+    },
+    {
+      "layout": "summary",
+      "title": "Remember",
+      "points": [
+        "The resting potential of about −70 mV comes from a K⁺ leak acting on gradients the pump maintains.",
+        "The Nernst equation gives each ion's equilibrium potential: about −89 mV for K⁺ and +67 mV for Na⁺.",
+        "A spike is Na⁺ in, then K⁺ out; the areas under the current curves are the charges moved."
+      ],
+      "src": "L4 p.12"
+    }
+  ]
+}

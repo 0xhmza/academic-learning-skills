@@ -15,9 +15,9 @@
   .tr-prompt { font-size: 1.125rem; margin: .5rem 0 1.25rem; }
   .tr-opts { display: grid; gap: .55rem; }
   .tr-opt { display: grid; grid-template-columns: 1.75rem 1fr; gap: .6rem; align-items: start; text-align: start; padding: .75rem .9rem; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-elev); cursor: pointer; transition: border-color .15s, background-color .15s; }
-  .tr-opt:hover { border-color: var(--text-faint); }
+  .tr-opt:hover { border-color: var(--text-muted); }
   .tr-opt[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); }
-  .tr-opt .k { font-family: var(--font-mono); font-size: .75rem; color: var(--text-faint); width: 1.5rem; height: 1.5rem; border: 1px solid var(--border-strong); border-radius: 50%; display: grid; place-items: center; }
+  .tr-opt .k { font-family: var(--font-mono); font-size: .8125rem; color: var(--text-muted); width: 1.5rem; height: 1.5rem; border: 1px solid var(--border-strong); border-radius: 50%; display: grid; place-items: center; }
   .tr-opt[data-multi] .k { border-radius: 4px; }
   .tr-opt[aria-checked="true"] .k { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); }
   .tr-opt.is-right { border-color: var(--good); background: var(--good-soft); }
@@ -31,7 +31,7 @@
   .tr-cloze input.is-wrong { border-color: var(--bad); background: var(--bad-soft); }
   .tr-order { list-style: none; padding: 0; margin: 0; display: grid; gap: .45rem; }
   .tr-order li { display: grid; grid-template-columns: 1.75rem 1fr auto; gap: .5rem; align-items: center; padding: .5rem .5rem .5rem .8rem; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-elev); }
-  .tr-order li .n { font-family: var(--font-mono); font-size: .75rem; color: var(--text-faint); }
+  .tr-order li .n { font-family: var(--font-mono); font-size: .8125rem; color: var(--text-muted); }
   .tr-order li.is-right { border-color: var(--good); background: var(--good-soft); }
   .tr-order li.is-wrong { border-color: var(--bad); background: var(--bad-soft); }
   .tr-order .mv { display: flex; gap: .15rem; }
@@ -371,7 +371,7 @@ ALS.boot(function (quiz) {
     if (q.hints && used < q.hints.length && !isGraded) actions.appendChild(E('button', { type: 'button', class: 'als-btn als-btn--ghost', html: ALS.icon('bulb') + ' ' + T('Hint ({0} left)', q.hints.length - used), onclick: function () { S.hints[q.id] = used + 1; render(); } }));
     if (S.mode === 'practice' && !locked && q.solution && q.solution.length && !S.steps[q.id]) actions.appendChild(E('button', { type: 'button', class: 'als-btn als-btn--ghost', text: T('Stuck? Walk me through it'), onclick: function () { S.steps[q.id] = 1; S.hints[q.id] = (q.hints || []).length; render(); } }));
     actions.appendChild(E('div', { class: 'als-spacer' }));
-    actions.appendChild(E('span', { class: 'als-faint', style: 'font-size:.75rem', html: '<span class="als-kbd">Enter</span> ' + (locked ? T('next') : T('check')) }));
+    actions.appendChild(E('span', { class: 'als-muted', style: 'font-size:.8125rem', html: '<span class="als-kbd">Enter</span> ' + (locked ? T('next') : T('check')) }));
     card.appendChild(actions);
     if (S.mode === 'practice' && !locked && S.steps[q.id]) card.appendChild(solutionBlock(q, false));
     if (S.mode === 'practice' && locked) card.appendChild(feedback(q));
@@ -467,6 +467,11 @@ ALS.boot(function (quiz) {
     ]);
   }
 
+  ALS.helpKeys = [
+    { keys: [T('Enter')], what: T('check') + ' / ' + T('next'), single: false },
+    { keys: ['1', '…', '9'], what: T('Choose an option') },
+    { keys: ['H'], what: T('Hint') }
+  ];
   ALS.onKey({
     'Enter': function () { if (S.phase === 'question') primary(); },
     'ArrowRight': function () { if (S.phase === 'question' && S.mode === 'test') advance(1); },
@@ -475,6 +480,7 @@ ALS.boot(function (quiz) {
   });
   document.addEventListener('keydown', function (e) {
     if (S.phase !== 'question' || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return;
+    if (!ALS.shortcutsOn() || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return; // single-key shortcuts can be switched off
     var q = S.list[S.i];
     if ((q.type === 'mcq' || q.type === 'multi') && /^[1-9]$/.test(e.key) && +e.key <= q.options.length) { e.preventDefault(); choose(q, +e.key - 1); }
   });

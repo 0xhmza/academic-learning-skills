@@ -1,173 +1,278 @@
-# Visual Components
+# Visual components
 
-Each component is a slide layout: a compact JSON spec in, a themed, animated SVG out. Every component
-accepts `title`, `lead`, `explain`, `takeaway`, `bridge`, `intuition`, `steps`, `captions` (one per
-step), `caption`, `focus`, `src`, `notes`, `more`, and `level`.
+Each component is a slide layout: a compact JSON spec in, a themed, stepped SVG out. Read the general
+rules once, then only the section of the component you are using.
 
-## Spatial Contiguity & Anti-Decoration Contract (`learn` mode)
+## Contents
 
-1. **Every visual earns its place.** Draw a visual only when it shows **real data, a mathematical curve,
-   a matrix/grid trace, an architecture/network, a hierarchy/tree, a source figure, or a genuine causal /
-   algorithmic mechanism**.
-2. **Ban decorative word-box flowcharts.** Never draw a generic 3–4 box `flow` that just rephrases prose
-   steps (e.g. `Read question → Inspect passage → Check support → Answer`). Use `steps` or `points` for
-   verbal procedures; use `flow` only when boxes and labelled edges carry real data shapes, transforms,
-   feedback loops, or architectural pathways (e.g. `Input $x$ --($W_1$)--> ReLU $h$ --($W_2$)--> Output $\hat y$`).
-3. **Tight spatial contiguity (enforced by `ALS build`).**
-   - Provide **one substantive per-step caption** in `captions[]` matching the step count — it renders in
-     a highlighted callout directly beneath the active SVG highlight.
-   - Write `explain` citing the **exact node, axis, curve, bar, or cell labels** visible on the drawing
-     so the reader never hunts between columns.
-4. **Math labels inside drawings.** Write `"$\\sigma(z)$"`, `"$x_1$"`, `"$\\hat y$"` — KaTeX typesets
-   them in place. Plain numbers use the maths font automatically. In RTL lessons, drawings remain LTR
-   while text labels may be in Arabic/Hebrew/etc.
+- Shared fields
+- Drawing rules
+- Steps: builds accumulate
+- Choosing the component
+- `plot`: curves, data, guide lines
+- `flow`: causes, sequences, transforms
+- `grid`: matrices, tables of values
+- `layers`: columns of connected units
+- `tree`: hierarchies, recursion, decisions
+- `bars`: quantities by category
+- `figure`: the lecturer's own image with spotlights
+- `diagram`: hand-written SVG
 
-## Choosing the Component
+## Shared fields
 
-| The concept shows or requires | Component |
-|---|---|
-| a function, curve, saturation, decision boundary, or scatter data | `plot` |
-| a matrix, attention score table, image patch, sliding window, DP table | `grid` |
-| a real architecture, tensor pipeline, feedback loop, or causal pathway | `flow` |
-| a layered network of units | `layers` |
-| a parse tree, recursion call tree, decision tree, or taxonomy | `tree` |
-| quantitative metrics compared side by side | `bars` |
-| a figure that cannot be redrawn faithfully (photo, dense plot, screenshot) | `figure` with page PNG + spotlights |
-| geometric vectors or custom drawing no component covers | `diagram` (hand-written SVG, last resort) |
+Every component accepts `title`, `lead`, `explain`, `takeaway`, `bridge`, `intuition`, `steps`,
+`captions` (one per step), `caption`, `focus`, `src`, `notes`, `more`, `level`, `id` and `alt`.
+`alt` is one line on what the drawing shows and its point, for screen readers; without it the page
+builds one from the title and captions.
 
-## Steps
+Counting: what the learner sees is counted from 1 (generated ids such as `c1`, `b1`, `r1c1`, bars
+`highlight`, code `highlight` lines); positions in a list you write count from 0 (`check.answer`, and
+`captions[k]`, `feedback[k]` and `code.explain[k]` belong to step or option k+1).
 
-`steps` is a list of groups; each `→` press reveals the next group. Omit `steps` to use the automatic
-order listed below (your `captions[]` length must still match the auto step count).
+## Drawing rules
+
+- **Draw a `flow` when boxes and labelled arrows carry causes, sequences or transforms**: data changing
+  shape, a pathway in the body, a feedback loop, a procedure whose branches lead to different outcomes.
+  For a verbal procedure, use `steps` or `points`, since boxes that only restate prose give the reader
+  nothing to check.
+- **No edge crossings in `flow` and `tree`** (one or two at most when unavoidable), because crossings
+  cost readers more than any other layout feature. Prefer straight edges, then the fewest bends.
+- **Arrows only for one-way relations**, with one meaning for arrows per drawing (causes, or becomes,
+  or sends data to); plain lines for symmetric links; boxes for groups or stages.
+- **Bars for categories, lines for continuous variables; up means more; cycles run clockwise from
+  12 o'clock**, since readers bring these conventions with them.
+- **Quantities by position on a common axis** rather than by area or angle, which readers judge poorly.
+- **Labels on the parts**: name rows, columns, nodes and curves inside the drawing (`rowLabels`,
+  `colLabels`, node labels, curve `label`) so the reader does not match a legend by eye.
+- **Cue the active element**: highlight it (`!id`, or `style: "accent"`) and name it in that step's
+  caption; dimming the rest steers the eye but teaches little on its own.
+- **Captions add**: what this step adds, in the figure's own labels, then the reason or consequence.
+- **Every value is computed**, not estimated: grid cells, plotted points, bar heights (see
+  `technical-fidelity.md` for lessons with numbers).
+- **Maths in labels**: `"$\\sigma(z)$"`, `"$x_1$"`; KaTeX typesets them in place. In right-to-left
+  lessons drawings stay left to right, and labels may be in the lesson's language.
+
+## Steps: builds accumulate
+
+`steps` is a list of groups; each press reveals the next group. Omit `steps` to use the automatic
+order given per component; `captions` still needs one entry per automatic step.
 
 | Token | Effect |
 |---|---|
 | `"id"` | hidden until this step, then stays visible |
-| `"-id"` | removed from this step on |
-| `"!id"` | highlighted during this step only (visibility unchanged) |
+| `"!id"` | highlighted during this step only |
 
-`"focus"` is enabled automatically in Guided mode so earlier diagram elements softly dim while the active
-step stands out (set `"focus": false` only if dimming hurts readability). Prefer **one logical component per
-step** rather than dumping 3+ unrelated IDs in one press; multi-ID groups cascade smoothly with a short
-stagger. `grid` auto-steps grid-by-grid (multi-grid, with operators grouped cleanly) or row-by-row (single
-grid) when `steps` is omitted. `ALS build` fails on unknown ids and prints all valid ids.
+An id that no step names is visible from the start. Once shown, a part stays: the finished figure is
+complete at the end, because frames that replace one another teach about as little as a single static
+picture. Earlier parts turn muted and the current step is drawn in the accent colour. A `-id` token
+removes nothing, so leave helpers you do not want in the final figure out of the drawing.
+Reveal one logical component per step; a group of ids appears with a short stagger. `focus` is on by
+default in Guided view; set `"focus": false` when the earlier context must stay at full strength. The
+build rejects unknown ids and lists the valid ones.
 
-## `plot`: curves, data, and guide lines
+Layout: a drawing wider than 520 units puts the slide's explanation under it rather than beside it, so
+labels keep their size. The build's render check reports overlapping (`R-OVL-1`) and clipped
+(`R-CLIP-1`) labels with a fix in data terms. `ALS shot <html> --slide 4` shows the finished slide at
+its full height, `--step 2` a middle step, `--step each` one picture per step and `--window 390x844`
+the phone layout; one call takes every slide quickly. A `code` line of up to about 95 characters fits;
+a longer one moves the per-step explanation below the code, and the build's message gives the
+measured limit.
+
+## Choosing the component
+
+| The idea needs | Component |
+|---|---|
+| a function, curve, decision boundary or scatter of data | `plot` |
+| a matrix, table of values, sliding window or dynamic-programming table | `grid` |
+| a causal pathway, process, pipeline or feedback loop | `flow` |
+| a layered network of units | `layers` |
+| a parse tree, call tree, decision tree or taxonomy | `tree` |
+| quantities compared across categories | `bars` |
+| a figure that cannot be redrawn faithfully (photo, dense plot, micrograph) | `figure` |
+| geometry or a drawing no component covers | `diagram` (last resort) |
+
+## `plot`: curves, data, guide lines
 
 ```json
-{ "layout": "plot", "title": "The sigmoid squashes any score $z$ into $(0, 1)$",
-  "lead": "Watch how extreme scores flatten out while scores near zero stay steep.",
+{ "layout": "plot", "id": "sigmoid",
+  "title": "The sigmoid squashes any score $z$ into $(0, 1)$",
+  "lead": "So a score of any size can be read as a probability.",
   "x": [-6, 6], "y": [0, 1], "xlabel": "$z$", "ylabel": "$\\sigma(z)$",
   "curves": [{ "id": "sig", "fn": "1/(1+exp(-x))", "label": "$\\sigma(z)$" }],
   "lines": [{ "y": 0.5, "label": "$0.5$" }], "points": [{ "at": [0, 0.5], "label": "$(0, 0.5)$" }],
   "captions": [
-    "Set up score $z$ on the horizontal axis and probability $\\sigma(z)$ on the vertical axis.",
-    "Trace $\\sigma(z)$: it rises steeply near $z=0$ and flattens near $0$ and $1$ in the tails.",
-    "At $(0, 0.5)$ the curve crosses the dashed $0.5$ guide: zero score means equal odds."
+    "Score $z$ runs along the horizontal axis, probability $\\sigma(z)$ up the vertical axis.",
+    "The curve $\\sigma(z)$ rises steeply near $z = 0$ and flattens towards $0$ and $1$.",
+    "At $(0, 0.5)$ it crosses the $0.5$ guide: a zero score means even odds."
   ],
-  "explain": "Follow the $\\sigma(z)$ curve from left to right. Near $(0, 0.5)$ a small change in $z$ shifts the probability noticeably, but past $|z|>4$ the curve flattens against $0$ or $1$, causing gradients to vanish." }
+  "alt": "S-shaped curve of sigma of z from 0 to 1, crossing 0.5 at z = 0.",
+  "explain": "Near $(0, 0.5)$ a small change in $z$ moves $\\sigma(z)$ noticeably; beyond $|z| > 4$ the curve is nearly flat, so its slope, and with it the gradient, is close to zero.",
+  "src": "L4 p.9" }
 ```
 
 - `curves[]`: `fn` (expression in `x`) or `data` (`[[x, y], …]`); `label`, `style`, `dash`, `from`, `to`.
-  Functions: `exp log ln log2 log10 sin cos tan tanh sqrt abs sign floor ceil max min pow sigmoid relu step`;
-  constants `pi`, `e`; operators `+ - * / ^`.
+  Functions: `exp log ln log2 log10 sin cos tan tanh sqrt abs sign floor ceil max min pow sigmoid relu
+  step`; constants `pi`, `e`; operators `+ - * / ^`.
 - `scatter[]`: `data`, `label`, `style`, `shape` (`"o"` or `"x"`).
 - `lines[]`: `{ "x": v }` or `{ "y": v }` dashed guide with `label`. `points[]`: `at`, `label`.
-  `notes[]`: `at`, `text`. Options: `ticks: { "x": […], "y": […] }`, `grid: true`, `legend: "left"`.
-- Ids: `axes`; curves `c1, c2…`; scatter `s1…`; lines `l1…`; points `p1…`; notes `t1…`; or your `id`.
-- Auto steps: `axes`, each curve, each scatter set, then lines/points/notes together (`1 + curves + scatter + (1 if annotations)`).
+- `notes[]`: text annotations in the plot, `[{ "at": [x, y], "text": "…" }]`. Only on `plot` slides is
+  `notes` a list; everywhere else it is the presenter-notes string.
+- Options: `ticks: { "x": […], "y": […] }`, `grid: true`. The legend places itself in a free corner
+  (`legend: "left"` tries the left corners first).
+- `areas[]`: shaded regions (tails of a distribution, power and β regions), painted under the curves:
+  `{ "from", "to", "curve": "<curve id>" (default the first curve) or "fn": "<expr>", "base": "<curve
+  id>" (fill between two curves instead of down to the x-axis), "id" (default a1, a2…), "label",
+  "tone": "accent" (default) | "accent2" | "good" | "bad" | "muted" }`. `from`/`to` are clamped to the
+  x range. Put the area's value in the caption rather than `label` when the region is thin, since a
+  label at the baseline collides with the tick labels.
+
+A two-tailed p-value, shading both tails beyond the observed statistic:
+
+```json
+{ "layout": "plot", "id": "p-two-tailed",
+  "title": "The p-value is the area in both tails beyond the observed $z$",
+  "lead": "So a result counts as surprising when values at least this extreme are rare in either direction.",
+  "x": [-4, 4], "y": [0, 0.45], "xlabel": "$z$", "ylabel": "density", "legend": "left",
+  "curves": [{ "id": "null", "fn": "exp(-x^2/2)/sqrt(2*pi)", "label": "$H_0$: $N(0, 1)$" }],
+  "areas": [{ "id": "hi", "from": 2.1, "to": 4, "tone": "bad" },
+            { "id": "lo", "from": -4, "to": -2.1, "tone": "bad" }],
+  "lines": [{ "x": 2.1, "label": "$z = 2.1$" }],
+  "steps": [["axes"], ["null"], ["l1", "hi"], ["lo"]],
+  "captions": [
+    "Test statistic $z$ along the horizontal axis, density up the vertical axis.",
+    "Under $H_0$ the statistic follows the standard normal curve $N(0, 1)$.",
+    "The observed $z = 2.1$ cuts off an upper tail of area $0.0179$.",
+    "A two-sided test adds the mirror tail below $z = -2.1$, so $p = 0.0357$."
+  ],
+  "calc": ["round(0.01786, 4) = 0.0179", "round(2 * 0.01786, 4) = 0.0357"],
+  "alt": "Standard normal curve with both tails beyond plus and minus 2.1 shaded; p = 0.0357.",
+  "explain": "The two shaded tails beyond $z = 2.1$ and $z = -2.1$ under $N(0, 1)$ together hold $0.0357$ of the area, so $p = 0.0357 < 0.05$: a result this extreme in either direction is rare if $H_0$ holds.",
+  "takeaway": "Two-sided p-value: double the tail beyond the observed statistic.",
+  "src": "S4 p.12" }
+```
+- Ids: `axes`; curves `c1, c2…`; scatter `s1…`; lines `l1…`; points `p1…`; notes `t1…`; areas
+  `a1…`; or your `id`.
+- Auto steps: `axes`, each curve, then each area, each scatter set, then lines, points and notes together.
 - Styles everywhere: `accent`, `accent2`, `good`, `bad`, `muted`, `line`.
 
-## `flow`: real architectures, pipelines, and causal pathways
+## `flow`: causes, sequences, transforms
+
+A worked example from biology, a feedback loop whose arrows each mean "causes":
 
 ```json
-{ "layout": "flow", "title": "Two linear layers with ReLU transform $x$ into $\\hat y$",
-  "lead": "Follow how shapes and activations change across each block.",
-  "dir": "right",
-  "nodes": ["x: Input $x$", { "id": "h", "label": "Hidden $h$", "sub": "ReLU", "style": "accent" }, "y: Output $\\hat y$"],
-  "edges": ["x>h: $W_1$", "h>y: $W_2$"],
+{ "layout": "flow", "id": "glucose-loop",
+  "title": "Insulin closes a negative feedback loop on blood glucose",
+  "lead": "After a meal blood glucose rises, so the body releases a signal that undoes the rise.",
+  "shape": "cycle",
+  "nodes": ["g: Blood glucose", "b: β-cells", "i: Insulin", { "id": "t", "label": "Glucose uptake", "sub": "liver, muscle", "style": "accent" }],
+  "edges": ["g>b: rise detected", "b>i: secrete", "i>t: stimulates", "t>g: lowers"],
   "captions": [
-    "Feed the input vector into Input $x$.",
-    "Multiply by $W_1$ and apply ReLU inside Hidden $h$.",
-    "Project Hidden $h$ through $W_2$ to produce Output $\\hat y$."
+    "Blood glucose rises after a meal.",
+    "The β-cells of the pancreas detect the rise.",
+    "They secrete insulin into the blood.",
+    "Insulin makes liver and muscle take up glucose, which lowers blood glucose and closes the loop."
   ],
-  "explain": "Each arrow carries a matrix multiplication: $W_1$ maps Input $x$ into Hidden $h$, where ReLU zeros negative entries, and $W_2$ combines those active features into Output $\\hat y$." }
+  "alt": "Cycle: blood glucose rise, beta-cells, insulin, glucose uptake, which lowers blood glucose.",
+  "explain": "Follow the loop from Blood glucose round to Glucose uptake and back. The last arrow, lowers, points against the first change, which is what makes the loop negative feedback: the response shrinks the signal that started it.",
+  "src": "B2 p.14" }
 ```
 
-- Node: `"id: Label"` or `{ id, label, sub, style: "accent"|"accent2"|"good"|"bad", shape: "box"|"pill"|"circle", at: [col, row] }`.
-- Edge: `"a>b"`, `"a>b: label"`, chain `"a>b>c"`, `["a", "b", "label"]`, or `{ from, to, label, style, curve }`.
-  Back edges and multi-column skip edges that would cross an intermediate box curve automatically; set
-  `curve` (positive/negative px) to steer residual or skip paths manually. Wide horizontal flows without
-  `at` wrap onto balanced rows automatically.
-- `dir`: `"right"` (default) or `"down"`. Ids: node ids and `a>b`. Auto steps: one node per step (`len(nodes)`).
-- **Pipeline & index integrity:**
-  - Complete the dataflow end to end instead of leaving an active branch dangling mid-computation (for
-    example, route Value $v$ into the final weighted-sum output rather than stopping at the score box).
-  - Verify mathematical index consistency across every arrow ($x_i \xrightarrow{W_K} k_i$, never
-    $x_i \xrightarrow{W_K} k_j$; show generic $x \to q,k,v$ or separate inputs $x_i, x_j$ when pairing two tokens).
-  - Keep zero isolated nodes (`ALS build` warns on nodes with no edges).
-  - **Never** use `flow` for generic word summaries without real transforms, variables, or causal mechanisms.
+- Node: `"id: Label"` or `{ id, label, sub, style, shape: "box"|"pill"|"circle", at: [col, row] }`.
+  `at` is honoured even for a node alone in its column, and rows may be fractional (`0.5` centres a
+  node between rows 0 and 1); nodes without `at` fill the free rows of their column.
+- Edge: `"a>b"`, `"a>b: label"`, chain `"a>b>c"`, `["a", "b", "label"]`, or `{ from, to, label, style,
+  curve }`. Edges and edge labels are placed clear of boxes automatically, back edges with the label
+  beside the route; set `curve` only when the build reports "edge a → b crosses c". It is the size of
+  the bow in viewBox units: positive bows away from the nearest box, negative towards it, `0` is
+  straight. Wide flows without `at` wrap onto balanced rows; a left-to-right flow with a feedback loop
+  that would be wider than the slide runs top to bottom instead.
+- `"shape": "cycle"` (3 or more nodes) puts the nodes on a circle clockwise from 12 o'clock in the
+  order given, edges bowed outwards: use it for state cycles and feedback loops.
+- `dir`: `"right"` (default) or `"down"`. Ids: node ids and `a>b`. Auto steps: one node per step,
+  with its incoming edges; a feedback (back) edge appears one step after its source node, or on the
+  last step when its source is last, so its caption goes there. The number of steps stays the node count.
+- Complete the path end to end, so every node is reached and no branch stops halfway; the build warns
+  on nodes with no edges.
+- Keep indices consistent across arrows: an edge from $x_i$ leads to $k_i$, not $k_j$.
 
-## `grid`: matrices, attention weights, windows, DP tables
+## `grid`: matrices, tables of values
 
 ```json
-{ "layout": "grid", "title": "Row-wise softmax turns raw scores into an asymmetric $3\\times 3$ weight matrix",
-  "lead": "Read each row as one token's probability distribution over all keys — rows sum to $1$, columns do not.",
-  "label": "Attention weights $A = \\operatorname{softmax}(QK^\\top/\\sqrt{d_k})$",
-  "rowLabels": ["animal", "street", "it"],
-  "colLabels": ["animal", "street", "it"],
+{ "layout": "grid", "id": "attn-weights",
+  "title": "Row-wise softmax turns scores into weights that sum to 1 along each row",
+  "lead": "Read each row as one token's distribution over all keys.",
+  "label": "Attention weights $A$",
+  "rowLabels": ["animal", "street", "it"], "colLabels": ["animal", "street", "it"],
   "heat": true,
   "cells": [[0.62, 0.14, 0.24], [0.18, 0.68, 0.14], [0.77, 0.05, 0.18]],
   "steps": [["grid"], ["!row3", "!r3c1"], ["!col1"]],
   "captions": [
-    "Every row $i$ shows how token $i$ distributes $100\\%$ of its attention across the three columns.",
-    "Row 3 (\"it\") places $0.77$ on column 1 (\"animal\"), pulling its output strongly toward $v_1$.",
-    "Column 1 sums to $1.57 \\neq 1$: rows are normalized probability distributions, while columns reflect how often a key is chosen."
+    "Each row $i$ shows how token $i$ spreads its attention over the three columns; every row sums to $1$.",
+    "Row \"it\" puts $0.77$ on column \"animal\", so its output leans towards that value vector.",
+    "Column \"animal\" sums to $1.57$: rows are distributions, columns are not."
   ],
-  "explain": "Inspect the labelled rows (`animal`, `street`, `it`) and columns (`animal`, `street`, `it`). Row 3 puts $0.77$ on `animal`, whereas Row 1 puts only $0.24$ on `it`, proving attention weights are asymmetric." }
+  "alt": "3 by 3 heat grid of attention weights; row it puts 0.77 on animal.",
+  "explain": "Compare row \"it\" with row \"animal\": \"it\" puts $0.77$ on \"animal\", while \"animal\" puts only $0.24$ on \"it\", so the weights are not symmetric.",
+  "src": "L5 p.21" }
 ```
 
-- Single grid: `cells` at top level (`r1c1`, `row2`, `col3`, `r1c1:r2c2`, whole `grid`), plus optional
-  `label`, `rowLabels`, `colLabels`, and `heat: true`.
-- Multiple grids: `grids[]` with `id`, `cells`, `label`, `op`, `style`, `rowLabels`, `colLabels`, `heat`;
-  ids prefixed (`in.r1c1`, `in.row2`, `in.r1c1:r2c2`, `in`).
-- **`rowLabels` & `colLabels`:** Always label rows and columns directly inside the SVG whenever cells
-  represent named tokens, variables, states, or classes (so readers never hunt between cells and captions).
-  `ALS build` fails if `rowLabels` or `colLabels` length mismatches the matrix dimensions.
-- **`heat: true`:** Adds theme-aware intensity shading behind numeric cells (accent for positive values,
-  bad for negative values; automatically clears during `!` step emphasis). Ideal for attention weights,
-  probability tables, similarity matrices, and confusion matrices.
-- `null` leaves a cell empty. Rows and columns are 1-indexed.
-- No auto steps: always provide explicit `steps` with `!` highlights and matching `captions[]`.
+- Single grid: `cells` at the top level; ids `r1c1`, `row2`, `col3`, `r1c1:r2c2`, `grid`; optional
+  `label`, `rowLabels`, `colLabels`, `heat: true` (shading by value, positive in accent, negative in
+  the bad colour).
+- Cells hold numbers or short strings (`"∞"`, `"NN"`, `"←"`, `"$x_1$"`); `heat` shades only the
+  numbers, and `null` leaves a cell empty.
+- To fill a table one cell per step (dynamic programming, a Viterbi trellis), name single cells in
+  successive steps, e.g. `"steps": [["r1c1"], ["r1c2"], ["r2c1"], ["r2c2", "!r1c1"]]`; cells no step
+  names show from the start, so the frame and given values are there before the first press.
+- Several grids: `grids[]` with `id`, `cells`, `label`, `op`, `style`, `rowLabels`, `colLabels`,
+  `heat`; ids are prefixed (`in.r1c1`, `in.row2`, `in`).
+- Label rows and columns whenever they stand for named tokens, variables, states or classes; the build
+  checks that label counts match the matrix.
+- Auto steps: grid by grid for several grids, row by row for one; give explicit `steps` with `!`
+  highlights when the point is a particular cell, row or column.
 
-## `layers`: columns of fully connected units
+## `layers`: columns of connected units
 
-- `layers[]`: number or `{ n, label, sub, style, nodes: ["$x_1$", "$x_2$", …] }`. More than `max` (6) draws `⋮`.
-- Ids: `L1, L2…` and `E1, E2…`. Auto steps: layer by layer (`len(layers)`).
+- `layers[]`: a number, or `{ n, label, sub, style, nodes: ["$x_1$", "$x_2$", …] }`; more than six
+  units draw `⋮`.
+- Ids: `L1, L2…` and `E1, E2…`. Auto steps: layer by layer.
 
-## `tree`: hierarchies, recursion, parse trees
+## `tree`: hierarchies, recursion, decisions
 
-- `root`: `"label"`, `["label", child, …]`, or `{ label, id, sub, style, children }`. `shape`: `box`, `pill`, `circle`.
-- Ids: `n1, n2…` (pre-order) unless `id` given; edges `parent>child`. Auto steps: level by level (`depth + 1`).
+- `root`: `"label"`, `["label", child, …]`, or `{ label, id, sub, style, children }`. `shape`: `box`,
+  `pill`, `circle`.
+- Ids: `n1, n2…` in pre-order unless `id` is given; edges `parent>child`. Auto steps: level by level.
 
-## `bars`: quantitative comparisons
+## `bars`: quantities by category
 
-- `labels[]`, `values[]`, `unit`, `highlight` (1-indexed), `max`, `ylabel`.
-- Ids: `axes`, `b1, b2…`. Auto steps: `axes`, then bar by bar (`1 + len(values)`).
+- `labels[]`, `values[]`, `unit`, `max`, `ylabel`; `highlight` is a list of bar numbers (`[2]` marks
+  the second bar).
+- Ids: `axes`, `b1, b2…`. Auto steps: `axes`, then bar by bar.
 
-## `figure`: lecturer's original image with spotlights
+## `figure`: the lecturer's own image with spotlights
 
-- `image`: path relative to the lesson JSON (png, jpg, gif, webp, svg); embedded at build time.
-  Render PDF pages with `ALS extract <pdf> --pages 14 --images all --dpi 80` and inspect the PNG first.
-- `marks[]`: percentage boxes `{ x, y, w, h, text, label }`. Each mark requires explanatory `text` in `learn` mode.
+- `image`: path relative to the lesson JSON (png, jpg, gif, webp, svg), embedded at build time.
+  `ALS extract <pdf> --module <id> --pages 14 --images-only` renders the page beside the extracted text
+  without changing it, so from `modules/<id>/data/` the path is `../sources/text/<stem>-p014.png`.
+  Look at it before placing marks.
+- `marks[]`: percentage boxes `{ x, y, w, h, text, label }`; in `learn` each mark carries `text`
+  explaining that region.
+- `captions[0]` describes the whole figure and `captions[k]` belongs to mark k; a missing caption
+  shows no card.
+- A mark's label sits outside its box (above, else below); a mark with no room for it shows its number,
+  listed in a key under the figure. After `ALS shot`, check that no label covers text printed in the
+  image and move the box if it does, since the render check cannot read the picture.
 
-## `diagram`: hand-written SVG (last resort)
+## `diagram`: hand-written SVG
 
-- Colour classes (never hard-code colours): strokes `d-line`, `d-muted`, `d-accent`, `d-accent2`, `d-good`,
-  `d-bad`; fills `d-fill`, `d-fill-accent`; solids `d-solid-accent`, `d-solid-accent2`, `d-solid-line`,
-  `d-solid-muted`, `d-solid-good`, `d-solid-bad`; text `d-text`, `d-text-muted`, `d-text-accent`;
-  `d-halo` outlines text over lines.
-- Built-in arrowheads: `marker-end="url(#als-arrow)"` (or `-accent`, `-accent2`, `-muted`, `-good`, `-bad`).
-- `ls-draw` on `path`/`line` animates line drawing when revealed.
-- One `viewBox`, no width/height, no scripts, stroke widths 1.5–3, labels 12–16px, ≤ 25 elements, group
-  stepped parts in `<g id="…">`, and pair `steps` 1-to-1 with `captions`.
+For geometry or a drawing no component covers.
+
+- Colour classes, since colours come from the theme: strokes `d-line`, `d-muted`, `d-accent`,
+  `d-accent2`, `d-good`, `d-bad`; fills `d-fill`, `d-fill-accent`; solids `d-solid-accent`,
+  `d-solid-accent2`, `d-solid-line`, `d-solid-muted`, `d-solid-good`, `d-solid-bad`; text `d-text`,
+  `d-text-muted`, `d-text-accent`; `d-halo` outlines text drawn over lines.
+- Arrowheads: `marker-end="url(#als-arrow)"` (or `-accent`, `-accent2`, `-muted`, `-good`, `-bad`).
+- `ls-draw` on a `path` or `line` animates the stroke when it appears.
+- One `viewBox` with no width or height, no scripts, stepped parts grouped in `<g id="…">`, and one
+  caption per step. Conventions that keep drawings legible: stroke widths 1.5–3, labels at least 14
+  units in the viewBox (about 8 units per character), about 25 elements at most.

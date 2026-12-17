@@ -1,7 +1,18 @@
 /* The design system: tokens in the spirit of shadcn/ui (MIT-licensed), "neutral" base colour.
    Neutral greys, near-black primary actions, hairline borders, small shadows, Geist type. One accent
    (blue) and a second accent (violet) are kept for highlights in diagrams, progress and selection.
-   base.css builds every component from these tokens; nothing else defines colours. */
+   base.css builds every component from these tokens; nothing else defines colours.
+
+   Contrast rules (computed, WCAG 2.x; see shared/references/design-systems.md for the numbers):
+   - --text and --text-muted are the only colours for words. --text-muted reaches 4.5:1 on --bg, --bg-elev,
+     --bg-sunken, --accent-soft and the -soft fills in both modes.
+   - --text-faint is decoration only (rules, disabled icons, placeholders of decoration). Never use it for
+     words a learner has to read: option letters, source locators, hints, numbers and code comments use
+     --text-muted.
+   - Where green or red carries words, use --good-text / --bad-text; --good / --bad are for strokes, fills
+     and borders (at least 3:1 against the page). They sit on a bluish-green / vermillion axis so they
+     differ in more than red against green, and they are never the only cue (icons and words go with them).
+   - --ring and --input are at least 3:1 against every surface (focus indicators, field borders). */
 
 :root {
   --font-body: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -20,11 +31,13 @@
   --bg-sunken: #f5f5f5;
   --text: #0a0a0a;
   --text-strong: #0a0a0a;
-  --text-muted: #737373;
-  --text-faint: #a3a3a3;
+  --text-muted: #6b6b6b;   /* 5.33:1 on --bg, 4.63:1 on --accent-soft */
+  --text-faint: #a3a3a3;   /* decoration only: 2.52:1 */
   --border: #e5e5e5;
   --border-strong: #d4d4d4;
-  --ring: #a3a3a3;
+  --ring: #737373;         /* focus ring, 4.74:1 on --bg */
+  --input: #8a8a8a;        /* field and switch borders, 3.45:1 on --bg */
+  --overlay: rgb(0 0 0 / .45);
   --primary: #171717;
   --primary-hover: #404040;
   --primary-contrast: #fafafa;
@@ -34,8 +47,8 @@
   --accent-text: #1d4ed8;
   --accent-soft: rgb(37 99 235 / .10);
   --accent-2: #7c3aed;
-  --good: #16a34a;   --good-text: #15803d;  --good-soft: rgb(22 163 74 / .10);
-  --bad: #dc2626;    --bad-text: #b91c1c;   --bad-soft: rgb(220 38 38 / .08);
+  --good: #059669;   --good-text: #047857;  --good-soft: rgb(5 150 105 / .10);   /* bluish green */
+  --bad: #d9480f;    --bad-text: #b93a0a;   --bad-soft: rgb(217 72 15 / .08);    /* vermillion */
   --warn: #d97706;   --warn-text: #b45309;  --warn-soft: rgb(217 119 6 / .10);
   --shadow: 0 1px 3px 0 rgb(0 0 0 / .06), 0 1px 2px -1px rgb(0 0 0 / .06);
   --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / .05);
@@ -45,8 +58,8 @@
   --code-bg: #fafafa;
   --code-text: #0a0a0a;
   --code-keyword: #7c3aed;
-  --code-string: #15803d;
-  --code-number: #c2410c;
+  --code-string: #047857;   /* 4.59:1 on a highlighted code line */
+  --code-number: #b3380a;   /* 5.04:1 on a highlighted code line */
 }
 
 :root[data-als-mode="dark"] {
@@ -59,18 +72,20 @@
   --text-faint: #737373;
   --border: rgb(255 255 255 / .10);
   --border-strong: rgb(255 255 255 / .15);
-  --ring: #737373;
+  --ring: #7a7a7a;
+  --input: #6b6b6b;
+  --overlay: rgb(0 0 0 / .6);
   --primary: #e5e5e5;
   --primary-hover: #d4d4d4;
   --primary-contrast: #171717;
   --accent: #3b82f6;
   --accent-hover: #60a5fa;
-  --accent-contrast: #ffffff;
+  --accent-contrast: #0f172a; /* white on #3b82f6 is 3.7:1; this dark ink is 4.85:1 (shadcn's dark blue foreground) */
   --accent-text: #93c5fd;
   --accent-soft: rgb(59 130 246 / .16);
   --accent-2: #a78bfa;
-  --good: #4ade80;   --good-text: #86efac;  --good-soft: rgb(74 222 128 / .12);
-  --bad: #f87171;    --bad-text: #fca5a5;   --bad-soft: rgb(248 113 113 / .12);
+  --good: #34d399;   --good-text: #6ee7b7;  --good-soft: rgb(52 211 153 / .12);
+  --bad: #ff7a45;    --bad-text: #ff9466;   --bad-soft: rgb(255 122 69 / .12);
   --warn: #fbbf24;   --warn-text: #fcd34d;  --warn-soft: rgb(251 191 36 / .12);
   --shadow: none;
   --shadow-xs: none;

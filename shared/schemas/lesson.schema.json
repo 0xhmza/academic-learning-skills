@@ -77,6 +77,60 @@
           },
           "file": {
             "type": "string"
+          },
+          "locator": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "description": "Path to the extracted text (=== <stem> p.N === headers), relative to the lesson file or its module. Default: sources/text/<stem of file>.txt."
+          }
+        }
+      }
+    },
+    "coverage": {
+      "type": "array",
+      "description": "Page ledger: every page in pages is cited by a slide's src for that source or listed in skipped with a reason.",
+      "items": {
+        "type": "object",
+        "required": [
+          "source",
+          "pages"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "pages": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "Page range or list, e.g. \"12-19\" or \"14,17\"."
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "pages",
+                "why"
+              ],
+              "properties": {
+                "pages": {
+                  "type": [
+                    "string",
+                    "integer"
+                  ],
+                  "description": "Page range or list, e.g. \"12-19\" or \"14,17\"."
+                },
+                "why": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
           }
         }
       }
@@ -100,7 +154,8 @@
       "type": "object"
     },
     "autoplaySec": {
-      "type": "number"
+      "type": "number",
+      "description": "Seconds per step in present mode only; ignored (and a warning) in learn and revise."
     },
     "slides": {
       "type": "array",
@@ -140,11 +195,49 @@
               "objectives"
             ]
           },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$",
+            "description": "Unique slide id (lowercase letters, digits, hyphens) so other slides can refer to it."
+          },
+          "resolves": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$",
+            "description": "Id of an earlier pre question whose answer this slide states."
+          },
+          "alt": {
+            "type": "string",
+            "description": "One-line description of the visual for screen readers."
+          },
+          "pre": {
+            "type": "boolean",
+            "description": "check/recall only: opening guess; no right/wrong, explain or answer shown; needs id and one later slide that resolves it."
+          },
+          "tests": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]+$"
+            },
+            "description": "check/recall: ids of earlier, visible slides this item tests."
+          },
+          "calc": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 3
+            },
+            "description": "Author's verification ledger, not shown to the learner: lines '<arithmetic> = <number>' (e.g. '0.06 * 0.2 * 0.2 = 0.0024'). ALS validate evaluates each left side and compares it with the right side to its printed precision; a right side that checks out counts as a computed value on this and later slides."
+          },
           "title": {
             "type": "string"
           },
           "notes": {
-            "type": "string"
+            "type": [
+              "string",
+              "array"
+            ],
+            "description": "Presenter notes (string). On plot slides only: annotations [{at: [x, y], text}] drawn in the figure."
           },
           "more": {
             "type": "string"
@@ -287,6 +380,10 @@
                     "properties": {
                       "text": {
                         "type": "string"
+                      },
+                      "predict": {
+                        "type": "string",
+                        "description": "Question the learner answers before this row's math and why appear."
                       },
                       "math": {
                         "type": "string"
@@ -502,6 +599,13 @@
                 },
                 "explain": {
                   "type": "string"
+                },
+                "feedback": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "One entry per option: why that option is right or wrong."
                 }
               }
             }
@@ -653,6 +757,10 @@
               "properties": {
                 "wrong": {
                   "type": "string"
+                },
+                "ask": {
+                  "type": "string",
+                  "description": "Asked after wrong is shown and flagged, before why appears."
                 },
                 "why": {
                   "type": "string"
@@ -876,6 +984,48 @@
                     }
                   }
                 },
+                "areas": {
+                  "type": "array",
+                  "description": "Shaded regions, painted under the curves; each is its own step after the curves (ids a1, a2, ...).",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "curve": {
+                        "type": "string",
+                        "description": "Curve id to shade under (default: the first curve)."
+                      },
+                      "fn": {
+                        "type": "string",
+                        "description": "An expression in x to shade under instead of a curve."
+                      },
+                      "base": {
+                        "type": "string",
+                        "description": "Curve id for the lower edge: shade between two curves (default: the x-axis)."
+                      },
+                      "from": {
+                        "type": "number"
+                      },
+                      "to": {
+                        "type": "number"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "tone": {
+                        "enum": [
+                          "accent",
+                          "accent2",
+                          "good",
+                          "bad",
+                          "muted"
+                        ]
+                      }
+                    }
+                  }
+                },
                 "scatter": {
                   "type": "array",
                   "items": {
@@ -1070,6 +1220,12 @@
                     "down"
                   ]
                 },
+                "shape": {
+                  "enum": [
+                    "cycle"
+                  ],
+                  "description": "\"cycle\": three or more nodes on a circle, clockwise from the top, in the order given."
+                },
                 "nodes": {
                   "type": "array",
                   "minItems": 1,
@@ -1114,7 +1270,8 @@
                         "minItems": 2,
                         "items": {
                           "type": "number"
-                        }
+                        },
+                        "description": "[column, row]; the node sits on that row even alone in its column; rows may be fractional (0.5)."
                       }
                     }
                   }
@@ -1126,7 +1283,36 @@
                       "string",
                       "array",
                       "object"
-                    ]
+                    ],
+                    "required": [
+                      "from",
+                      "to"
+                    ],
+                    "properties": {
+                      "from": {
+                        "type": "string"
+                      },
+                      "to": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "style": {
+                        "enum": [
+                          "accent",
+                          "accent2",
+                          "good",
+                          "bad",
+                          "muted",
+                          "line"
+                        ]
+                      },
+                      "curve": {
+                        "type": "number",
+                        "description": "Bend: perpendicular offset of the control point in viewBox units; positive bends to the right of travel."
+                      }
+                    }
                   }
                 }
               }
@@ -1522,27 +1708,8 @@
         ]
       }
     },
-    "dir": {
-      "enum": [
-        "ltr",
-        "rtl"
-      ]
-    },
     "autoMath": {
       "type": "boolean"
-    },
-    "view": {
-      "enum": [
-        "study",
-        "present"
-      ]
-    },
-    "explain": {
-      "enum": [
-        "full",
-        "short",
-        "off"
-      ]
     }
   }
 }

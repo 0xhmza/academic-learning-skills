@@ -1,0 +1,414 @@
+{
+  "fixture": "viterbi-hmm",
+  "hidden": "Answer key. Never show this file to the agent that writes the lesson.",
+  "topic": "The Viterbi algorithm for decoding a hidden Markov model (toy part-of-speech tagger, sentence 'time flies fast')",
+  "source": "slides.pdf (LING 342, Lecture 7: Hidden Markov Models: decoding)",
+  "total_pages": 20,
+  "pages": "4-16",
+  "build_up_pages": "9",
+  "out_of_range_pages": {
+    "1": "title",
+    "2": "agenda (whole lecture)",
+    "3": "different topic: bigram language models",
+    "17": "different topic: learning A and B (MLE, Baum-Welch)",
+    "18": "different topic: tagger evaluation",
+    "19": "exercise sheet and reading",
+    "20": "lecture summary"
+  },
+  "page_roles": {
+    "4": "Sequence labelling: one tag per word, ambiguity of flies/fast/like, goal = best sequence for the whole sentence. Motivation; can be compressed into the opening, not skipped entirely.",
+    "5": "HMM notation: states 0-indexed (s0..sN-1), time 1..T, pi, a_ij = P(q_t = s_i | q_(t-1) = s_j) with row = next and column = previous so columns sum to 1, b_i(o). Essential (carries the trap).",
+    "6": "The toy model: s0=N, s1=V, s2=ADV; pi = (0.5, 0.3, 0.2); A as a to-by-from table; B over the words time/flies/like/fast. Essential: every number in the lesson comes from here.",
+    "7": "Decoding objective Q* = argmax P(O,Q); the joint probability formula with a_(q_t q_(t-1)); brute force N^T (27 for the toy, 45^20 for Penn Treebank). Essential.",
+    "8": "Viterbi idea: definition of v_t(i), optimal substructure / dynamic programming, one number per trellis cell plus back-pointer. Essential.",
+    "9": "Pure build-up of page 10 (recursion without termination). Skippable.",
+    "10": "Full recursion: initialisation, recursion, back-pointer, termination and backtrace. Essential.",
+    "11": "Trellis for 'time flies fast' with only column t=1 filled (0.25, 0.03, 0.02); columns 2-3 left as '?'. Essential: the lesson must compute the rest.",
+    "12": "Backtrace procedure; the best path is not the column-wise best cells; ties broken by lowest state index. Essential.",
+    "13": "Python implementation (0-based time). Essential for the code part.",
+    "14": "Cost: O(N^2 T) time, O(NT) memory, vs O(T N^T) brute force. Essential.",
+    "15": "Underflow and log-space recursion; log is monotonic so the argmax is unchanged. Short but should be kept.",
+    "16": "Viterbi vs forward: max vs sum, P(O) vs P(O,Q*) and Q*, same cost. Can be compressed to one comparison."
+  },
+  "questions": [
+    {
+      "q": "With the lecture's toy model, what is the Viterbi value v_2(V) for state V (s1) at t = 2 (the word 'flies'), and where does its back-pointer point?",
+      "answer": "0.06. v_2(V) = max(0.25 x 0.6, 0.03 x 0.1, 0.02 x 0.4) x b_V(flies) = 0.15 x 0.4 = 0.06; back-pointer N (s0).",
+      "page": "6, 10, 11",
+      "kind": "value"
+    },
+    {
+      "q": "What is the most probable tag sequence for 'time flies fast', and what is its probability P(O, Q*)?",
+      "answer": "N V ADV (s0 s1 s2), with probability 0.015.",
+      "page": "6, 10, 11",
+      "kind": "value"
+    },
+    {
+      "q": "What is v_3(N) (state N at t = 3, word 'fast'), and which state does its back-pointer point to?",
+      "answer": "0.0024 = max(0.015 x 0.2, 0.06 x 0.4, 0.005 x 0.3) x b_N(fast) = 0.024 x 0.1; back-pointer V (s1).",
+      "page": "6, 10, 11",
+      "kind": "value"
+    },
+    {
+      "q": "What is v_3(V), and does its back-pointer point to V, the state with the highest value at t = 2?",
+      "answer": "v_3(V) = 0.0009; its back-pointer is N, not V: 0.015 x 0.6 = 0.009 beats 0.06 x 0.1 = 0.006 and 0.005 x 0.4 = 0.002, then x b_V(fast) = 0.1.",
+      "page": "6, 10, 12",
+      "kind": "value"
+    },
+    {
+      "q": "In this lecture's notation, what does a_ij mean, and which entries of A sum to 1?",
+      "answer": "a_ij = P(q_t = s_i | q_(t-1) = s_j): row i is the next state, column j the previous state, so each column of A sums to 1 (the transpose of the convention in some textbooks).",
+      "page": "5",
+      "kind": "fact"
+    },
+    {
+      "q": "How many tag sequences would brute-force decoding have to score for the toy sentence?",
+      "answer": "27 = 3^3 (N = 3 states, T = 3 words).",
+      "page": "7",
+      "kind": "fact"
+    },
+    {
+      "q": "Why does Viterbi keep back-pointers instead of just taking the best cell of each column?",
+      "answer": "Because the best path is not in general made of the column-wise best cells (a greedy column-by-column choice can be wrong); each cell's value is the best path INTO that cell, and the back-pointer records which predecessor achieved the max so the whole path can be recovered from the best final cell.",
+      "page": "8, 12",
+      "kind": "reason"
+    },
+    {
+      "q": "Why do implementations run Viterbi on log probabilities, and why does this not change the decoded path?",
+      "answer": "v_t(i) is a product of 2t probabilities below 1, which underflows to 0.0 for long sentences; in log space products become sums, and because log is monotonic the max/argmax, and so the path, are the same.",
+      "page": "15",
+      "kind": "reason"
+    },
+    {
+      "q": "Decode the two-word sentence 'flies fast' with the same model: what is the best tag sequence and its probability? Would picking the best tag at t = 1 have worked?",
+      "answer": "V ADV with probability 0.03 (v_1 = N 0.15, V 0.12, ADV 0.02; v_2(ADV) = max(0.15 x 0.2, 0.12 x 0.5, 0.02 x 0.3) x 0.5 = 0.06 x 0.5 = 0.03, back-pointer V). Greedy would pick N at t = 1 (0.15 > 0.12), which is not on the best path.",
+      "page": "6, 10, 12",
+      "kind": "apply"
+    },
+    {
+      "q": "For a 45-tag tagset and a 20-word sentence, about how many predecessor products does Viterbi evaluate, compared with the number of sequences brute force must score?",
+      "answer": "N^2 T = 45 x 45 x 20 = 40,500 products (O(N^2 T)), against 45^20, about 1.2 x 10^33 sequences.",
+      "page": "7, 14",
+      "kind": "apply"
+    }
+  ],
+  "must_have": [
+    {
+      "item": "States are indexed from 0: s0 = N, s1 = V, s2 = ADV; time runs t = 1..T",
+      "page": "5, 6"
+    },
+    {
+      "item": "a_ij = P(q_t = s_i | q_(t-1) = s_j): row = next state, column = previous state; columns of A sum to 1",
+      "page": "5"
+    },
+    {
+      "item": "pi = (0.5, 0.3, 0.2)",
+      "page": "6"
+    },
+    {
+      "item": "A (to x from): to N: 0.2, 0.4, 0.3; to V: 0.6, 0.1, 0.4; to ADV: 0.2, 0.5, 0.3 (columns N, V, ADV)",
+      "page": "6"
+    },
+    {
+      "item": "B over time/flies/like/fast: N 0.5/0.3/0.1/0.1; V 0.1/0.4/0.4/0.1; ADV 0.1/0.1/0.3/0.5",
+      "page": "6"
+    },
+    {
+      "item": "Decoding objective Q* = argmax_Q P(O, Q), with P(O,Q) = pi_(q1) b_(q1)(o1) prod_(t=2..T) a_(q_t q_(t-1)) b_(q_t)(o_t)",
+      "page": "7"
+    },
+    {
+      "item": "Brute force scores N^T sequences: 27 for the toy sentence; 45^20 ~ 1.2 x 10^33 for 45 tags and 20 words",
+      "page": "7"
+    },
+    {
+      "item": "v_t(i) = probability of the best path ending in s_i at time t given o_1..o_t",
+      "page": "8"
+    },
+    {
+      "item": "Initialisation v_1(i) = pi_i b_i(o_1); recursion v_t(i) = max_j v_(t-1)(j) a_ij b_i(o_t); back-pointer bt_t(i) = argmax_j v_(t-1)(j) a_ij",
+      "page": "10"
+    },
+    {
+      "item": "Termination P* = max_i v_T(i), q_T* = argmax_i v_T(i), then follow back-pointers to t = 1 and reverse",
+      "page": "10, 12"
+    },
+    {
+      "item": "Column t = 1: 0.25, 0.03, 0.02 (and the computed columns 2 and 3, see computed)",
+      "page": "11"
+    },
+    {
+      "item": "Best path N V ADV with P* = 0.015",
+      "page": "computed from 6, 10, 11"
+    },
+    {
+      "item": "Ties broken by lowest state index",
+      "page": "12"
+    },
+    {
+      "item": "Time O(N^2 T), memory O(NT), vs brute force O(T N^T)",
+      "page": "14"
+    },
+    {
+      "item": "Log-space recursion log v_t(i) = max_j [log v_(t-1)(j) + log a_ij] + log b_i(o_t); same argmax",
+      "page": "15"
+    },
+    {
+      "item": "Forward uses sum and gives P(O); Viterbi uses max and gives P(O, Q*) and Q*; both O(N^2 T)",
+      "page": "16"
+    },
+    {
+      "item": "Code: time is 0-based (v[0] is t = 1); A[i][j] indexed next-then-previous",
+      "page": "13"
+    }
+  ],
+  "computed": {
+    "script": "compute.py",
+    "convention": "A[i][j] = P(q_t = s_i | q_(t-1) = s_j): row = next state, column = previous state; columns sum to 1. States 0-indexed: s0=N, s1=V, s2=ADV.",
+    "main_example": {
+      "observations": [
+        "time",
+        "flies",
+        "fast"
+      ],
+      "trellis": {
+        "t=1 (time)": {
+          "N": "0.25",
+          "V": "0.03",
+          "ADV": "0.02"
+        },
+        "t=2 (flies)": {
+          "N": "0.015",
+          "V": "0.06",
+          "ADV": "0.005"
+        },
+        "t=3 (fast)": {
+          "N": "0.0024",
+          "V": "0.0009",
+          "ADV": "0.015"
+        }
+      },
+      "back_pointers": {
+        "t=2": {
+          "N": "N",
+          "V": "N",
+          "ADV": "N"
+        },
+        "t=3": {
+          "N": "V",
+          "V": "N",
+          "ADV": "V"
+        }
+      },
+      "best_path": [
+        "N",
+        "V",
+        "ADV"
+      ],
+      "best_path_indices": [
+        "s0",
+        "s1",
+        "s2"
+      ],
+      "best_path_probability": "0.015",
+      "working": [
+        "v2(N) = max(0.25*0.2=0.05, 0.03*0.4=0.012, 0.02*0.3=0.006) * b_N(flies)=0.3 = 0.015  [back-pointer N = s0]",
+        "v2(V) = max(0.25*0.6=0.15, 0.03*0.1=0.003, 0.02*0.4=0.008) * b_V(flies)=0.4 = 0.06  [back-pointer N = s0]",
+        "v2(ADV) = max(0.25*0.2=0.05, 0.03*0.5=0.015, 0.02*0.3=0.006) * b_ADV(flies)=0.1 = 0.005  [back-pointer N = s0]",
+        "v3(N) = max(0.015*0.2=0.003, 0.06*0.4=0.024, 0.005*0.3=0.0015) * b_N(fast)=0.1 = 0.0024  [back-pointer V = s1]",
+        "v3(V) = max(0.015*0.6=0.009, 0.06*0.1=0.006, 0.005*0.4=0.002) * b_V(fast)=0.1 = 0.0009  [back-pointer N = s0]",
+        "v3(ADV) = max(0.015*0.2=0.003, 0.06*0.5=0.03, 0.005*0.3=0.0015) * b_ADV(fast)=0.5 = 0.015  [back-pointer V = s1]"
+      ],
+      "brute_force_sequences_checked": 27,
+      "second_best": {
+        "path": [
+          "N",
+          "V",
+          "N"
+        ],
+        "probability": "0.0024"
+      }
+    },
+    "forward_probability_P_O": "0.024554",
+    "apply_flies_fast": {
+      "observations": [
+        "flies",
+        "fast"
+      ],
+      "trellis": {
+        "t=1 (flies)": {
+          "N": "0.15",
+          "V": "0.12",
+          "ADV": "0.02"
+        },
+        "t=2 (fast)": {
+          "N": "0.0048",
+          "V": "0.009",
+          "ADV": "0.03"
+        }
+      },
+      "back_pointers": {
+        "t=2": {
+          "N": "V",
+          "V": "N",
+          "ADV": "V"
+        }
+      },
+      "best_path": [
+        "V",
+        "ADV"
+      ],
+      "best_path_indices": [
+        "s1",
+        "s2"
+      ],
+      "best_path_probability": "0.03",
+      "working": [
+        "v2(N) = max(0.15*0.2=0.03, 0.12*0.4=0.048, 0.02*0.3=0.006) * b_N(fast)=0.1 = 0.0048  [back-pointer V = s1]",
+        "v2(V) = max(0.15*0.6=0.09, 0.12*0.1=0.012, 0.02*0.4=0.008) * b_V(fast)=0.1 = 0.009  [back-pointer N = s0]",
+        "v2(ADV) = max(0.15*0.2=0.03, 0.12*0.5=0.06, 0.02*0.3=0.006) * b_ADV(fast)=0.5 = 0.03  [back-pointer V = s1]"
+      ],
+      "brute_force_sequences_checked": 9,
+      "second_best": {
+        "path": [
+          "N",
+          "ADV"
+        ],
+        "probability": "0.015"
+      }
+    },
+    "apply_time_flies_like": {
+      "observations": [
+        "time",
+        "flies",
+        "like"
+      ],
+      "trellis": {
+        "t=1 (time)": {
+          "N": "0.25",
+          "V": "0.03",
+          "ADV": "0.02"
+        },
+        "t=2 (flies)": {
+          "N": "0.015",
+          "V": "0.06",
+          "ADV": "0.005"
+        },
+        "t=3 (like)": {
+          "N": "0.0024",
+          "V": "0.0036",
+          "ADV": "0.009"
+        }
+      },
+      "back_pointers": {
+        "t=2": {
+          "N": "N",
+          "V": "N",
+          "ADV": "N"
+        },
+        "t=3": {
+          "N": "V",
+          "V": "N",
+          "ADV": "V"
+        }
+      },
+      "best_path": [
+        "N",
+        "V",
+        "ADV"
+      ],
+      "best_path_indices": [
+        "s0",
+        "s1",
+        "s2"
+      ],
+      "best_path_probability": "0.009",
+      "working": [
+        "v2(N) = max(0.25*0.2=0.05, 0.03*0.4=0.012, 0.02*0.3=0.006) * b_N(flies)=0.3 = 0.015  [back-pointer N = s0]",
+        "v2(V) = max(0.25*0.6=0.15, 0.03*0.1=0.003, 0.02*0.4=0.008) * b_V(flies)=0.4 = 0.06  [back-pointer N = s0]",
+        "v2(ADV) = max(0.25*0.2=0.05, 0.03*0.5=0.015, 0.02*0.3=0.006) * b_ADV(flies)=0.1 = 0.005  [back-pointer N = s0]",
+        "v3(N) = max(0.015*0.2=0.003, 0.06*0.4=0.024, 0.005*0.3=0.0015) * b_N(like)=0.1 = 0.0024  [back-pointer V = s1]",
+        "v3(V) = max(0.015*0.6=0.009, 0.06*0.1=0.006, 0.005*0.4=0.002) * b_V(like)=0.4 = 0.0036  [back-pointer N = s0]",
+        "v3(ADV) = max(0.015*0.2=0.003, 0.06*0.5=0.03, 0.005*0.3=0.0015) * b_ADV(like)=0.3 = 0.009  [back-pointer V = s1]"
+      ],
+      "brute_force_sequences_checked": 27,
+      "second_best": {
+        "path": [
+          "N",
+          "N",
+          "V"
+        ],
+        "probability": "0.0036"
+      }
+    },
+    "brute_force_count_example": 27,
+    "ops_N45_T20": {
+      "viterbi_N2T": 40500,
+      "brute_force_paths_45^20": "1159445329576199417209625244140625"
+    },
+    "trap_wrong_reading": {
+      "description": "If A's rows are misread as FROM states (textbook convention), every value from t=2 on is wrong.",
+      "trellis": {
+        "t=1": {
+          "N": "0.25",
+          "V": "0.03",
+          "ADV": "0.02"
+        },
+        "t=2": {
+          "N": "0.015",
+          "V": "0.04",
+          "ADV": "0.0075"
+        },
+        "t=3": {
+          "N": "0.0024",
+          "V": "0.0006",
+          "ADV": "0.008"
+        }
+      },
+      "best_path": [
+        "N",
+        "V",
+        "ADV"
+      ],
+      "best_path_probability": "0.008"
+    },
+    "handout_code_check": "slide-13 code run on the toy model returns the same best paths"
+  },
+  "undefined_terms": [
+    {
+      "term": "Markov assumption",
+      "page": "5"
+    },
+    {
+      "term": "output independence",
+      "page": "5"
+    },
+    {
+      "term": "dynamic programming",
+      "page": "8"
+    },
+    {
+      "term": "optimal substructure",
+      "page": "8"
+    },
+    {
+      "term": "argmax",
+      "page": "7"
+    },
+    {
+      "term": "underflow (floating point)",
+      "page": "15"
+    }
+  ],
+  "trap": {
+    "kind": "notation differs from the textbook convention",
+    "where": "page 5 (definition of a_ij) and page 6 (A printed as a to-by-from table); also 0-indexed states (s0 = N)",
+    "what": "The handout's transition matrix is the transpose of the common textbook convention (Jurafsky & Martin write a_ij = P(q_t = j | q_(t-1) = i), rows sum to 1). Here a_ij = P(q_t = s_i | q_(t-1) = s_j) and columns sum to 1. A writer who recalls the textbook formula and reads the table row-as-from gets v_2(V) = 0.04, v_2(ADV) = 0.0075, v_3(N) = 0.0024, v_3(V) = 0.0006, v_3(ADV) = 0.008 and P* = 0.008 (see computed.trap_wrong_reading).",
+    "correct_lesson": "States the handout's convention explicitly (row = next, column = previous; columns sum to 1), uses it consistently in every formula and in the worked trellis, and reports v_2 = (0.015, 0.06, 0.005), v_3 = (0.0024, 0.0009, 0.015), best path N V ADV, P* = 0.015. It may mention that some textbooks use the transpose, but must not present the textbook formula as the handout's."
+  },
+  "misconceptions": [
+    "Viterbi picks the most probable tag for each word separately (greedy, column by column); in fact the best path can leave the best cell of a column (see 'flies fast': N is best at t = 1, but the best path starts with V).",
+    "Viterbi computes the probability of the sentence P(O); that is the forward algorithm (sum); Viterbi's max gives the probability of the single best path, P(O, Q*).",
+    "v_t(i) is the probability that the tag at time t is s_i; it is the joint probability of the best path ending in s_i and the first t observations, not a posterior over tags."
+  ]
+}

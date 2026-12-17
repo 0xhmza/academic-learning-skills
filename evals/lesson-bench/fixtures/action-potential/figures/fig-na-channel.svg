@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="Arial, Helvetica, sans-serif">
+  <rect width="1280" height="720" fill="#ffffff"/>
+  <text x="60" y="62" font-size="34" font-weight="bold" fill="#1b2a4a">Fig. 5.2  Voltage-gated Na⁺ channel: three states</text>
+  <line x1="60" y1="80" x2="1220" y2="80" stroke="#1b2a4a" stroke-width="2"/>
+  <defs>
+    <marker id="a" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="9" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#333"/></marker>
+    <marker id="b" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="9" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#8e44ad"/></marker>
+  </defs>
+  <!-- membrane band for each panel -->
+  <g>
+    <text x="40" y="225" font-size="18" fill="#555">outside</text>
+    <text x="40" y="440" font-size="18" fill="#555">inside</text>
+  </g>
+  <!-- generic panel: x offset via transform -->
+  <!-- Panel A: closed -->
+  <g transform="translate(130,0)">
+    <rect x="0" y="260" width="300" height="120" fill="#f3e3b5"/>
+    <rect x="100" y="240" width="40" height="160" rx="8" fill="#7d8fb3"/>
+    <rect x="160" y="240" width="40" height="160" rx="8" fill="#7d8fb3"/>
+    <!-- activation gate (m) closed: bar across top of pore -->
+    <rect x="132" y="238" width="36" height="14" fill="#c0392b"/>
+    <text x="150" y="226" font-size="18" fill="#c0392b" text-anchor="middle">m</text>
+    <!-- inactivation gate (h): ball on chain hanging free -->
+    <path d="M195,398 Q230,430 220,455" stroke="#2e7d32" stroke-width="4" fill="none"/>
+    <circle cx="220" cy="468" r="14" fill="#2e7d32"/>
+    <text x="246" y="476" font-size="18" fill="#2e7d32">h</text>
+    <text x="150" y="530" font-size="26" font-weight="bold" fill="#1b2a4a" text-anchor="middle">CLOSED</text>
+    <text x="150" y="560" font-size="19" fill="#333" text-anchor="middle">at rest (−70 mV)</text>
+    <text x="150" y="586" font-size="19" fill="#333" text-anchor="middle">m shut · h open</text>
+  </g>
+  <!-- Panel B: open -->
+  <g transform="translate(490,0)">
+    <rect x="0" y="260" width="300" height="120" fill="#f3e3b5"/>
+    <rect x="100" y="240" width="40" height="160" rx="8" fill="#7d8fb3"/>
+    <rect x="160" y="240" width="40" height="160" rx="8" fill="#7d8fb3"/>
+    <!-- m swung open -->
+    <rect x="86" y="206" width="14" height="36" fill="#c0392b"/>
+    <text x="74" y="200" font-size="18" fill="#c0392b" text-anchor="middle">m</text>
+    <path d="M195,398 Q230,430 220,455" stroke="#2e7d32" stroke-width="4" fill="none"/>
+    <circle cx="220" cy="468" r="14" fill="#2e7d32"/>
+    <text x="246" y="476" font-size="18" fill="#2e7d32">h</text>
+    <!-- Na+ ions flowing in -->
+    <g font-size="20" font-weight="bold" fill="#8e44ad" text-anchor="middle">
+      <text x="150" y="190">Na⁺</text>
+      <text x="112" y="452">Na⁺</text>
+    </g>
+    <path d="M150,200 L150,425" stroke="#8e44ad" stroke-width="4" marker-end="url(#b)"/>
+    <text x="150" y="530" font-size="26" font-weight="bold" fill="#1b2a4a" text-anchor="middle">OPEN</text>
+    <text x="150" y="560" font-size="19" fill="#333" text-anchor="middle">m open · h open</text>
+    <text x="150" y="586" font-size="19" fill="#333" text-anchor="middle">Na⁺ flows in</text>
+  </g>
+  <!-- Panel C: inactivated -->
+  <g transform="translate(850,0)">
+    <rect x="0" y="260" width="300" height="120" fill="#f3e3b5"/>
+    <rect x="100" y="240" width="40" height="160" rx="8" fill="#7d8fb3"/>
+    <rect x="160" y="240" width="40" height="160" rx="8" fill="#7d8fb3"/>
+    <rect x="86" y="206" width="14" height="36" fill="#c0392b"/>
+    <text x="74" y="200" font-size="18" fill="#c0392b" text-anchor="middle">m</text>
+    <!-- h ball plugs pore from inside -->
+    <path d="M195,398 Q190,410 165,404" stroke="#2e7d32" stroke-width="4" fill="none"/>
+    <circle cx="150" cy="392" r="16" fill="#2e7d32"/>
+    <text x="180" y="430" font-size="18" fill="#2e7d32">h</text>
+    <text x="150" y="530" font-size="26" font-weight="bold" fill="#1b2a4a" text-anchor="middle">INACTIVATED</text>
+    <text x="150" y="560" font-size="19" fill="#333" text-anchor="middle">m open · h shut</text>
+    <text x="150" y="586" font-size="19" fill="#333" text-anchor="middle">cannot reopen yet</text>
+  </g>
+  <!-- transitions -->
+  <path d="M436,320 L484,320" stroke="#333" stroke-width="3" marker-end="url(#a)"/>
+  <text x="460" y="140" font-size="18" fill="#333" text-anchor="middle">depolarisation</text>
+  <text x="460" y="162" font-size="18" fill="#333" text-anchor="middle">(fast)</text>
+  <path d="M796,320 L844,320" stroke="#333" stroke-width="3" marker-end="url(#a)"/>
+  <text x="820" y="140" font-size="18" fill="#333" text-anchor="middle">≈ 1 ms later</text>
+  <text x="820" y="162" font-size="18" fill="#333" text-anchor="middle">(slower)</text>
+  <path d="M1000,600 C1000,705 280,705 280,605" stroke="#333" stroke-width="3" fill="none" marker-end="url(#a)"/>
+  <text x="640" y="652" font-size="20" fill="#333" text-anchor="middle">repolarisation resets: h reopens, m shuts</text>
+</svg>

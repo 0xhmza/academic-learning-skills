@@ -15,7 +15,7 @@ paper writing). This toolkit covers the other half of university life: **learnin
 | `study-coach` | "help me study", "what next?", "remember that I…" | onboarding, learner profile, recommendations, dashboard, results import |
 | `module-setup` | "here are my lectures" | module folder, source catalogue, topic map with objectives and exam weights |
 | `explain` | "I don't get X", "summarise lecture 4", "cheat sheet" | Socratic or direct teaching, Feynman checks, themed summary / cheat-sheet pages (HTML/PDF) |
-| `visual-lesson` | "show me step by step" | animated HTML lesson built strictly from your slides or script: plots, flow charts, grids and the lecturer's own figures that build up, derivations, formulas symbol by symbol, quick checks, a depth switch (brief, medium, deep); settings via `als.py settings` |
+| `visual-lesson` | "show me step by step", "I missed lecture 5" | self-paced HTML lesson built from your slides or script: it opens with a question you guess at, builds plots, flow charts, grids and the lecturer's own figures step by step, explains every quiz option, and accounts for every page it was given; quotes and numbers are checked against your PDF; settings via `als.py settings` |
 | `flashcards` | "make cards from lecture 3" | interactive HTML deck (flip, grade, relearn, due today) + Anki `.apkg` + Quizlet/CSV |
 | `practice` | "quiz me", "mock exam" | interactive trainer (6 question types, graded hints, step-by-step solutions, timed tests) or printable exam with marking scheme; error log |
 | `planner` | "I have an exam in 3 weeks" | backward plan with spaced reviews and interleaving, `.ics` export |
@@ -125,6 +125,11 @@ All deterministic work goes through one script, usable on its own:
 ```
 python shared/scripts/als.py --help
 python shared/scripts/als.py build examples/linear-algebra/lesson-eigenvalues.json -o lesson.html
+python shared/scripts/als.py build lesson.json --partial      # check the first few slides early
+python shared/scripts/als.py build lesson.json --json         # problems as JSON
+python shared/scripts/als.py outline lesson.json              # what the learner sees, slide by slide
+python shared/scripts/als.py measure lesson.html              # render check: overlaps, clipping, contrast, maths
+python shared/scripts/als.py shot lesson.html --slide 3,5     # PNGs of slides 3 and 5 at their last step
 python shared/scripts/als.py anki examples/linear-algebra/deck-eigenvalues.json
 python shared/scripts/als.py ics shared/starters/events.json
 ```
@@ -134,10 +139,12 @@ Reference: `shared/references/cli.md`.
 ## Development
 
 ```
-python -m unittest discover tests -v     # 38 tests: schemas, build, design tokens, SRS, ICS, Anki, workspace, CLI, RTL, i18n, plugin layout
+python -m unittest discover tests -v     # schemas, build, design tokens, SRS, ICS, Anki, workspace, CLI, RTL, i18n, plugin layout
 node tests/js/test_core.js               # maths conversion and translations (also run by the unittest suite)
 python tools/i18n_keys.py                # interface strings missing from a language
 python tools/build_examples.py           # rebuild examples/showcase/
+python tools/trigger_overlap.py          # indirect trigger prompts share no word with the description
+python tools/trigger_run.py --dry-run    # trigger evals through headless sessions (billed without --dry-run)
 ```
 
 Repository layout and conventions: [CLAUDE.md](CLAUDE.md). Changes: [CHANGELOG.md](CHANGELOG.md).

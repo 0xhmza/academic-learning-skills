@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>STAT 1020 Lecture 8: p-values and errors</title>
+<style>
+@page { size: 13.33in 7.5in; margin: 0; }
+html, body { margin: 0; padding: 0; }
+body { font-family: "Segoe UI", Arial, Helvetica, sans-serif; color: #1f2328; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+section { width: 13.33in; height: 7.48in; box-sizing: border-box; padding: 0.45in 0.8in 0.5in; position: relative; overflow: hidden; break-after: page; page-break-after: always; }
+section:last-child { break-after: auto; page-break-after: auto; }
+.course { font-size: 11pt; color: #5d6670; letter-spacing: .05em; text-transform: uppercase; }
+h1 { font-size: 40pt; margin: 1.3in 0 .2in; color: #0f4c45; }
+h2 { font-size: 28pt; margin: .08in 0 .22in; padding-bottom: .07in; border-bottom: 3px solid #13796d; color: #0f4c45; }
+ul { font-size: 21pt; line-height: 1.38; margin: 0; padding-left: .45in; }
+ul ul { font-size: 18pt; }
+li { margin: .03in 0; }
+.sub { font-size: 20pt; color: #4b535c; }
+.pn { position: absolute; right: .5in; bottom: .28in; font-size: 12pt; color: #5d6670; }
+.eq { font-family: "Cambria Math", "Times New Roman", serif; font-size: 23pt; margin: .1in 0 .14in .45in; }
+.def { border: 2px solid #13796d; border-radius: 8px; background: #eef8f6; padding: .12in .25in; font-size: 22pt; margin: .05in 0 .2in .3in; display: inline-block; }
+table.t { border-collapse: collapse; font-size: 18pt; margin: .08in 0 .15in .45in; }
+table.t th, table.t td { border: 1.5px solid #8a949e; padding: .05in .16in; text-align: center; }
+table.t th { background: #e8f1ef; }
+.small { font-size: 15pt; color: #4b535c; }
+.two { display: flex; gap: .4in; }
+</style>
+</head>
+<body>
+
+<section>
+<div class="course">STAT 1020 · Introductory Statistics</div>
+<h1>Lecture 8<br>Hypothesis tests: p-values and errors</h1>
+<p class="sub">z-test with known σ · significance level · Type I / Type II errors · power</p>
+<div class="pn">1</div>
+</section>
+
+<section>
+<div class="course">STAT 1020 · Lecture 8</div>
+<h2>Outline</h2>
+<ul>
+<li>Recap: sampling distribution of x̄; confidence intervals</li>
+<li>Hypotheses and the test statistic</li>
+<li>p-value and significance level α</li>
+<li>Worked example: bottling machine</li>
+<li>Type I and Type II errors; power</li>
+<li>Practical significance; many tests</li>
+<li>Preview: t-tests</li>
+</ul>
+<div class="pn">2</div>
+</section>
+
+<section>
+<div class="course">STAT 1020 · Lecture 8</div>
+<h2>Recap: sampling distribution of x̄</h2>
+<ul>
+<li>Mean of x̄ = μ</li>
+<li>Standard error SE = σ / √n</li>
+<li>CLT: x̄ approx. normal for large n (rule of thumb n ≥ 30), whatever the population shape</li>
+<li>Larger n → smaller SE → x̄ closer to μ</li>
+</ul>
+<div class="pn">3</div>
+</section>
+
+<section>
+<div class="course">STAT 1020 · Lecture 8</div>
+<h2>Recap: confidence intervals</h2>
+<ul>
+<li>95% CI for μ (σ known): x̄ ± 1.96 · σ / √n</li>
+<li>95% = long-run share of intervals that cover μ</li>
+<li>Wider for higher confidence, narrower for larger n</li>
+<li>Quiz 3 on Thursday: CIs only</li>
+</ul>
+<div class="pn">4</div>
+</section>
+
+<section>
+<div class="course">STAT 1020 · Lecture 8</div>
+<h2>Hypotheses</h2>
+<ul>
+<li>H<sub>0</sub> (null): no effect / no change — e.g. μ = μ<sub>0</sub></li>
+<li>H<sub>1</sub> (alternative): what we look for evidence of
+  <ul><li>two-sided: μ ≠ μ<sub>0</sub></li>
+  <li>one-sided: μ &lt; μ<sub>0</sub> or μ &gt; μ<sub>0</sub></li></ul></li>
+<li>Both fixed before looking at the data</li>
+<li>The test asks: are the data surprising if H<sub>0</sub> holds?</li>
+</ul>
+<div class="pn">5</div>
+</section>
+
+<section>
+<div class="course">STAT 1020 · Lecture 8</div>
+<h2>Test statistic (σ known)</h2>
+<div class="eq">z = (x̄ − μ<sub>0</sub>) / (σ / √n)</div>
+<ul>
+<li>Distance of x̄ from μ<sub>0</sub>, in standard errors</li>
+<li>If H<sub>0</sub> is true: z ~ N(0, 1)</li>
+<li>Large |z| → data far from what H<sub>0</sub> predicts</li>
+</ul>
+<div class="pn">6</div>
+</section>
+
+<section>
+<div class="course">STAT 1020 · Lecture 8</div>
+<h2>p-value</h2>
+<div class="def">p-value = P(test statistic at least as extreme as the one observed | H<sub>0</sub> true)</div>
+<ul>
+<li>Two-sided H<sub>1</sub>: p = 2 · Φ(−|z|)</li>
+<li>One-sided H<sub>1</sub>: μ &lt; μ<sub>0</sub>: p = Φ(z)</li>
+<li>Small p → data unusual under H<sub>0</sub></li>
+</ul>
+<div class="pn">7</div>
+</section>
+
+<section>
+<div class="course">STAT 1020 · Lecture 8</div>
+<h2>Significance level α</h2>
+<ul>
+<li>α chosen before the data: usually 0.05, sometimes 0.01</li>
+<li>Rule: reject H<sub>0</sub> if p ≤ α; otherwise fail to reject H<sub>0</sub></li>
+<li>Same decision: reject if |z| ≥ critical value
+  <ul><li>two-sided, α = 0.05: 1.96 &nbsp;·&nbsp; two-sided, α = 0.01: 2.576</li></ul></li>
+<li>“Significant at the 5% level” = p ≤ 0.05</li>
+</ul>
+<div class="pn">8</div>
+</section>
+
+<section>
+<div class="course">STAT 1020 · Lecture 8</div>
+<h2>Reading p in reports</h2>
+<ul>
+<li>Give the exact p (p = 0.04), not only “p &lt; 0.05”</li>
+<li>p = 0.04 means a 4% probability that H<sub>0</sub> is true</li>
+<li>Always state α and whether H<sub>1</sub> is one- or two-sided</li>
+<li>Software output: check which p is printed (one- or two-sided)</li>
+</ul>
+<div class="pn">9</div>
+</section>
+
+<section>
+<div class="course">STAT 1020 · Lecture 8</div>
+<h2>Example: bottling machine</h2>
+<ul>
+<li>Label: 500 mL; filling σ = 6 mL (machine spec, known)</li>
+<li>Sample: n = 36 bottles, x̄ = 497.9 mL</li>
+<li>H<sub>0</sub>: μ = 500 &nbsp; vs. &nbsp; H<sub>1</sub>: μ ≠ 500; &nbsp; α = 0.05</li>
+<li>Compute z, then p; decide</li>
+</ul>
+<p class="small" style="margin:.15in 0 0 .45in">Table excerpt: Φ(−z)</p>
+<table class="t">
+<tr><th>z</th><td>1.8</td><td>1.9</td><td>2.0</td><td>2.1</td><td>2.2</td><td>2.3</td><td>2.4</td><td>2.5</td><td>2.6</td></tr>
+<tr><th>Φ(−z)</th><td>0.0359</td><td>0.0287</td><td>0.0228</td><td>0.0179</td><td>0.0139</td><td>0.0107</td><td>0.0082</td><td>0.0062</td><td>0.0047</td></tr>
+</table>
+<div class="pn">10</div>
+</section>
+
+<section>
+<div class="course">STAT 1020 · Lecture 8</div>
+<h2>Wording the decision</h2>
+<ul>
+<li>Reject H<sub>0</sub> → result “statistically significant at level α”</li>
+<li>Fail to reject H<sub>0</sub> → not enough evidence against H<sub>0</sub>
+  <ul><li>not the same as “H<sub>0</sub> is true”</li>
+  <li>never write “accept H<sub>0</sub>”</li></ul></li>
+<li>Absence of evidence ≠ evidence of absence</li>
+</ul>
+<div class="pn">11</div>
+</section>
+
+<section>
+<div class="course">STAT 1020 · Lecture 8</div>
+<h2>Two kinds of error</h2>
+<table class="t" style="font-size:20pt">
+<tr><th>decision \ truth</th><th>H<sub>0</sub> true</th><th>H<sub>0</sub> false</th></tr>
+<tr><th>reject H<sub>0</sub></th><td>Type I error · prob. α</td><td>correct · prob. 1 − β (power)</td></tr>
+<tr><th>fail to reject H<sub>0</sub></th><td>correct · prob. 1 − α</td><td>Type II error · prob. β</td></tr>
+</table>
+<div class="pn">12</div>
+</section>
+
+<section>
+<div class="course">STAT 1020 · Lecture 8</div>
+<h2>Two kinds of error</h2>
+<table class="t" style="font-size:20pt">
+<tr><th>decision \ truth</th><th>H<sub>0</sub> true</th><th>H<sub>0</sub> false</th></tr>
+<tr><th>reject H<sub>0</sub></th><td>Type I error · prob. α</td><td>correct · prob. 1 − β (power)</td></tr>
+<tr><th>fail to reject H<sub>0</sub></th><td>correct · prob. 1 − α</td><td>Type II error · prob. β</td></tr>
+</table>
+<ul><li>Fixed n: smaller α → larger β (trade-off)</li></ul>
+<div class="pn">13</div>
+</section>
+
+<section>
+<div class="course">STAT 1020 · Lecture 8</div>
+<h2>Power</h2>
+<ul>
+<li>Power = 1 − β = P(reject H<sub>0</sub> | H<sub>0</sub> false)</li>
+<li>Power goes up with
+  <ul><li>larger n &nbsp;·&nbsp; larger effect size &nbsp;·&nbsp; larger α &nbsp;·&nbsp; smaller σ</li></ul></li>
+<li>Choose n before the study so power is adequate (often 0.8)</li>
+<li>Low power: non-significant results say little</li>
+</ul>
+<div class="pn">14</div>
+</section>
+
+<section>
+<div class="course">STAT 1020 · Lecture 8</div>
+<h2>Statistical vs. practical significance</h2>
+<ul>
+<li>Very large n → tiny differences become significant</li>
+<li>p says nothing about how big the effect is</li>
+<li>Report effect size + confidence interval with every test</li>
+<li>Ask: does the difference matter in practice?</li>
+</ul>
+<div class="pn">15</div>
+</section>
+
+<section>
+<div class="course">STAT 1020 · Lecture 8</div>
+<h2>Many tests</h2>
+<ul>
+<li>20 independent tests, every H<sub>0</sub> true, α = 0.05 each</li>
+<li>Expected false rejections: 20 × α</li>
+<li>P(at least one false rejection) = 1 − (1 − α)<sup>20</sup></li>
+<li>Bonferroni: test each at α / m (m = number of tests)</li>
+<li>Look out for “we tested 20 things, one was significant”</li>
+</ul>
+<div class="pn">16</div>
+</section>
+
+<section>
+<div class="course">STAT 1020 · Lecture 8</div>
+<h2>Next week: σ unknown → t-test</h2>
+<ul>
+<li>Replace σ by sample SD s</li>
+<li>t = (x̄ − μ<sub>0</sub>) / (s / √n), df = n − 1</li>
+<li>t distribution: heavier tails than N(0, 1); → normal as n grows</li>
+<li>Paired vs. two-sample designs</li>
+</ul>
+<div class="pn">17</div>
+</section>
+
+<section>
+<div class="course">STAT 1020 · Lecture 8</div>
+<h2>Preview: comparing two groups</h2>
+<ul>
+<li>Two independent samples: difference of means</li>
+<li>Paired data: test the differences, one sample</li>
+<li>Assumptions: independence, approx. normal, (equal variances?)</li>
+<li>Lab 8: run both in the software</li>
+</ul>
+<div class="pn">18</div>
+</section>
+
+<section>
+<div class="course">STAT 1020 · Lecture 8</div>
+<h2>Exercises (sheet 8)</h2>
+<ul>
+<li>E1: finish the bottling example; repeat with α = 0.01</li>
+<li>E2: same data, H<sub>1</sub>: μ &lt; 500</li>
+<li>E3: label each statement Type I / Type II / correct</li>
+<li>E4: how does power change if n = 144?</li>
+</ul>
+<div class="pn">19</div>
+</section>
+
+<section>
+<div class="course">STAT 1020 · Lecture 8</div>
+<h2>Summary</h2>
+<ul>
+<li>H<sub>0</sub> and H<sub>1</sub> before the data</li>
+<li>z measures distance from μ<sub>0</sub> in SEs</li>
+<li>Compare p with α: reject or fail to reject</li>
+<li>Type I (α), Type II (β), power 1 − β</li>
+<li>Significant ≠ important</li>
+</ul>
+<div class="pn">20</div>
+</section>
+
+</body>
+</html>

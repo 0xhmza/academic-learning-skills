@@ -112,7 +112,8 @@
       "src": "G 4:422",
       "lead": "Kant's standard example runs the test on a promise made without any intention of keeping it.",
       "explain": "Notice where the argument breaks. It does not say the result would be bad. It says the practice of promising would disappear if everyone broke promises when convenient, and then the false promiser's own maxim could not work, because it relies on others believing promises. The maxim defeats itself.",
-      "result": "The maxim fails the test, so acting on it is forbidden."
+      "result": "The maxim fails the test, so acting on it is forbidden.",
+      "id": "false-promise-test"
     },
     {
       "layout": "compare",
@@ -143,6 +144,7 @@
     },
     {
       "layout": "check",
+      "title": "Hypothetical or categorical?",
       "question": "Which of these is a **hypothetical** imperative?",
       "options": [
         "Do not lie.",
@@ -217,6 +219,7 @@
     },
     {
       "layout": "check",
+      "title": "The false promise under the universal law test",
       "question": "Why, for Kant, is the false promise wrong?",
       "options": [
         "Because if everyone did it, the results would be bad.",
@@ -226,7 +229,10 @@
       ],
       "answer": 1,
       "explain": "The test is about consistency, not consequences: universal false promising makes promising impossible, so the maxim cannot be willed as law. Answer A is the most common misreading.",
-      "src": "G 4:422"
+      "src": "G 4:422",
+      "tests": [
+        "false-promise-test"
+      ]
     },
     {
       "layout": "summary",

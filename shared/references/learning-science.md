@@ -8,11 +8,11 @@ sizes vary by study and setting; treat them as direction, not as guarantees.
 
 | Principle | What it means | Where the toolkit applies it |
 |---|---|---|
-| **Retrieval practice** (testing effect) | Recalling strengthens memory far more than re-reading. | Every explanation ends with 2–3 recall questions. Lessons include checks every 4–6 slides. Flashcards and the trainer are retrieval by design. |
+| **Retrieval practice** (testing effect) | Recalling strengthens memory far more than re-reading. | Every explanation ends with 2–3 recall questions. Lessons check after each coherent chunk (not after every new item) and once more, cumulatively, before the summary. Flashcards and the trainer are retrieval by design. |
 | **Spacing** | Reviews spread over days beat one long session. | Leitner scheduling (1, 2, 4, 8, 16, 32 days) in `progress.json`; the planner books short reviews between study sessions. |
 | **Successive relearning** | Recall an item correctly, then again in later sessions: retrieval and spacing combined. About three correct recalls across sessions give durable knowledge. | A card reaches the long intervals only after several correct recalls on different days; "Again" cards return in the same session; the coach recommends due reviews before new material. |
 | **Interleaving** | Mixing problem types trains choosing the right method. | Mock exams and "mixed" trainer sets shuffle topics; the planner alternates modules. |
-| **Pretesting** | Trying to answer before being taught improves learning of what follows, even when the attempt fails. | Lessons open with a prediction or recall question; `practice` offers a short diagnostic before a new topic. |
+| **Pretesting** | Trying to answer before being taught improves learning of what follows, even when the attempt fails. | Lessons open with a question the learner answers with a committed guess; the answer comes later in the lesson, since feedback right after a pretest weakens it. `practice` offers a short diagnostic before a new topic. |
 
 ## How understanding is built
 
@@ -21,7 +21,7 @@ sizes vary by study and setting; treat them as direction, not as guarantees.
 | **Worked examples, then fading** | Novices learn faster from studying solutions; support is removed as skill grows. | Trainer solutions reveal one step at a time; lesson derivations give a reason per step; drills go from full example to completion problem to independent problem. |
 | **Self-explanation** | Explaining to oneself why a step works beats re-reading it. | `recall` slides and written questions ask "why" and "what if"; `explain` has a Feynman check. |
 | **Generative learning** | Learners understand more when they produce something: a summary, a map, a question, an explanation for someone else. | The coach ends sessions with a one-minute summary in the student's words; `explain` asks for teach-back; notes are saved as the student phrases them. |
-| **Concrete examples and concreteness fading** | Start with a concrete case, move to the abstract rule. | Lessons show the source's example before its general statement; every definition gets an example. |
+| **Concrete examples and concreteness fading** | Link a concrete case to the abstract rule; the linking matters more than the order. | Lessons show the source's example with the same labels as its general statement; every definition gets an example. |
 | **Engagement modes (ICAP)** | Interactive > constructive > active > passive: answering and explaining teach more than highlighting, which teaches more than reading. | Pages are built for doing: step-wise reveal, checks, graded hints, self-grading, results export. |
 | **Productive failure** | Struggling with a problem before instruction can deepen later understanding, if feedback follows. | Hints are graded (nudge, method, near-answer); the full solution comes last. |
 | **Error correction** | Confident errors, once corrected, are remembered especially well; errors without feedback are not. | Every wrong answer gets the reason and the fix; mistakes go to `errors.md` with the misconception named. |
@@ -34,8 +34,8 @@ material the learner paces.
 
 | Principle | What it means | Where the toolkit applies it |
 |---|---|---|
-| **Segmenting** | Learner-paced pieces beat one continuous stream. | One idea per slide, one claim per key press; the reader controls the pace. |
-| **Signalling** | Cues that show the structure help: headings that state the point, highlights, summaries. | Statement titles, `section` slides, `takeaway` lines, highlighted diagram elements, the outline sidebar. |
+| **Segmenting** | Learner-paced pieces beat one continuous stream. | One idea per slide, one logical component or one or two sentences per key press; steps add to a figure rather than replace it; the reader controls the pace. |
+| **Signalling** | Cues that show the structure help: headings that state the point, highlights, summaries. | Statement titles, `section` slides, `takeaway` lines, the active diagram element in colour, the outline sidebar. |
 | **Pre-training** | Know the names and parts before the process. | `definition` and `formula` (symbol by symbol) slides come before derivations. |
 | **Spatial and temporal contiguity** | Put words next to the picture they describe, at the time it appears. | The explanation sits beside the visual; captions change with each step; labels are on the parts. |
 | **Coherence** | Leave out interesting but irrelevant material. | No decorative images or filler slides; strict grounding keeps to the course. |

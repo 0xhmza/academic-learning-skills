@@ -7,8 +7,6 @@
   "subject": "Subject name",
   "mode": "learn",
   "grounding": "strict",
-  "depth": "medium",
-  "explain": "full",
   "sources": [
     {
       "id": "L3",
@@ -16,16 +14,42 @@
       "file": "sources/L03.pdf"
     }
   ],
+  "coverage": [
+    {
+      "source": "L3",
+      "pages": "1-13",
+      "skipped": [
+        {
+          "pages": "13",
+          "why": "reading list, no new content"
+        }
+      ]
+    }
+  ],
   "macros": {
     "\\R": "\\mathbb{R}"
   },
-  "autoplaySec": 4,
   "slides": [
     {
       "layout": "title",
       "title": "Lesson starter template",
       "subtitle": "Why each slide carries its own explanation",
       "kicker": "Module · Week 3"
+    },
+    {
+      "layout": "check",
+      "title": "Guess the slope at $x = 3$",
+      "id": "pre-slope",
+      "pre": true,
+      "lead": "Commit to a guess before any rules. A wrong guess is expected: it makes the answer stick when it arrives.",
+      "question": "How steep do you guess the curve $f(x) = x^2$ is at the point $x = 3$?",
+      "options": [
+        "$3$",
+        "$6$",
+        "$9$"
+      ],
+      "answer": 1,
+      "src": "L3 s.5"
     },
     {
       "layout": "objectives",
@@ -105,7 +129,8 @@
         {
           "text": "Differentiate $f(x)$ with respect to $x$",
           "math": "f'(x) = 2x",
-          "why": "apply the power rule $\\frac{d}{dx}x^n = n x^{n-1}$ with $n = 2$"
+          "why": "apply the power rule $\\frac{d}{dx}x^n = n x^{n-1}$ with $n = 2$",
+          "predict": "Which rule turns $x^2$ into its derivative, and what does it give?"
         },
         {
           "text": "Substitute $x = 3$ into the derivative",
@@ -122,14 +147,63 @@
       "result": "The slope of $f(x) = x^2$ at $x = 3$ is $6$.",
       "explain": "Notice the two-stage rhythm: first find the general derivative formula $f'(x) = 2x$ valid everywhere, and only then plug in $x = 3$. Substituting $3$ before differentiating would yield a constant whose derivative is zero.",
       "takeaway": "Differentiate symbolically first, then evaluate at the target point.",
-      "src": "L3 s.5"
+      "src": "L3 s.5",
+      "id": "slope-at-3",
+      "resolves": "pre-slope",
+      "calc": [
+        "2 * 3 = 6"
+      ]
+    },
+    {
+      "layout": "pitfall",
+      "title": "Substituting before differentiating always gives slope zero",
+      "lead": "The worked example fixed the order: derivative first, number second. Here is the shortcut that breaks it.",
+      "wrong": "Plug in $x = 3$ first, so $f(3) = 9$, then differentiate the constant $9$ to get a slope of $0$.",
+      "ask": "Why can the slope of $x^2$ at $x = 3$ not be $0$?",
+      "why": "Substituting first replaces the whole function by the single number $9$. A constant never changes, so its derivative is $0$ everywhere, and the information about how $f$ changes near $3$ is gone.",
+      "right": "Differentiate the function symbolically first, $f'(x) = 2x$, and only then substitute: $f'(3) = 6$.",
+      "explain": "Check the order of operations on every derivative question. The derivative describes change, and change needs the variable to stay free; once $x$ is fixed to $3$, nothing is left to change.",
+      "takeaway": "Differentiate first, substitute second.",
+      "src": "L3 s.5",
+      "id": "substitute-first"
+    },
+    {
+      "layout": "check",
+      "title": "Slope at a new point",
+      "lead": "Apply the derivative rule in the right order to a fresh input value.",
+      "question": "Given $f(x) = x^2$, what is the slope of the tangent line at $x = 5$?",
+      "options": [
+        "$0$",
+        "$5$",
+        "$10$",
+        "$25$"
+      ],
+      "answer": 2,
+      "explain": "Since $f'(x) = 2x$, evaluating at $x = 5$ yields $f'(5) = 2 \\cdot 5 = 10$. Option D ($25$) is the function height $f(5)$, not its slope, and Option B forgets the factor of $2$ from the power rule. Option A ($0$) substitutes before differentiating.",
+      "src": "L3 s.5",
+      "tests": [
+        "slope-at-3",
+        "substitute-first"
+      ],
+      "feedback": [
+        "$0$ comes from substituting $x = 5$ first: the constant $25$ has slope $0$, but $x^2$ does not.",
+        "$5$ forgets the factor $2$ that the power rule brings down.",
+        "Right: $f'(x) = 2x$, so $f'(5) = 2 \\cdot 5 = 10$.",
+        "$25$ is the height $f(5)$, not the slope at $x = 5$."
+      ]
     },
     {
       "layout": "plot",
       "title": "The sigmoid curve stays steep near zero and saturates in both tails",
       "lead": "Plotted against the score $z$, the logistic function shows visually why extreme scores produce near-zero slopes.",
-      "x": [-6, 6],
-      "y": [0, 1],
+      "x": [
+        -6,
+        6
+      ],
+      "y": [
+        0,
+        1
+      ],
       "xlabel": "$z$",
       "ylabel": "$\\sigma(z)$",
       "curves": [
@@ -147,11 +221,25 @@
       ],
       "points": [
         {
-          "at": [0, 0.5],
+          "at": [
+            0,
+            0.5
+          ],
           "label": "$(0, 0.5)$"
         }
       ],
-      "steps": [["axes"], ["sig"], ["l1", "p1"]],
+      "steps": [
+        [
+          "axes"
+        ],
+        [
+          "sig"
+        ],
+        [
+          "l1",
+          "p1"
+        ]
+      ],
       "captions": [
         "Set up the horizontal score axis $z$ and the vertical probability axis $\\sigma(z)$ from $0$ to $1$.",
         "Follow the blue $\\sigma(z)$ curve: it rises smoothly from $0$ toward $1$ and flattens out past $|z| > 4$.",
@@ -159,7 +247,9 @@
       ],
       "explain": "Compare the steep middle around $(0, 0.5)$ against the flat ends of $\\sigma(z)$. Near $z = 0$, a unit change in $z$ moves the probability sharply; once $z$ passes $4$ or $-4$, the curve nearly touches $1$ or $0$, so gradients shrink.",
       "takeaway": "Keep pre-activation scores $z$ near zero if you want strong sigmoid gradients.",
-      "src": "L3 s.6"
+      "src": "L3 s.6",
+      "id": "sigmoid-plot",
+      "alt": "S-shaped sigmoid curve rising from 0 to 1, steepest at z = 0 where it passes through 0.5."
     },
     {
       "layout": "flow",
@@ -196,25 +286,69 @@
         {
           "id": "in",
           "label": "input",
-          "cells": [[1, 2, 0], [0, 1, 3], [2, 1, 0]]
+          "cells": [
+            [
+              1,
+              2,
+              0
+            ],
+            [
+              0,
+              1,
+              3
+            ],
+            [
+              2,
+              1,
+              0
+            ]
+          ]
         },
         {
           "id": "k",
           "label": "kernel",
           "op": "∗",
-          "cells": [[1, 0], [0, 1]]
+          "cells": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ]
         },
         {
           "id": "out",
           "label": "output",
           "op": "=",
-          "cells": [[2, 5], [1, 1]]
+          "cells": [
+            [
+              2,
+              5
+            ],
+            [
+              1,
+              1
+            ]
+          ]
         }
       ],
       "steps": [
-        ["in", "k"],
-        ["out", "!in.r1c1:r2c2", "!out.r1c1"],
-        ["!in.r1c2:r2c3", "!out.r1c2"]
+        [
+          "in",
+          "k"
+        ],
+        [
+          "out",
+          "!in.r1c1:r2c2",
+          "!out.r1c1"
+        ],
+        [
+          "!in.r1c2:r2c3",
+          "!out.r1c2"
+        ]
       ],
       "captions": [
         "Pair the $3\\times 3$ input matrix with the $2\\times 2$ diagonal kernel.",
@@ -226,12 +360,28 @@
       "src": "L3 s.8"
     },
     {
+      "layout": "recall",
+      "title": "Why the sigmoid flattens",
+      "tests": [
+        "sigmoid-plot"
+      ],
+      "lead": "Before the next figures, pull back what the sigmoid plot showed.",
+      "question": "Why does the slope of $\\sigma(z)$ shrink when $|z|$ is large, and why does that matter for learning?",
+      "answer": "For large $|z|$ the curve has flattened out near $0$ or $1$, so a change in $z$ barely moves $\\sigma(z)$: the slope is close to zero. Gradient-based learning multiplies by that slope, so the updates for the weights become tiny.",
+      "src": "L3 s.6"
+    },
+    {
       "layout": "tree",
+      "level": "deep",
       "title": "Recursive branching splits a problem down to its base leaves",
       "lead": "Inspect how the top-level node divides into smaller subproblems until it reaches leaves that need no further splitting.",
       "root": [
         "Root",
-        ["Left", "Leaf A", "Leaf B"],
+        [
+          "Left",
+          "Leaf A",
+          "Leaf B"
+        ],
         "Right"
       ],
       "captions": [
@@ -245,10 +395,21 @@
     },
     {
       "layout": "diagram",
+      "level": "deep",
       "title": "A smooth interior maximum sits where the tangent slope reaches zero",
       "lead": "Connect the algebraic condition $f'(x) = 0$ to the geometric peak of a concave curve.",
       "svg": "<svg viewBox='0 0 400 200' xmlns='http://www.w3.org/2000/svg'><g id='axes'><line class='d-line' x1='40' y1='170' x2='380' y2='170'/><line class='d-line' x1='40' y1='170' x2='40' y2='20'/></g><path id='curve' class='d-accent ls-draw' stroke-width='3' d='M40 170 Q 210 -40 380 170'/><g id='label'><line class='d-muted' x1='290' y1='40' x2='222' y2='62' marker-end='url(#als-arrow-muted)'/><circle class='d-solid-accent' cx='210' cy='65' r='5'/><text class='d-text' x='296' y='40'>maximum</text></g></svg>",
-      "steps": [["axes"], ["curve"], ["label"]],
+      "steps": [
+        [
+          "axes"
+        ],
+        [
+          "curve"
+        ],
+        [
+          "label"
+        ]
+      ],
       "captions": [
         "Draw the coordinate axes first.",
         "Trace the concave curve rising on the left and falling on the right.",
@@ -259,46 +420,27 @@
       "src": "L3 s.10"
     },
     {
-      "layout": "figure",
-      "title": "Spotlighting two regions reveals how a complex architecture splits its work",
-      "lead": "When an original diagram is dense, focus on one labelled region at a time before reading the full system.",
-      "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
-      "alt": "Diagram showing two linked stages",
-      "caption": "Overview of both stages before spotlighting each half individually.",
-      "marks": [
-        {
-          "x": 10,
-          "y": 15,
-          "w": 35,
-          "h": 30,
-          "text": "Region 1 encodes the raw input into a compact internal representation."
-        },
-        {
-          "x": 55,
-          "y": 50,
-          "w": 35,
-          "h": 35,
-          "text": "Region 2 decodes that compact representation back into the target output."
-        }
-      ],
-      "explain": "Read Region 1 and Region 2 as complementary halves of one pipeline: Region 1 strips away noise while compressing the input, and Region 2 reconstructs the structured prediction from those compressed features.",
-      "takeaway": "Decompose dense architectures into encoder and decoder roles before tracing details.",
-      "src": "L3 s.11"
-    },
-    {
       "layout": "code",
       "title": "A four-line Python function mirrors the algebraic squaring rule",
       "lead": "Translate the symbolic map $f(x) = x^2$ directly into executable Python code and trace each highlighted line.",
       "lang": "python",
       "code": "def f(x):\n    return x * x\n\nprint(f(3))",
-      "highlight": [[1, 2], [4]],
+      "highlight": [
+        [
+          1,
+          2
+        ],
+        [
+          4
+        ]
+      ],
       "explain": [
         "Define `f(x)` so any numeric input returns its square $x \\cdot x$.",
         "Call `f(3)` and print the evaluated result $9$."
       ],
       "about": "Notice the separation between defining the rule on lines 1–2 and evaluating it at $x = 3$ on line 4. That mirrors mathematical notation: $f(x) = x^2$ names the function once, and $f(3)$ applies it to a specific input.",
       "takeaway": "Function definitions capture the general rule; function calls evaluate one concrete case.",
-      "src": "L3 s.12"
+      "src": "L3 s.11"
     },
     {
       "layout": "compare",
@@ -336,20 +478,7 @@
       ],
       "explain": "Ask one question to decide between Method A and Method B: can you rely on sorted input? When you can, Method A's $O(n)$ scan dominates at scale; when inputs are tiny and unstructured, Method B's simplicity avoids setup overhead.",
       "takeaway": "Structure unlocks linear time; pairwise checks stay viable only when $n$ is small.",
-      "src": "L3 s.13"
-    },
-    {
-      "layout": "check",
-      "lead": "Apply the derivative rule you worked through earlier to a fresh input value.",
-      "question": "Given $f(x) = x^2$, what is the slope of the tangent line at $x = 5$?",
-      "options": [
-        "$5$",
-        "$10$",
-        "$25$"
-      ],
-      "answer": 1,
-      "explain": "Since $f'(x) = 2x$, evaluating at $x = 5$ yields $f'(5) = 2 \\cdot 5 = 10$. Option C ($25$) is the function height $f(5)$, not its slope, and Option A forgets the factor of $2$ from the power rule.",
-      "src": "L3 s.5"
+      "src": "L3 s.12"
     },
     {
       "layout": "summary",

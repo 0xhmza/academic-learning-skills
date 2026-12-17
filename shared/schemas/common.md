@@ -15,7 +15,8 @@ never writes HTML, CSS or JavaScript for a study output.
 | `subject` | no | Free text such as "Linear algebra"; shown under the title |
 | `theme` | no | Ignored (one design system); accepted so older files still validate |
 | `lang` | no | BCP 47 tag, default `en` |
-| `sources` | no | `[{ "id": "L3", "title": "Lecture 3 slides", "locator": "slides 4-12" }]` |
+| `sources` | no | `[{ "id": "L3", "title": "Lecture 3 slides", "locator": "slides 4-12" }]`; lessons may add `file` and `text` (path to the extracted text, default `sources/text/<stem>.txt`) |
+| `coverage` | no | Lessons: page ledger `[{ "source": "L3", "pages": "1-13", "skipped": [{ "pages": "13", "why": "reading list" }] }]` |
 
 ## Rich text
 
@@ -30,7 +31,9 @@ Any field described as *rich* accepts a small, safe Markdown subset:
 
 Items may carry `"src": "L3 s.7"` pointing at an entry in `sources` plus a locator. Items with
 `"grounded": false` are content Claude added beyond the student's material; templates mark them with a
-small "beyond your notes" badge.
+small "beyond your notes" badge. The page part of a locator is read as `p.3`, `pp.3-5`, `s.12`, `slide 4`,
+`Folie 7`, `ش.3` or a bare `12-14` (a volume prefix such as `4:421` is ignored); `ALS validate` checks those
+pages against the extracted text when it exists.
 
 ## Topics
 

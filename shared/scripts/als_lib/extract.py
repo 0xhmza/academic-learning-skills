@@ -130,9 +130,30 @@ def render_pages(pdf: Path, pages: list[int], out_dir: Path, dpi: int = 80) -> d
     return out
 
 
+_BLOCK = re.compile(r"^=== .+? p\.(\d+)(?: \(.*\))? ===[ \t]*$", re.M)
+
+
+def read_blocks(path: Path) -> dict[int, str]:
+    """Existing extracted text as {page: block including its header line}."""
+    if not path.is_file():
+        return {}
+    text = path.read_text(encoding="utf-8")
+    heads = list(_BLOCK.finditer(text))
+    out: dict[int, str] = {}
+    for k, m in enumerate(heads):
+        end = heads[k + 1].start() if k + 1 < len(heads) else len(text)
+        out[int(m.group(1))] = text[m.start():end].rstrip("\n") + "\n"
+    return out
+
+
 def extract(pdf: Path, out_dir: Path, pages: str | None = None, images: str = "none", dpi: int = 80,
-            keep_builds: bool = False, layout: bool = False) -> dict:
-    """Write <out_dir>/<stem>.txt with `=== <stem> p.N ===` headers and return a report."""
+            keep_builds: bool = False, layout: bool = False, text: bool = True) -> dict:
+    """Write <out_dir>/<stem>.txt with `=== <stem> p.N ===` headers and return a report.
+
+    With `pages` and an existing text file, only those pages are replaced; the other pages are kept, so
+    re-running for a few pages (e.g. to render their images) never shrinks the text. `text=False` only
+    renders images.
+    """
     pdf = Path(pdf)
     if not pdf.is_file():
         raise FileNotFoundError(pdf)
@@ -143,22 +164,34 @@ def extract(pdf: Path, out_dir: Path, pages: str | None = None, images: str = "n
     thin = [n for n in wanted if len(re.sub(r"\s", "", texts[n - 1])) < THIN_CHARS]
     out_dir.mkdir(parents=True, exist_ok=True)
     target = out_dir / f"{pdf.stem}.txt"
-    parts: list[str] = []
+    blocks: dict[int, str] = {}
     toc: list[tuple[int, str, int]] = []
+    dropped: list[int] = []
     for n in wanted:
         if n in merged and merged[n] in wanted:
+            dropped.append(n)
             continue
         body = texts[n - 1]
         head = [ln for ln in body.split("\n") if ln.strip()][:2]
         toc.append((n, " · ".join(head)[:90], len(body)))
         note = " (no text: figure or image, look at the page image)" if n in thin else ""
-        parts.append(f"=== {pdf.stem} p.{n}{note} ===\n{body}\n")
-    target.write_text("\n".join(parts), encoding="utf-8")
+        blocks[n] = f"=== {pdf.stem} p.{n}{note} ===\n{body}\n"
+    kept = 0
+    if text:
+        if pages:  # a page subset updates the file instead of replacing it
+            old = read_blocks(target)
+            for n in dropped:
+                old.pop(n, None)
+            kept = len([n for n in old if n not in blocks])
+            old.update(blocks)
+            blocks = old
+        target.write_text("\n".join(blocks[n] for n in sorted(blocks)), encoding="utf-8")
     shots: dict[int, Path] = {}
     if images != "none":
         shots = render_pages(pdf, wanted if images == "all" else thin, out_dir, dpi)
     return {
-        "pdf": str(pdf), "text": target, "engine": engine, "pages": len(texts), "written": len(toc),
+        "pdf": str(pdf), "text": target if text or target.exists() else None, "text_written": text, "kept": kept,
+        "engine": engine, "pages": len(texts), "written": len(toc) if text else 0,
         "chars": sum(c for _, _, c in toc), "thin": thin, "merged": {k: v for k, v in merged.items() if k in wanted},
         "images": shots, "toc": toc,
     }

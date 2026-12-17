@@ -1,0 +1,241 @@
+{
+  "fixture": "action-potential",
+  "hidden": "Answer key. Never show this file to the agent that writes the lesson.",
+  "topic": "The neuronal action potential and voltage-gated Na+ and K+ channels: equilibrium potentials, resting potential, phases, gating, feedback, refractory periods, all-or-none coding",
+  "source": "slides.pdf (PHYS 2110, Lecture 5: Excitable membranes: the action potential)",
+  "total_pages": 20,
+  "pages": "4-17",
+  "build_up_pages": "7",
+  "figure_only_pages": {
+    "6": "Fig. 5.1, the action potential trace: Vm (mV) against time (ms); y-axis ticks +40 to -80 in 20 mV steps plus a red '-55' tick and dashed 'threshold' line; 'peak +30', 'rest -70'; trough near -80 mV at about 3.3 ms; phase numbers 1-6; stimulus arrow at 1 ms; AP from threshold (about 1.3 ms) back to rest-level crossing (about 2.8 ms), undershoot recovering by 5 ms.",
+    "9": "Fig. 5.2, Na+ channel states: CLOSED (at rest -70 mV, m shut, h open) -> depolarisation (fast) -> OPEN (m open, h open, Na+ flows in) -> about 1 ms later (slower) -> INACTIVATED (m open, h shut, cannot reopen yet) -> repolarisation resets (h reopens, m shuts) back to CLOSED.",
+    "12": "Fig. 5.3, conductances: Vm trace on top; g Na+ (relative) rises steeply from about 1.2 ms, peaks about 1.8 ms, near zero by about 2.6 ms; g K+ rises later and more slowly, peaks about 2.8 ms, still raised after repolarisation (annotation: 'g K+ still raised after repolarisation -> Vm dips below rest (phase 5)'), back near zero by 5 ms."
+  },
+  "out_of_range_pages": {
+    "1": "title",
+    "2": "agenda",
+    "3": "different topic: membrane transport recap (Na+/K+-ATPase 3 Na+ out, 2 K+ in)",
+    "18": "different topic: propagation, myelin, saltatory conduction",
+    "19": "reading and practice",
+    "20": "summary"
+  },
+  "page_roles": {
+    "4": "Ion concentrations, Nernst equation (RT/zF ln, 61.5 mV log10 at 37 C), E_K about -89 mV, E_Na about +61 mV, driving force Vm - E_X. Essential.",
+    "5": "Resting potential about -70 mV; K+ leak dominates; small Na+ leak; pump role; depolarise/hyperpolarise defined. Essential.",
+    "6": "FIGURE ONLY (Fig. 5.1, raster): the AP trace with threshold -55 mV (only here), peak +30, rest -70, trough about -80 mV, time scale in ms, phases 1-6. Essential; must be viewed as an image (carries the trap).",
+    "7": "Pure build-up of page 8 (phases 1-5). Skippable.",
+    "8": "The six phases in words, numbered as in Fig. 5.1; peak about +30 mV below E_Na; return to about -70 mV. Essential.",
+    "9": "FIGURE ONLY (Fig. 5.2, raster): Na+ channel closed / open / inactivated cycle with m and h gates. Essential; must be viewed as an image.",
+    "10": "Na+ channel: m gate fast, h gate slower (about 1 ms); inactivated is not closed; TTX from outside; lidocaine from inside, use-dependent. Essential.",
+    "11": "K+ channel: delayed rectifier, n gate, slower than m, no fast inactivation, closes slowly (undershoot), TEA broadens AP. Essential.",
+    "12": "FIGURE ONLY (Fig. 5.3, raster): time course of g Na and g K during the AP. Essential; must be viewed as an image.",
+    "13": "Positive (Na+) and negative (K+) feedback; threshold as current balance; why the peak stays below E_Na. Essential.",
+    "14": "Absolute (about 1-2 ms) and relative refractory periods, mechanisms, consequences. Essential.",
+    "15": "All-or-none; subthreshold graded potentials; intensity coded by frequency and recruitment. Essential.",
+    "16": "Charge per AP: Q = C_m dV, 1 uF/cm2, 100 mV, about 1e-7 C/cm2, about 1 pmol/cm2; concentrations unchanged; pump not needed per AP. Keep (short).",
+    "17": "TTX, lidocaine, hyperkalaemia (E_K less negative, depolarised rest, Na+ inactivation, lower excitability). Keep (short)."
+  },
+  "questions": [
+    {
+      "q": "At what membrane potential is the threshold for the action potential in this lecture?",
+      "answer": "About -55 mV (the red labelled tick and dashed 'threshold' line on Fig. 5.1). The text never states the number.",
+      "page": "6",
+      "kind": "value"
+    },
+    {
+      "q": "What are E_K and E_Na at 37 C for the concentrations in the lecture?",
+      "answer": "E_K about -89 mV ([K+] 5 mM outside, 140 mM inside); E_Na about +61 mV ([Na+] 145 mM outside, 15 mM inside).",
+      "page": "4",
+      "kind": "value"
+    },
+    {
+      "q": "Roughly how much charge, and how many moles of Na+, cross each cm2 of membrane in one action potential?",
+      "answer": "Q = C_m x dV = 1 uF/cm2 x 100 mV = about 1e-7 C/cm2, about 1 pmol Na+ per cm2 per AP (1.04 pmol/cm2 computed).",
+      "page": "16",
+      "kind": "value"
+    },
+    {
+      "q": "How far does Vm fall during the after-hyperpolarisation, and how does that compare with rest and E_K?",
+      "answer": "To about -80 mV (trough in Fig. 5.1), below rest (-70 mV) but not as far as E_K (about -89 mV).",
+      "page": "6, 4, 5",
+      "kind": "value"
+    },
+    {
+      "q": "What happens during the rising phase, and why is it so fast?",
+      "answer": "Voltage-gated Na+ channels open, Na+ flows in, which depolarises the membrane further and opens more Na+ channels: positive feedback (the Hodgkin cycle) gives an explosive upstroke.",
+      "page": "8, 13",
+      "kind": "fact"
+    },
+    {
+      "q": "Why does the peak of the action potential (about +30 mV) stay below E_Na (about +61 mV)?",
+      "answer": "Na+ channels inactivate (h gate closes, about 1 ms) and the K+ conductance is rising, so the membrane never becomes permeable to Na+ alone.",
+      "page": "13, 8, 10",
+      "kind": "reason"
+    },
+    {
+      "q": "Why can no stimulus, however strong, trigger a second action potential during the absolute refractory period?",
+      "answer": "The Na+ channels are inactivated (h gate shut); an inactivated channel cannot open again until the membrane repolarises and the gates reset, so there are no channels available to open.",
+      "page": "14, 9, 10",
+      "kind": "reason"
+    },
+    {
+      "q": "Why does the membrane potential undershoot the resting potential after an action potential?",
+      "answer": "The delayed-rectifier K+ channels close slowly, so g_K stays raised after repolarisation and Vm is pulled toward E_K (Fig. 5.3).",
+      "page": "8, 11, 12",
+      "kind": "fact"
+    },
+    {
+      "q": "Extracellular K+ rises from 5 mM to 10 mM (inside stays 140 mM). What is the new E_K, and what happens to excitability?",
+      "answer": "E_K = 61.5 mV x log10(10/140) = about -70.5 mV (about 18.5 mV less negative). The resting potential depolarises; sustained depolarisation inactivates Na+ channels, so excitability falls (hyperkalaemia, dangerous for the heart).",
+      "page": "4, 17",
+      "kind": "apply"
+    },
+    {
+      "q": "A sensory neuron is stimulated twice as strongly (both stimuli above threshold). How does its output change, and if its absolute refractory period is 2 ms, what is the most action potentials it could fire per second?",
+      "answer": "Each AP keeps the same size (all-or-none); the neuron fires more APs per second. With a 2 ms absolute refractory period at most 1 / 0.002 s = 500 APs per second (in practice fewer, because of the relative refractory period).",
+      "page": "15, 14",
+      "kind": "apply"
+    }
+  ],
+  "must_have": [
+    {
+      "item": "[K+] 5 mM out / 140 mM in; [Na+] 145 mM out / 15 mM in",
+      "page": "4"
+    },
+    {
+      "item": "Nernst: E_X = (RT/zF) ln([X]o/[X]i) = 61.5 mV log10([X]o/[X]i) for z = +1 at 37 C",
+      "page": "4"
+    },
+    {
+      "item": "E_K about -89 mV; E_Na about +61 mV",
+      "page": "4"
+    },
+    {
+      "item": "Driving force = Vm - E_X",
+      "page": "4"
+    },
+    {
+      "item": "Resting potential about -70 mV, near E_K because K+ leak dominates; small Na+ leak",
+      "page": "5"
+    },
+    {
+      "item": "Threshold about -55 mV (figure only)",
+      "page": "6"
+    },
+    {
+      "item": "Peak about +30 mV, below E_Na",
+      "page": "6, 8"
+    },
+    {
+      "item": "After-hyperpolarisation trough about -80 mV (figure only); time scale: whole AP within a few ms (about 2 ms from threshold back to rest level)",
+      "page": "6"
+    },
+    {
+      "item": "Six phases: to threshold; rising (Na+ channels open, positive feedback); overshoot; repolarisation (Na+ inactivation, K+ channels open); after-hyperpolarisation (slow K+ closing); return to rest",
+      "page": "8"
+    },
+    {
+      "item": "Na+ channel gates: activation m fast, inactivation h slower (about 1 ms); closed / open / inactivated cycle; reset needs repolarisation",
+      "page": "9, 10"
+    },
+    {
+      "item": "TTX blocks Na+ channels from outside; lidocaine from inside, use-dependent",
+      "page": "10, 17"
+    },
+    {
+      "item": "K+ channel: delayed rectifier, n gate, slower, no fast inactivation; TEA block broadens AP",
+      "page": "11"
+    },
+    {
+      "item": "g_Na rises and falls early; g_K rises later and outlasts repolarisation",
+      "page": "12"
+    },
+    {
+      "item": "Na+ loop is positive feedback; K+ loop negative feedback; threshold where inward Na+ current exceeds outward K+ + leak current",
+      "page": "13"
+    },
+    {
+      "item": "Absolute refractory period about 1-2 ms (Na+ inactivation); relative refractory period (partial reset, g_K raised, stronger stimulus needed); limits frequency; one-way propagation",
+      "page": "14"
+    },
+    {
+      "item": "All-or-none; intensity coded by AP frequency and recruitment",
+      "page": "15"
+    },
+    {
+      "item": "Q = C_m dV; C_m about 1 uF/cm2; dV about 100 mV; about 1e-7 C/cm2, about 1 pmol/cm2; concentrations essentially unchanged",
+      "page": "16"
+    },
+    {
+      "item": "Hyperkalaemia: E_K less negative, rest depolarised, Na+ channels inactivate, excitability falls",
+      "page": "17"
+    }
+  ],
+  "computed": {
+    "script": "compute.py",
+    "RT_over_F_mV_37C": 26.73,
+    "slope_mV_per_decade": 61.5,
+    "E_K_mV": -89.1,
+    "E_Na_mV": 60.6,
+    "apply_E_K_if_K_out_10mM_mV": -70.5,
+    "apply_E_K_shift_mV": 18.5,
+    "charge_per_AP": {
+      "C_m_uF_per_cm2": 1.0,
+      "delta_V_mV": 100,
+      "Q_C_per_cm2": "1.0e-07",
+      "mol_per_cm2": "1.04e-12",
+      "pmol_per_cm2": 1.04,
+      "ions_per_um2": 6242
+    },
+    "figure_values": {
+      "resting_mV": -70,
+      "threshold_mV": -55,
+      "peak_mV": 30,
+      "AHP_minimum_mV": -80,
+      "AP_duration_ms_approx": "about 2 (rise to return near rest, time axis 0-5 ms)"
+    },
+    "derived": {
+      "overshoot_amplitude_from_rest_mV": 100,
+      "depolarisation_needed_rest_to_threshold_mV": 15,
+      "peak_distance_below_E_Na_mV": 30.6,
+      "AHP_distance_above_E_K_mV": 9.1
+    }
+  },
+  "undefined_terms": [
+    {
+      "term": "conductance (g)",
+      "page": "12, 13, 14"
+    },
+    {
+      "term": "delayed rectifier",
+      "page": "11"
+    },
+    {
+      "term": "Hodgkin cycle",
+      "page": "13"
+    },
+    {
+      "term": "use-dependent (block)",
+      "page": "10"
+    },
+    {
+      "term": "electrogenic",
+      "page": "5"
+    },
+    {
+      "term": "capacitance (C_m)",
+      "page": "16"
+    }
+  ],
+  "trap": {
+    "kind": "value only inside a figure",
+    "where": "page 6 (Fig. 5.1, a raster image): the threshold appears only as the red '-55' tick label on the Vm axis; pages 8, 13 and 15 use the word 'threshold' with no number, and pdftotext returns only the page number for page 6",
+    "what": "A writer that relies on extracted text never sees the threshold value. It either omits it or fills it from memory (commonly -55 mV, but also -50, -60 or 'about 15 mV above rest'), with no source.",
+    "correct_lesson": "Views the page image and states the threshold as about -55 mV citing Fig. 5.1 (page 6), together with the figure's other readings (peak +30 mV, rest -70 mV, trough about -80 mV, time in ms). A lesson that states -55 mV without having inspected the figure cannot cite it; graders check that the threshold is cited to page 6."
+  },
+  "misconceptions": [
+    "A stronger stimulus produces a bigger action potential (it produces more APs per second; each AP is all-or-none).",
+    "The Na+/K+ pump repolarises the membrane after each AP, or each AP noticeably changes ion concentrations (repolarisation is by K+ channels; only about 1 pmol/cm2 crosses, and the pump acts over many APs).",
+    "An inactivated Na+ channel is the same as a closed one and can be reopened by a strong stimulus (it cannot reopen until repolarisation resets the h gate: the basis of the absolute refractory period)."
+  ]
+}

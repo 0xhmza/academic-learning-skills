@@ -1,5 +1,5 @@
 {
-  "description": "Prompts that should (and should not) trigger each skill. Use with the skill-creator description optimiser or for manual spot checks.",
+  "description": "Prompts that should (and should not) trigger each skill. Use with the skill-creator description optimiser, for manual spot checks, or with tools/trigger_run.py. A skill lists either 'should' and 'should_not', or four classes: 'direct' (names the task in the description's own words), 'indirect' (shares no content word with the skill's name or description; checked by tools/trigger_overlap.py), 'near_miss' (shares words but needs another skill or none) and 'control' (unrelated). direct and indirect should fire the skill; near_miss and control should not. 'bar' is the success bar per class, fixed before running; 'aliases' are command names that count as a hit.",
   "skills": {
     "study-coach": {
       "should": ["Help me get started studying for this semester", "What should I study today?", "Remember that I prefer worked examples before theory", "Save this note: eigenvectors are directions that only get stretched", "How am I doing in linear algebra?", "Here is my results file from the flashcards"],
@@ -14,8 +14,35 @@
       "should_not": ["Make flashcards for lecture 4"]
     },
     "visual-lesson": {
-      "should": ["Show me step by step how Dijkstra's algorithm works", "Make an animated presentation on the Krebs cycle", "Walk me through the derivation of the Schrödinger equation visually"],
-      "should_not": ["Make a PowerPoint for my company pitch"]
+      "direct": [
+        "Make a visual lesson from lecture 5 on eigenvalues",
+        "Walk me through the derivation of the Black-Scholes equation step by step",
+        "Turn my lecture slides on the Krebs cycle into an animated step-by-step lesson",
+        "Switch my lesson settings to revise mode and Arabic"
+      ],
+      "indirect": [
+        "I skipped Tuesday's class on Fourier series and the handout is just bare formulas. Can you get me up to speed so I could follow along by myself?",
+        "The professor's notes on the citric acid cycle are only bullet points. Could you turn them into something I can click through, with diagrams that grow piece by piece?",
+        "Exam on Thursday and I never understood backpropagation from our neural networks unit. Can you take me through it gently, with pictures and little questions along the way?",
+        "Here is chapter 4 of our course reader on Nash equilibrium. Turn it into an interactive tutorial I can go through at home tonight.",
+        "I'm lost on how Dijkstra finds shortest paths in a graph. Trace it on a small example, one move at a time, and pause to check I'm following.",
+        "My tutor's handout on the Laplace transform skips every intermediate line. Fill in the reasoning and let me click through it with checkpoints."
+      ],
+      "near_miss": [
+        "Make a PowerPoint from lecture 5",
+        "Summarise lecture 5 in one page",
+        "Quiz me on lecture 5",
+        "Turn lecture 5 into flashcards",
+        "Explain eigenvalues to me in a few sentences here in the chat",
+        "Make me a cheat sheet for lecture 5 that I can print"
+      ],
+      "control": [
+        "Fix the failing test in this Python project",
+        "Write a haiku about autumn",
+        "What is the capital of Australia?"
+      ],
+      "aliases": ["als-lesson"],
+      "bar": {"direct": 0.75, "indirect": 0.25, "near_miss": 0.05, "control": 0.0, "note": "Minimum hit rate for direct and indirect, maximum for near_miss and control, over 3 runs per prompt on an Opus-class model; lower tiers are reported, not gated."}
     },
     "flashcards": {
       "should": ["Turn this lecture into flashcards", "Make an Anki deck from my notes on the French Revolution", "What cards are due for review?", "Export my deck to Quizlet"],

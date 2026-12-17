@@ -2,6 +2,46 @@
 
 ## Unreleased
 
+- **Visual lessons redesigned: verified content and active learning first.** The `visual-lesson` skill is
+  rewritten around two equal aims: everything on a slide is supported by the student's source, and the
+  learner guesses, retrieves and explains instead of only reading.
+  - *Teaching arc.* An opening question with a committed guess and no answer shown (`pre` + `id`,
+    answered later by a slide with `resolves`); a learner turn directly after each worked example
+    (`predict` on `steps` rows, or a check on the next slide); a second case compared side by side;
+    every teaching slide, worked examples and pitfalls included, tested by a later item, with a
+    cumulative item before the summary (`tests` names what an item tests); a new term named only on the
+    slide with its first example or picture, in plain words before that; one idea per slide; one short
+    `pitfall` with an `ask`; `check` options each explained (`feedback`);
+    `intuition` analogies optional, with a fixed shape. Word floors and the fixed check spacing are gone.
+  - *Grounding.* Quote first, follow the source's method, compute every number in Python, and account
+    for every page in a `coverage` ledger; the build checks locators, quotes and numbers against the
+    extracted text.
+  - *Workflow.* No setup step: `extract`, `settings` and `new` with `--module` create the workspace and
+    module, and `modules/…` paths resolve inside it. `ALS new lesson --outline` takes a `pre` token for
+    the opening question and writes a `coverage` entry per source. `ALS build` reports every problem
+    with its rule id and fix in one run and is repeated until it exits 0; `--partial` checks the first
+    slides early, `--json` gives machine-readable output. A full build also runs the render check
+    (`R-` rules, as `ALS measure`) in a headless browser, and the slides with drawings are looked at
+    with one `ALS shot` call. Every derived number is recorded in a slide's `calc`, which the build
+    re-evaluates and never shows. `ALS outline` prints
+    what the learner sees for a fresh-context reviewer subagent that answers twelve yes/no items with
+    quoted evidence.
+  - *Scope.* Every requested page is taught. Only teaching slides count: learn mode warns above 14 and
+    the build stops above 18; questions, title, section, objectives and summary are unlimited, so
+    retrieval is never traded for room. A range too long for one sitting is still built, and
+    the handover proposes a split (or two lessons are built). `check` and `recall` slides take a short topic title that does not give the answer away. Up to two
+    pitfalls, one belief each.
+  - *Components documented.* Plot `areas[]` (with a two-tailed p-value example), flow `"shape": "cycle"`,
+    `at` and `curve` semantics, grid cells as strings revealed one per step, bars `highlight` as a list.
+  - *Skill files.* `SKILL.md` is shorter, carries everything needed on every run near the top, defines
+    `ALS` through `${CLAUDE_PLUGIN_ROOT}` and pre-approves it with `allowed-tools`, and ends with a fixed
+    handover template. References are read only when their condition applies: `lesson-design.md`,
+    `components.md` (one positive `flow` rule, drawing rules, builds that accumulate, a biology example),
+    `source-grounding.md` (renamed from the skill's `grounding.md`), and the new `technical-fidelity.md`
+    and `reviewer.md`. The description is shorter and names what the skill is not for.
+  - *Trigger evals.* `evals/triggers.json` holds direct, indirect, near-miss and control prompts for
+    this skill; `tools/trigger_overlap.py` checks that indirect prompts share no word with the
+    description and `tools/trigger_run.py` runs the set through headless sessions.
 - **One design system in the spirit of shadcn/ui.** The four subject themes (Blueprint, Folio, Clinic, Ledger), subject routing, the theme picker and `als.py theme` are gone. Every page uses `shared/design-systems/theme.css`: neutral greys, near-black primary buttons, hairline borders, small shadows, Geist and Geist Mono (IBM Plex Sans Arabic for right-to-left), with a blue accent kept for diagrams and highlights. `base.css` follows shadcn's component shapes: cards, 36px buttons and inputs with a focus ring, tabs-style segmented controls, badges, alerts, popover menus and toasts. Light/dark switching is unchanged. `--theme` flags and `theme:` in `profile.md`/`module.md` are removed; a `theme` field in older data files still validates and is ignored.
 - **Consistent figure sizing in lessons.** Every lesson SVG is capped at its natural `viewBox` width so small figures are never magnified, small single grids (≤ 3×3) use 56-unit cells, and grid layouts include the grid title in the `viewBox` width. Wide horizontal `flow` diagrams without manual `at` positions wrap onto balanced rows automatically, and `validate` warns when a flow, tree, or grid will still be too wide to read comfortably.
 

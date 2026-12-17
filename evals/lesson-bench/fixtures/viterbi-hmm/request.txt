@@ -1,0 +1,1 @@
+Make me a lesson on the Viterbi algorithm from slides 4-16 of this lecture. I want to be able to fill in the whole trellis for the example myself.

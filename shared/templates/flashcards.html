@@ -25,12 +25,12 @@
     box-shadow: var(--shadow, none), 0 18px 40px -28px rgb(0 0 0 / .45); padding: 1.5rem 1.5rem 1.1rem;
   }
   .fc-back { transform: rotateY(180deg); }
-  .fc-label { font-family: var(--kicker-font, var(--font-mono)); font-size: .6875rem; letter-spacing: .12em; text-transform: uppercase; color: var(--text-faint); }
+  .fc-label { font-family: var(--kicker-font, var(--font-mono)); font-size: .6875rem; letter-spacing: .12em; text-transform: uppercase; color: var(--text-muted); }
   .fc-body { flex: 1; display: flex; flex-direction: column; justify-content: center; font-size: clamp(1.1rem, 2.4vw, 1.4rem); line-height: 1.5; padding: 1rem 0; text-align: center; }
   .fc-body.is-long { font-size: 1.05rem; text-align: start; }
   .fc-extra { font-size: .9375rem; color: var(--text-muted); border-top: 1px dashed var(--border-strong); padding-top: .75rem; margin-top: .25rem; }
   .fc-foot { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; justify-content: space-between; min-height: 1.5rem; }
-  .fc-hint { font-size: .75rem; color: var(--text-faint); }
+  .fc-hint { font-size: .8125rem; color: var(--text-muted); }
   .cloze-blank { display: inline-block; min-width: 3.5em; padding: 0 .4em; border-bottom: 2px solid var(--accent); color: var(--accent-text, var(--accent)); font-weight: 600; }
   .cloze-answer { background: var(--accent-soft); color: var(--accent-text, var(--accent)); border-radius: 4px; padding: 0 .25em; font-weight: 600; }
   .fc-grades { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; max-width: 46rem; margin: 1rem auto 0; }
@@ -46,7 +46,7 @@
   .fc-stat { background: var(--bg-sunken); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: .65rem .25rem; }
   .fc-stat b { display: block; font-size: 1.5rem; font-family: var(--font-display); font-variant-numeric: tabular-nums; }
   .fc-stat span { font-size: .75rem; color: var(--text-muted); }
-  .fc-keys { text-align: center; margin-top: 1.25rem; font-size: .75rem; color: var(--text-faint); }
+  .fc-keys { text-align: center; margin-top: 1.25rem; font-size: .8125rem; color: var(--text-muted); }
   .fc-keys .als-kbd { margin: 0 .15rem; }
   @media (max-width: 560px) { .fc-grades small { display: none; } .fc-face { padding: 1.1rem 1rem .9rem; } }
   @media print {
@@ -274,6 +274,10 @@ ALS.boot(function (deck) {
     ]);
   }
 
+  ALS.helpKeys = [
+    { keys: [T('Space'), T('Enter')], what: T('flip'), single: false },
+    { keys: ['1', '2', '3', '4'], what: T('grade') }
+  ];
   ALS.onKey({
     ' ': function () { if (state.view === 'study') flip(); },
     'Enter': function () { if (state.view === 'study') flip(); },
