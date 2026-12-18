@@ -1281,6 +1281,7 @@ window.ALS_I18N = {
     "This lesson": "هذا الدرس",
     "Overview": "نظرة عامة",
     "Full screen": "ملء الشاشة",
+    "Exit full screen": "الخروج من ملء الشاشة",
     "Your answers": "إجاباتك",
     "Guesses and answers you type are saved in this browser only. They are never sent anywhere.": "التخمينات والإجابات التي تكتبها تُحفظ في هذا المتصفح فقط، ولا تُرسل إلى أي مكان.",
     "Clear my answers": "احذف إجاباتي",
@@ -1633,6 +1634,7 @@ window.ALS_I18N = {
     "This lesson": "Diese Lektion",
     "Overview": "Übersicht",
     "Full screen": "Vollbild",
+    "Exit full screen": "Vollbild beenden",
     "Your answers": "Deine Antworten",
     "Guesses and answers you type are saved in this browser only. They are never sent anywhere.": "Vermutungen und Antworten, die du eingibst, werden nur in diesem Browser gespeichert und nirgendwohin gesendet.",
     "Clear my answers": "Meine Antworten löschen",
@@ -2417,6 +2419,7 @@ window.ALS_I18N = {
     right: '<path d="m9 18 6-6-6-6"/>',
     grid: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>',
     expand: '<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>',
+    shrink: '<path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/>',
     rotate: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/>',
     check: '<path d="M20 6 9 17l-5-5"/>',
     x: '<path d="M18 6 6 18M6 6l12 12"/>',
@@ -2532,7 +2535,27 @@ window.ALS_I18N = {
     }
   };
 
-  /* Top bar: title, optional actions and the light/dark toggle. */
+  /* Full screen: ALS.fullscreen() toggles it; the top-bar button follows the state. */
+  ALS.fullscreenOn = function () { return !!(document.fullscreenElement || document.webkitFullscreenElement); };
+  ALS.fullscreenAvailable = function () { return !!(document.fullscreenEnabled || document.webkitFullscreenEnabled); };
+  ALS.fullscreen = function () {
+    var de = document.documentElement, p;
+    try {
+      if (ALS.fullscreenOn()) p = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen();
+      else p = de.requestFullscreen ? de.requestFullscreen() : de.webkitRequestFullscreen();
+      if (p && p.catch) p.catch(function () { ALS.toast(T('Full screen is not available here')); });
+    } catch (e) { ALS.toast(T('Full screen is not available here')); }
+  };
+  function syncFullscreenBtn() {
+    var b = document.getElementById('als-fs-btn'); if (!b) return;
+    var on = ALS.fullscreenOn(), label = on ? T('Exit full screen') : T('Full screen');
+    b.innerHTML = ALS.icon(on ? 'shrink' : 'expand');
+    b.setAttribute('aria-label', label); b.setAttribute('data-tip', label); b.setAttribute('aria-pressed', String(on));
+  }
+  document.addEventListener('fullscreenchange', syncFullscreenBtn);
+  document.addEventListener('webkitfullscreenchange', syncFullscreenBtn);
+
+  /* Top bar: title, optional actions, full screen and the light/dark toggle. */
   ALS.topbar = function (actions) {
     var d = ALS.data;
     var bar = ALS.panel('header', ALS.el('header', { class: 'als-topbar' }));
@@ -2545,6 +2568,12 @@ window.ALS_I18N = {
     shell.appendChild(brand);
     shell.appendChild(ALS.el('div', { class: 'als-spacer' }));
     (actions || []).forEach(function (a) { if (a) shell.appendChild(a); });
+    if (ALS.fullscreenAvailable()) {
+      var fsBtn = ALS.iconBtn('expand', T('Full screen'), ALS.fullscreen, 'als-noprint');
+      fsBtn.id = 'als-fs-btn';
+      shell.appendChild(fsBtn);
+      setTimeout(syncFullscreenBtn, 0);
+    }
     var modeBtn = ALS.iconBtn('moon', T('Switch to dark mode'), function () {
       var dark = root.getAttribute('data-als-mode') === 'dark';
       ALS.store.globalSet('mode', dark ? 'light' : 'dark');
@@ -5421,10 +5450,7 @@ ALS.boot(function (lesson) {
   function toggleNotes() { st.notes = !st.notes; ALS.store.set('notes', st.notes); var keep = st.step; renderStage(false); st.step = keep; applySteps(false); if (st.notes) { if (!speakerNotes(slides[st.i])) ALS.toast(T('No notes on this slide')); else ensureVisible($('#ls-notes')); } }
   function toggleMore() { st.more = !st.more; ALS.store.set('more', st.more); var keep = st.step; renderStage(false); st.step = keep; applySteps(false); if (st.more) { if (!slides[st.i].more) ALS.toast(T('No extra detail on this slide')); else ensureVisible($('#ls-more')); } }
   function toggleOverview() { st.overview = !st.overview; renderStage(true); }
-  function fullscreen() {
-    try { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
-    catch (e) { ALS.toast(T('Full screen is not available here')); }
-  }
+  function fullscreen() { ALS.fullscreen(); }
   function printAll() {
     var stage = $('#ls-stage');
     var q = new URLSearchParams(location.search);

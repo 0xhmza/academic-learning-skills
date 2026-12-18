@@ -36,6 +36,11 @@ assert.strictEqual(ALS.keyAction(ev(' ', { target: { tagName: 'DIV', getAttribut
 // the switch is stored for every page; default on
 assert.strictEqual(ALS.shortcutsOn(), true);
 
+// ---------- full screen: shared toggle and both button icons ----------
+assert.strictEqual(typeof ALS.fullscreen, 'function');
+assert.strictEqual(ALS.fullscreenOn(), false);
+assert.ok(/<path/.test(ALS.icon('expand')) && /<path/.test(ALS.icon('shrink')), 'full-screen button needs both icons');
+
 // ---------- Pomodoro ----------
 const P = ALS.pomo;
 let st = P.defaults();

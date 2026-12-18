@@ -1696,10 +1696,7 @@ ALS.boot(function (lesson) {
   function toggleNotes() { st.notes = !st.notes; ALS.store.set('notes', st.notes); var keep = st.step; renderStage(false); st.step = keep; applySteps(false); if (st.notes) { if (!speakerNotes(slides[st.i])) ALS.toast(T('No notes on this slide')); else ensureVisible($('#ls-notes')); } }
   function toggleMore() { st.more = !st.more; ALS.store.set('more', st.more); var keep = st.step; renderStage(false); st.step = keep; applySteps(false); if (st.more) { if (!slides[st.i].more) ALS.toast(T('No extra detail on this slide')); else ensureVisible($('#ls-more')); } }
   function toggleOverview() { st.overview = !st.overview; renderStage(true); }
-  function fullscreen() {
-    try { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
-    catch (e) { ALS.toast(T('Full screen is not available here')); }
-  }
+  function fullscreen() { ALS.fullscreen(); }
   function printAll() {
     var stage = $('#ls-stage');
     var q = new URLSearchParams(location.search);

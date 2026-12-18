@@ -735,6 +735,7 @@
     right: '<path d="m9 18 6-6-6-6"/>',
     grid: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>',
     expand: '<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>',
+    shrink: '<path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/>',
     rotate: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/>',
     check: '<path d="M20 6 9 17l-5-5"/>',
     x: '<path d="M18 6 6 18M6 6l12 12"/>',
@@ -850,7 +851,27 @@
     }
   };
 
-  /* Top bar: title, optional actions and the light/dark toggle. */
+  /* Full screen: ALS.fullscreen() toggles it; the top-bar button follows the state. */
+  ALS.fullscreenOn = function () { return !!(document.fullscreenElement || document.webkitFullscreenElement); };
+  ALS.fullscreenAvailable = function () { return !!(document.fullscreenEnabled || document.webkitFullscreenEnabled); };
+  ALS.fullscreen = function () {
+    var de = document.documentElement, p;
+    try {
+      if (ALS.fullscreenOn()) p = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen();
+      else p = de.requestFullscreen ? de.requestFullscreen() : de.webkitRequestFullscreen();
+      if (p && p.catch) p.catch(function () { ALS.toast(T('Full screen is not available here')); });
+    } catch (e) { ALS.toast(T('Full screen is not available here')); }
+  };
+  function syncFullscreenBtn() {
+    var b = document.getElementById('als-fs-btn'); if (!b) return;
+    var on = ALS.fullscreenOn(), label = on ? T('Exit full screen') : T('Full screen');
+    b.innerHTML = ALS.icon(on ? 'shrink' : 'expand');
+    b.setAttribute('aria-label', label); b.setAttribute('data-tip', label); b.setAttribute('aria-pressed', String(on));
+  }
+  document.addEventListener('fullscreenchange', syncFullscreenBtn);
+  document.addEventListener('webkitfullscreenchange', syncFullscreenBtn);
+
+  /* Top bar: title, optional actions, full screen and the light/dark toggle. */
   ALS.topbar = function (actions) {
     var d = ALS.data;
     var bar = ALS.panel('header', ALS.el('header', { class: 'als-topbar' }));
@@ -863,6 +884,12 @@
     shell.appendChild(brand);
     shell.appendChild(ALS.el('div', { class: 'als-spacer' }));
     (actions || []).forEach(function (a) { if (a) shell.appendChild(a); });
+    if (ALS.fullscreenAvailable()) {
+      var fsBtn = ALS.iconBtn('expand', T('Full screen'), ALS.fullscreen, 'als-noprint');
+      fsBtn.id = 'als-fs-btn';
+      shell.appendChild(fsBtn);
+      setTimeout(syncFullscreenBtn, 0);
+    }
     var modeBtn = ALS.iconBtn('moon', T('Switch to dark mode'), function () {
       var dark = root.getAttribute('data-als-mode') === 'dark';
       ALS.store.globalSet('mode', dark ? 'light' : 'dark');
