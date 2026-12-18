@@ -52,7 +52,11 @@ looking bad. Verified content and active teaching therefore share first priority
 Write in the second person and the present tense about the subject itself. Sentences that report what
 the material says, shows or omits fail the build, because they leave the reader with a description of
 a document instead of an explanation. Pointers inside the lesson ("as the next slide shows", "the curve
-from the worked example") are fine: only sentences about the handout count as reporting.
+from the worked example") are fine: only sentences about the handout count as reporting. The build
+catches the common wordings, not all of them: "the lecture runs one pass on a tiny network", "the
+notebook prints the mapping" and "read off the architecture figure" (a figure the lesson does not
+show) are the same fault. Name the thing itself ("this network", "the model's class mapping"), and
+show or redraw any figure a step depends on.
 
 | Reports on the handout | Teaches the subject |
 |---|---|

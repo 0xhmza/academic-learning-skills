@@ -155,6 +155,23 @@
     var sxInv = function (px) { return xr[0] + (px - L) / (W - L - R) * (xr[1] - xr[0]); };
     var x0 = xr[0] <= 0 && xr[1] >= 0 ? sx(0) : L, y0 = yr[0] <= 0 && yr[1] >= 0 ? sy(0) : H - B;
     var tx = (s.ticks && s.ticks.x) || niceTicks(xr[0], xr[1], 6), ty = (s.ticks && s.ticks.y) || niceTicks(yr[0], yr[1], 5);
+    /* "axes": "zero" draws the axes through 0, "edge" along the left and bottom of the plot; by default they go
+       through 0 unless a curve, point or scatter mark would run through that axis's tick numbers (a bell curve
+       centred at 0 under the y numbers), and then that axis moves to the edge */
+    if (s.axes === 'edge') { x0 = L; y0 = H - B; }
+    else if (s.axes !== 'zero' && (x0 !== L || y0 !== H - B)) {
+      var dataXY = [];
+      (s.curves || []).forEach(function (c) {
+        if (c.data) { c.data.forEach(function (p) { dataXY.push([sx(p[0]), sy(p[1])]); }); return; }
+        var f = V.curveFn(c), a = c.from != null ? c.from : xr[0], b = c.to != null ? c.to : xr[1];
+        for (var j = 0; j <= 160; j++) { var xv = a + (b - a) * j / 160, yv = f(xv); if (isFinite(yv) && yv >= yr[0] && yv <= yr[1]) dataXY.push([sx(xv), sy(yv)]); }
+      });
+      (s.scatter || []).forEach(function (sc) { (sc.data || []).forEach(function (p) { dataXY.push([sx(p[0]), sy(p[1])]); }); });
+      (s.points || []).forEach(function (p) { if (p.at) dataXY.push([sx(p.at[0]), sy(p.at[1])]); });
+      var hit = function (b) { return dataXY.some(function (q) { return q[0] > b[0] - 3 && q[0] < b[2] + 3 && q[1] > b[1] - 3 && q[1] < b[3] + 3; }); };
+      if (x0 !== L && ty.some(function (v) { return v !== 0 && hit([x0 - 11 - textW(fmt(v)), sy(v) - 10, x0 - 2, sy(v) + 8]); })) x0 = L;
+      if (y0 !== H - B && tx.some(function (v) { var hw = textW(fmt(v)) / 2 + 2; return v !== 0 && hit([sx(v) - hw, y0 + 6, sx(v) + hw, y0 + 24]); })) y0 = H - B;
+    }
     var clip = 'als-clip-' + (++clipN);
     var pw = r1(W - L - R), ph = r1(H - T - B);
     var defs = '<clipPath id="' + clip + '"><rect x="' + L + '" y="' + T + '" width="' + pw + '" height="' + ph + '"/></clipPath>';
@@ -179,14 +196,14 @@
     var ticksOut = '', tickBoxes = []; // boxes of tick labels (and the axis lines), kept clear by area labels
     tx.forEach(function (v) {
       ticksOut += '<line class="d-line" stroke-width="1" x1="' + r1(sx(v)) + '" y1="' + r1(y0) + '" x2="' + r1(sx(v)) + '" y2="' + r1(y0 + 5) + '"/>';
-      if (!(v === 0 && x0 !== L)) {
+      if (!(Math.abs(sx(v) - x0) < 3 && y0 !== H - B)) { // the number where the y axis crosses the x axis is left out (its line runs through it)
         ticksOut += text(sx(v), y0 + 19, fmt(v), 'd-text-muted d-tick');
         var hw = textW(fmt(v)) / 2 + 2; tickBoxes.push([sx(v) - hw, y0 + 4, sx(v) + hw, y0 + 24]);
       }
     });
     ty.forEach(function (v) {
       ticksOut += '<line class="d-line" stroke-width="1" x1="' + r1(x0 - 5) + '" y1="' + r1(sy(v)) + '" x2="' + r1(x0) + '" y2="' + r1(sy(v)) + '"/>';
-      if (!(v === 0 && y0 !== H - B)) {
+      if (!(Math.abs(sy(v) - y0) < 3 && x0 !== L)) {
         ticksOut += text(x0 - 9, sy(v) + 4, fmt(v), 'd-text-muted d-tick', 'end');
         tickBoxes.push([x0 - 11 - textW(fmt(v)), sy(v) - 10, x0 + 2, sy(v) + 8]);
       }
@@ -267,10 +284,18 @@
       });
     }
 
-    var curveFn = {}, curveStyle = {}, areaOut = '', areaAuto = [];
+    var curveFn = {}, curveStyle = {}, areaOut = '', areaAuto = [], styleOf = [], usedStyle = {};
+    /* every curve in a plot gets its own colour, so the legend can tell them apart: an authored style keeps its
+       colour unless an earlier curve has it; the others take the cycle's colours not yet used */
+    (s.curves || []).forEach(function (c, k) { if (c.style && !usedStyle[c.style]) { usedStyle[c.style] = 1; styleOf[k] = c.style; } });
+    (s.curves || []).forEach(function (c, k) {
+      if (styleOf[k]) return;
+      var free = CYCLE.filter(function (x) { return !usedStyle[x]; })[0] || CYCLE[k % CYCLE.length];
+      usedStyle[free] = 1; styleOf[k] = free;
+    });
     (s.curves || []).forEach(function (c, k) {
       var id = c.id || 'c' + (k + 1);
-      curveStyle[id] = c.style || CYCLE[k % CYCLE.length];
+      curveStyle[id] = styleOf[k];
       curveFn[id] = V.curveFn(c);
     });
     /* An area's label goes inside the region where a label-sized box fits (the roomiest spot); otherwise above the
@@ -329,7 +354,7 @@
     });
     out += areaOut;
     (s.curves || []).forEach(function (c, k) {
-      var id = c.id || 'c' + (k + 1), style = c.style || CYCLE[k % CYCLE.length], d = '', pen = false, pts = [];
+      var id = c.id || 'c' + (k + 1), style = styleOf[k], d = '', pen = false, pts = [];
       if (c.data) pts = c.data;
       else {
         var f = curveFn[id];
@@ -1071,6 +1096,19 @@
   V.gridList = function (s) {
     return s.grids || [{ id: '', cells: s.cells || [], label: s.label, style: s.style, op: s.op, rowLabels: s.rowLabels, colLabels: s.colLabels, heat: s.heat }];
   };
+  /* a cell is drawn as written: a number in its shortest form (0.240 -> 0.24), a string exactly ("0.240"), so
+     write numbers with trailing zeros as strings; heat shading reads numeric strings too */
+  function cellNum(v) {
+    if (typeof v === 'number') return v;
+    var t = String(v == null ? '' : v).trim().replace(/^\u2212/, '-');
+    return NUM_ONLY.test(t) && t.indexOf('%') < 0 ? parseFloat(t.replace(',', '.')) : NaN;
+  }
+  /* width of a cell or label: typeset maths puts space around relations and operators ("m = 1") */
+  function cellW(v) {
+    var t = String(v == null ? '' : v), w = textW(t, GLYPH);
+    if (t.indexOf('$') > -1) (t.replace(/^[^$]*\$|\$[^$]*$/g, '').match(/[=<>+\-]|\\(?:le|ge|ne|approx|times|cdot|pm|to|in)\b/g) || []).forEach(function () { w += 7; });
+    return w;
+  }
   V.grid = function (s) {
     var grids = V.gridList(s), pad = 16, x = pad, maxRows = 0, hasLabel = false, hasColLabels = false;
     var singleCols = 0;
@@ -1091,14 +1129,16 @@
       rows.forEach(function (r) {
         cols = Math.max(cols, r.length);
         r.forEach(function (v) {
-          wide = Math.max(wide, textW(v == null ? '' : v) + 14);
-          if (typeof v === 'number' && isFinite(v)) {
-            maxAbs = Math.max(maxAbs, Math.abs(v));
-            if (v < 0 || v > 1) allUnit = false;
+          wide = Math.max(wide, cellW(v) + 14);
+          var nv = cellNum(v);
+          if (isFinite(nv)) {
+            maxAbs = Math.max(maxAbs, Math.abs(nv));
+            if (nv < 0 || nv > 1) allUnit = false;
           }
         });
       });
-      cLabs.forEach(function (lbl) { wide = Math.max(wide, textW(lbl == null ? '' : lbl, GLYPH) + 12); });
+      /* a column label gets the cell's width with a gap on each side, so "$m=1$" "$m=2$" never run together */
+      cLabs.forEach(function (lbl) { wide = Math.max(wide, cellW(lbl) + 18); });
       var rlw = 0;
       if (rLabs.length) {
         rLabs.forEach(function (lbl) { rlw = Math.max(rlw, textW(lbl == null ? '' : lbl, GLYPH)); });
@@ -1126,10 +1166,11 @@
         r.forEach(function (v, j) {
           if (v === null) return;
           var cx = gx + j * wide, cy = y0 + i * size, heatRect = '';
-          if (g.heat && typeof v === 'number' && isFinite(v) && v !== 0) {
-            var frac = Math.min(1, Math.abs(v) / heatScale);
+          var nv = cellNum(v);
+          if (g.heat && isFinite(nv) && nv !== 0) {
+            var frac = Math.min(1, Math.abs(nv) / heatScale);
             var alpha = Math.round((0.06 + frac * 0.34) * 100) / 100;
-            heatRect = '<rect class="' + (v < 0 ? 'd-solid-bad' : 'd-solid-accent') + ' d-heat" opacity="' + alpha + '" x="' + r1(cx + 1) + '" y="' + r1(cy + 1) + '" width="' + r1(wide - 2) + '" height="' + (size - 2) + '"/>';
+            heatRect = '<rect class="' + (nv < 0 ? 'd-solid-bad' : 'd-solid-accent') + ' d-heat" opacity="' + alpha + '" x="' + r1(cx + 1) + '" y="' + r1(cy + 1) + '" width="' + r1(wide - 2) + '" height="' + (size - 2) + '"/>';
           }
           body += group(pre + 'r' + (i + 1) + 'c' + (j + 1),
             '<rect class="' + (g.style === 'accent' ? 'd-fill-accent' : 'd-fill') + '" stroke-width="1.2" x="' + r1(cx) + '" y="' + r1(cy) + '" width="' + r1(wide) + '" height="' + size + '"/>' +

@@ -251,6 +251,37 @@ class TestInBrowser(unittest.TestCase):
             self.assertIn("spills out of L2", spill[0])
             self.assertFalse([f for f in warns if f.rule == "R-FNT-1" and f.slide == 4], "inline code follows its text")
 
+    def test_an_image_that_does_not_load_is_reported_instead_of_its_chips(self):
+        marks = [{"x": 10, "y": 10, "w": 20, "h": 20, "label": "left part"}, {"x": 60, "y": 50, "w": 20, "h": 20, "label": "right part"}]
+        lesson = {"als": "1", "kind": "lesson", "title": "Images", "mode": "present", "slides": [
+            {"layout": "text", "title": "First", "body": "Before the figure."},
+            {"layout": "figure", "title": "Broken", "image": "data:image/png;base64,iVBORw0KGgoAAAAN", "alt": "a broken picture",
+             "marks": marks, "captions": ["Left.", "Right."]}]}
+        with tempfile.TemporaryDirectory() as d:
+            page = Path(d) / "lesson.html"
+            page.write_text(build.render(lesson), encoding="utf-8")
+            errs, _, _ = measure.measure_file(page, ["light"])
+            self.assertEqual([(f.rule, f.slide) for f in errs], [("L-IMG-1", 2)], [str(f) for f in errs])
+
+    def test_plot_ticks_and_typeset_mark_labels(self):
+        import base64, struct, zlib
+        def png(w, h):  # a plain grey picture
+            chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+            raw = b"".join(b"\x00" + b"\xc8" * w for _ in range(h))
+            return ("data:image/png;base64," + base64.b64encode(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 0, 0, 0, 0))
+                    + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")).decode())
+        bell = {"layout": "plot", "title": "Bell", "x": [-4, 4], "y": [-0.1, 0.45], "curves": [{"fn": "exp(-x^2/2)/sqrt(2*pi)"}]}
+        lesson = {"als": "1", "kind": "lesson", "title": "Ticks", "mode": "present", "slides": [
+            bell, dict(bell, title="Bell through zero", axes="zero"),
+            {"layout": "figure", "title": "Marks", "image": png(800, 450), "alt": "grey",
+             "marks": [{"x": 20, "y": 30, "w": 20, "h": 20, "label": "$w^*$"}], "captions": ["All.", "The optimum."]}]}
+        with tempfile.TemporaryDirectory() as d:
+            page = Path(d) / "lesson.html"
+            page.write_text(build.render(lesson), encoding="utf-8")
+            errs, warns, _ = measure.measure_file(page, ["light"])
+            self.assertEqual(sorted({(f.rule, f.slide) for f in errs + warns}), [("R-OVL-1", 2)], [str(f) for f in errs + warns])
+            self.assertIn("runs through the tick number", next(f.found for f in errs if f.slide == 2))
+
     def test_code_with_an_explanation_gets_the_full_width_when_a_line_would_not_fit(self):
         line = "    v_next = v_prev + dt / tau * (v_rest - v_prev + r * i[k])"  # 62 characters
         slide = {"layout": "code", "title": "One long line", "lang": "python",

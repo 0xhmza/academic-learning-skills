@@ -172,7 +172,10 @@ and an incomplete one can plant a misconception while raising confidence. The re
 - "None of the above" only as a distractor; no "all of the above".
 - Keep the key no longer than every distractor, put numeric options in order, and vary the key's position.
 - Test what was taught, near case first; list the taught slides in `tests`. The item is not
-  answerable from its own `lead` or wording.
+  answerable from its own `lead` or wording. Three cues give a key away to a learner who knows
+  nothing: the key is the only option that repeats the stem's own phrase, the key joins two other
+  options ("both shrink and zero"), or the key is the one hedged option between two absolute ones.
+  Give every distractor the same share of the stem's words and the same degree of certainty.
 - **Mostly application.** At most a third of the checks only ask the learner to recognise a fact a
   slide stated; the rest apply the idea to a case not shown before.
 - **Keep the running example to the end.** When a later check needs different numbers, change the

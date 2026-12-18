@@ -93,6 +93,10 @@ measured limit.
 
 ## `plot`: curves, data, guide lines
 
+`axes: "edge"` puts the axes along the left and bottom; by default they go through 0 unless the data
+would run through the tick numbers. Every curve gets its own colour, so do not rely on two curves
+sharing a style.
+
 ```json
 { "layout": "plot", "id": "sigmoid",
   "title": "The sigmoid squashes any score $z$ into $(0, 1)$",
@@ -201,6 +205,8 @@ A worked example from biology, a feedback loop whose arrows each mean "causes":
 
 ## `grid`: matrices, tables of values
 
+Write numbers whose trailing zeros matter as strings (`"0.240"`); numbers are shown in their shortest form.
+
 ```json
 { "layout": "grid", "id": "attn-weights",
   "title": "Row-wise softmax turns scores into weights that sum to 1 along each row",
@@ -266,7 +272,9 @@ A worked example from biology, a feedback loop whose arrows each mean "causes":
   shows no card.
 - A mark's label sits outside its box (above, else below); a mark with no room for it shows its number,
   listed in a key under the figure. After `ALS shot`, check that no label covers text printed in the
-  image and move the box if it does, since the render check cannot read the picture.
+  image, a formula or an axis label, and move the mark (`x`, `y`) or shorten its label if it does,
+  since the render check cannot read the picture.
+- Mark labels may hold maths (`$w^*$`); it is typeset in the chip and the key.
 
 ## `diagram`: hand-written SVG
 

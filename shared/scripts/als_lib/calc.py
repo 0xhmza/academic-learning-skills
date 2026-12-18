@@ -1,17 +1,20 @@
 """The `calc` ledger: author-side arithmetic lines such as "0.06 * 0.2 * 0.2 = 0.0024".
 
-The left side is evaluated by a restricted evaluator built on `ast`; the right side must be one number, and
-the two must agree to the right side's printed precision. Nothing is executed: only the node types and names
-listed here are accepted.
+Both sides are evaluated by a restricted evaluator built on `ast`. A right side that is one number must agree
+with the left side to its printed precision; a right side that is an expression ("2/6 = 1/3", "10^40") must give
+the same value (relative tolerance 1e-9). Nothing is executed: only the node types and names listed here are
+accepted.
 
 Grammar (after normalising − to -, × and · to *, and ^ to **):
-    line   := expr "=" number
+    line   := expr "=" (number | expr)
     expr   := number | name | expr op expr | "-" expr | "+" expr | "(" expr ")" | func "(" expr {"," expr} ")"
     op     := "+" | "-" | "*" | "/" | "**"
     number := digits ["." digits] [("e"|"E") ["+"|"-"] digits]
-    func   := sqrt | log | ln | log10 | exp | abs | min | max | round
+    func   := sqrt | log | ln | log2 | log10 | exp | abs | min | max | round | floor | ceil | sin | cos | tan
+            | tanh | erf | normcdf | comb | factorial
     name   := pi | e
-`log` and `ln` are the natural logarithm; `round(x)` or `round(x, n)`.
+`log` and `ln` are the natural logarithm; `round(x)` or `round(x, n)`; `normcdf(x)` is the standard normal
+cumulative distribution function; `comb(n, k)` and `factorial(n)` take whole numbers up to 1000.
 """
 from __future__ import annotations
 
@@ -20,8 +23,20 @@ import math
 import operator
 import re
 
-FUNCS = {"sqrt": math.sqrt, "log": math.log, "ln": math.log, "log10": math.log10, "exp": math.exp,
-         "abs": abs, "min": min, "max": max, "round": round}
+MAX_INT_ARG = 1000  # comb and factorial: keeps factorial(10**6) from hanging the validator
+
+
+def _whole(x) -> int:
+    if float(x) != int(x) or not 0 <= x <= MAX_INT_ARG:
+        raise CalcError(f"needs a whole number from 0 to {MAX_INT_ARG}, got {x}")
+    return int(x)
+
+
+FUNCS = {"sqrt": math.sqrt, "log": math.log, "ln": math.log, "log2": math.log2, "log10": math.log10, "exp": math.exp,
+         "abs": abs, "min": min, "max": max, "round": round, "floor": math.floor, "ceil": math.ceil,
+         "sin": math.sin, "cos": math.cos, "tan": math.tan, "tanh": math.tanh, "erf": math.erf,
+         "normcdf": lambda x: 0.5 * (1 + math.erf(x / math.sqrt(2))),
+         "comb": lambda n, k: math.comb(_whole(n), _whole(k)), "factorial": lambda n: math.factorial(_whole(n))}
 NAMES = {"pi": math.pi, "e": math.e}
 OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv,
        ast.Pow: operator.pow}
@@ -86,12 +101,18 @@ def check_line(line: str) -> tuple[bool, str, str]:
         return False, "", 'write "<expression> = <value>"'
     left, _, right = text.rpartition("=")
     right = right.strip()
-    if not RHS.match(right):
-        return False, right, "the right side must be one number"
     try:
         value = evaluate(left)
     except CalcError as exc:
         return False, right, str(exc)
+    if not RHS.match(right):
+        try:
+            want = evaluate(right)
+        except CalcError as exc:
+            return False, right, f"the right side: {exc}"
+        if abs(value - want) > 1e-9 * max(1.0, abs(want)):
+            return False, right, f"the left side gives {value:.6g}, the right side {want:.6g}"
+        return True, right, ""
     want = float(right)
     if abs(value - want) > tolerance(right) * (1 + 1e-9) + 1e-12:
         return False, right, f"the left side gives {value:.6g}, not {right}"

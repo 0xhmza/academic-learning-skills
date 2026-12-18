@@ -260,6 +260,7 @@
       "id": "currents",
       "lead": "Plot both currents against time to see the order in which the channels act.",
       "resolves": "pre-entry",
+      "axes": "edge",
       "x": [
         0,
         4

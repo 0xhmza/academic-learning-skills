@@ -926,6 +926,13 @@
                     "right"
                   ]
                 },
+                "axes": {
+                  "enum": [
+                    "zero",
+                    "edge"
+                  ],
+                  "description": "zero: axes through 0; edge: along the left and bottom; default: through 0 unless the data would run through the tick numbers"
+                },
                 "ticks": {
                   "type": "object",
                   "properties": {

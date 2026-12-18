@@ -353,4 +353,25 @@ function labelsOverBoxes(svg) {
   }
 })();
 
+// (l) course fixes: plot axes leave the tick numbers to the data's side, curves get distinct colours, grid column
+// labels get room, numeric strings are drawn as written and shaded
+(function () {
+  const bell = (extra) => V.plot(Object.assign({ layout: 'plot', x: [-4, 4], y: [-0.1, 0.45], curves: [{ fn: 'exp(-x^2/2)/sqrt(2*pi)', label: 'standard', style: 'accent' }, { fn: 'exp(-x^2/8)/sqrt(8*pi)', label: 'wide' }] }, extra || {})).svg;
+  const yAxisX = (svg) => +svg.match(/<line class="d-line ls-draw-linear" stroke-width="1.5" x1="[\d.]+" y1="[\d.]+" x2="[\d.]+" y2="[\d.]+"\/><line class="d-line ls-draw-linear" stroke-width="1.5" x1="([\d.]+)"/)[1];
+  assert.strictEqual(yAxisX(bell()), 58, 'a bell curve under the y numbers moves the y axis to the left edge');
+  assert.ok(yAxisX(bell({ axes: 'zero' })) > 300, '"axes": "zero" keeps it through 0');
+  assert.ok(yAxisX(V.plot({ layout: 'plot', x: [-4, 4], y: [-2, 2], curves: [{ fn: 'x/4' }] }).svg) > 300, 'a curve clear of the numbers keeps the axes through 0');
+  const cls = (svg) => (svg.match(/<path class="(d-[a-z0-9]+)" stroke-width="3" stroke-linejoin/g) || []).map((m) => m.match(/class="([^"]+)"/)[1]);
+  const c2 = cls(bell());
+  assert.strictEqual(new Set(c2).size, 2, 'an accent curve and a default curve get different colours: ' + c2);
+  const c3 = cls(V.plot({ layout: 'plot', x: [0, 1], y: [0, 1], curves: [{ fn: 'x', style: 'good' }, { fn: 'x^2', style: 'good' }, { fn: 'x^3' }] }).svg);
+  assert.strictEqual(new Set(c3).size, 3, 'a repeated style moves on: ' + c3);
+  assert.strictEqual(c3[0], 'd-good', 'the first authored style keeps its colour');
+  const g = V.grid({ layout: 'grid', colLabels: ['$m=1$', '$m=2$'], cells: [['0.240', '−0.073'], [0.5, 1]], heat: true }).svg;
+  const w = +g.match(/<rect class="d-fill" stroke-width="1.2" x="[\d.]+" y="[\d.]+" width="([\d.]+)"/)[1];
+  assert.ok(w >= 48, 'a maths column label gets its typeset width and a gap: ' + w);
+  assert.ok(g.indexOf('>0.240<') > -1, 'a numeric string is drawn as written');
+  assert.ok(/d-solid-bad d-heat/.test(g), 'a negative numeric string is shaded too');
+})();
+
 console.log('ok: viz sizing, grid titles, flow auto-wrap, edges clear of boxes, two loops, edge labels clear of boxes, and ' + checked + ' example/starter figures <= 805 wide');

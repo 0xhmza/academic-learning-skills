@@ -15,8 +15,8 @@ and the learner guesses, retrieves and explains instead of only reading.
 this session, use `python "<this skill's base directory>/../../shared/scripts/als.py"`.
 
 The workspace is `$ALS_HOME`, else `./study` (`--home <dir>` picks another). `<id>` is a short
-lowercase module id (`ALS module list` shows existing ones). `extract`, `settings` and `new` with
-`--module <id>` create the workspace and module; paths starting `modules/` resolve inside it.
+lowercase module id. `extract`, `settings` and `new` with `--module <id>` create the workspace and
+module; paths starting `modules/` resolve inside it.
 
 ## Settings
 
@@ -43,7 +43,8 @@ If the request only changes settings ("turn strict only on", `/als-settings`), r
    page-numbered text to `sources/text/<stem>.txt`. Read only this lesson's pages; for a figure-only page,
    `--pages <n> --images-only` adds a PNG beside the text. Look at it.
 3. **Ask once** about everything that blocks the lesson (a wrong file, an unreadable figure, a
-   contradiction), offering "leave it out" for each. Unattended, decide and report it.
+   contradiction), offering "leave it out" for each. Unattended, never ask: decide by
+   `references/unattended.md` and record each decision.
 4. **Quote and compute** before writing (see "Ground every claim").
 5. **Scaffold.**
    `ALS new lesson modules/<id>/data/lesson-<topic>.json --title "…" --module <id> --subject "…" --source "L3=sources/L03.pdf" --outline "title,pre,objectives,points,steps,check,compare,pitfall,recall,summary"`
@@ -53,15 +54,15 @@ If the request only changes settings ("turn strict only on", `/als-settings`), r
 6. **First chunk, so mistakes don't repeat.** Write four or five slides, run
    `ALS build <file> --partial` and fix what it reports.
 7. **Build loop.** Write the rest and run `ALS build <file>`. It lists every problem with its rule id
-   and fix, then checks the rendered page: overlapping or clipped labels, cut-off formulas, low
+   and fix, then checks the page: overlapping or clipped labels, cut-off formulas, low
    contrast and failed maths are errors (exit 1); a table or code block that scrolls sideways and
    small text are warnings. Repeat until it exits 0. Fix warnings too, except false positives; name
    those, and "render check skipped" if printed, in the handover.
 8. **Look.** One call for every slide with a drawing, figure or wide table:
    `ALS shot <html> --slide 3,5,8` writes each at its last step to `<stem>-shots/`. Open every PNG and
    fix what the checks cannot judge: cramped or empty space, a wrong emphasis, a mark over printed text.
-9. **Review** in a fresh context (below): not optional, since the build cannot judge teaching.
-   Then **hand over** with the template at the end.
+9. **Review** with fresh eyes (below): not optional, since the build cannot judge teaching. Then
+   **hand over** (template below).
 
 ## Teach actively: the arc
 
@@ -118,19 +119,17 @@ title is one claim of at most 14 words; a `points` slide that also needs a long 
 titles, objectives and the opening question use plain words. A term used once gets a plain clause
 where it is named; define each symbol where it first appears.
 
-## Review in a fresh context
+## Review with fresh eyes
 
-Save `ALS outline <file>` and `ALS build <file> --json` output to a scratch folder and give one
-subagent the brief in `references/reviewer.md`, those files and the extracted text, and nothing else.
-Confirm each finding against the source before fixing it. Without a subagent tool, answer the items
-yourself.
+Save the inputs `references/reviewer.md` lists to `review-inputs/` in a scratch folder and give one
+subagent that brief and those files only; confirm each finding against the source. Without an Agent
+tool, hand over as "ready for review"; a self-review is the last resort, labelled as such.
 
 ## Gotchas
 
 - Write files that contain LaTeX with the file tool; shell heredocs and `python -c` strings can halve
   backslashes. JSON strings double them (`"$\\frac{a}{b}$"`); `math`, `formula` and `sym` take bare LaTeX.
 - Bold only a term being defined ("**Entropy** is…"): the build counts bold as a definition.
-- Skip reading the template, schema and starter; the scaffold has every field.
 - Prerequisites: Python 3.9+; PDF extraction needs Poppler (`pdftotext`) or `pip install pypdf`;
   `shot` and the render check need Chrome or Edge.
 
@@ -140,6 +139,8 @@ Reply in this form:
 
 ```
 Lesson: <path to the .html>
+Status: done | ready for review | self-reviewed | blocked
+Decided without you: <decision: reason> or "nothing"
 Source coverage: <source> pages <range>; skipped <pages> (<reason>)
 Next lesson: <proposed split, or a concept beyond the request> or "none"
 Left out or unclear: <terms, figures, conflicts; bridge text added> or "nothing"

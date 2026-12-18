@@ -59,9 +59,10 @@ KEY_POS_MIN_CHECKS = 3
 # Retrieval gap: more teaching slides than this without a check or recall. The research gives no
 # minimum spacing; the gap threshold is a convention (the example lessons peak at 6).
 RETRIEVAL_GAP = 6
-# Coverage clustering: with at least 6 open pages and 4 citing slides, warn when the last third of the
-# range receives more than 60 % of the citations (end-of-source over-weighting). Convention.
-COV_MIN_PAGES = 6
+# Coverage clustering: with at least 9 open pages and 4 citing slides, warn when the last third of the
+# range receives more than 60 % of the citations (end-of-source over-weighting). Convention; 6 fired on short decks
+# whose content simply sits in their last pages.
+COV_MIN_PAGES = 9
 COV_MIN_SLIDES = 4
 COV_END_SHARE = 0.6
 # Heat rows are rounded for display; allow half a unit in the last place per cell (2 decimals). Convention.
@@ -109,7 +110,8 @@ _ORDINAL = r"(?:next|previous|preceding|following|coming|earlier|later|last|fina
 IN_LESSON = {
     "en": re.compile(r"\b(?:the\s+)?" + _ORDINAL + r"\s+(?:\w+\s+)?slides?\b(?!\s+(?:of|in)\s+the\s+(?:lecture|handout|script|pdf|course))"
                      r"|\b(?:one|two|three|four|five|a\s+few|\d+)\s+slides?\s+(?:back|ago|earlier|later|ahead|on)\b"
-                     r"|\b(?:earlier|later)\s+in\s+this\s+(?:lesson|section)\b", re.I),
+                     r"|\b(?:earlier|later)\s+in\s+this\s+(?:lesson|section)\b"
+                     r"|\b(?:the\s+)?slides?\s+(?:about|on|where|that\s+(?:shows?|showed|introduced|explains?))\s+(?!(?:the\s+)?(?:lecture|handout|script|pdf|course)\b)", re.I),
     "de": re.compile(r"\b(?:die|der|den|dem|auf\s+der|in\s+der)?\s*(?:nächsten?|vorigen?|vorherigen?|folgenden?|letzten?|ersten?"
                      r"|diese[rnm]?|obigen?)\s+Folien?\b(?!\s+\d)", re.I),
     "ar": re.compile(r"(?:ال)?(?:شريحة|شرائح)\s+(?:ال)?(?:تالية|سابقة|لاحقة|قادمة|أخيرة|أولى|ماضية)"
@@ -119,11 +121,12 @@ IN_LESSON = {
 # this overfitting; the exercise sheet calls it underfitting"), names the documents on purpose: it is not handout
 # talk. It needs an error word, or two different documents set against each other (';', 'but', 'whereas'…).
 _CONFLICT_WORD = {
-    "en": r"\b(?:disagree\w*|conflict\w*|contradict\w*|inconsisten\w*|sign\s+error|typo|misprint|mislabel+ed|errors?|mistakes?"
-          r"|incorrect(?:ly)?|wrong(?:ly)?)\b",
-    "de": r"\b(?:widersprech\w*|widersprich\w*|Widerspruch|Vorzeichenfehler|Tippfehler|Druckfehler|Fehler|falsch\w*"
-          r"|uneinheitlich\w*)\b",
-    "ar": r"(?:تناقض|يتناقض|تتناقض|تعارض|يتعارض|تتعارض|خطأ|خطا|أخطاء|غير\s+صحيح|يختلف|تختلف|اختلاف)",
+    # 'error' alone is not enough: in a machine-learning course 'the training error' is ordinary content
+    "en": r"\b(?:disagree\w*|conflict\w*|contradict\w*|inconsisten\w*|sign\s+error|typo|misprint|mislabel+ed"
+          r"|incorrect(?:ly)?|(?:an?|the)\s+(?:error|mistake|slip)\s+(?:in|on)|(?:is|are|looks?|seems?)\s+wrong)\b",
+    "de": r"\b(?:widersprech\w*|widersprich\w*|Widerspruch|Vorzeichenfehler|Tippfehler|Druckfehler"
+          r"|(?:ein|einen)\s+Fehler\s+(?:in|auf|im)|(?:ist|sind|scheint)\s+falsch|uneinheitlich\w*)\b",
+    "ar": r"(?:تناقض|يتناقض|تتناقض|تعارض|يتعارض|تتعارض|خطأ\s+مطبعي|غير\s+صحيح|يختلف\s+عن|تختلف\s+عن)",
 }
 _CONFLICT_DOCS = {
     "en": r"\b(?:lecture|slides?|script|handout|notes|exercise\s+sheet|exercises?|tutorial|textbook|book|paper|exam|solution|"
@@ -209,7 +212,8 @@ META_VERB_LANG = {
 }
 META_BARE = [
     re.compile(r"\bthe\s+(?:source\s+|lecture\s+|motivation\s+|original\s+|course\s+)?slides?\b", re.I),
-    re.compile(r"\bthe\s+(?:lecture|script|handout|pdf|deck)'s\b", re.I),
+    re.compile(r"\bthe\s+(?:lecture|script|handout|pdf|deck)'s\b(?!\s+(?:figure|plot|chart|graph|diagram|screenshot|image|picture)s?\b)", re.I),
+    re.compile(r"\b(?:in|from)\s+the\s+(?:lecture|handout|script|course\s+notes)\b(?!\s+(?:hall|room|theatre)\b)", re.I),
     re.compile(r"\bsource\s+(?:example|slide|slides|text|page|figure|material)\b", re.I),
     re.compile(r"\bfrom\s+the\s+(?:slide|slides|lecture\s+slides|pdf|handout)\b", re.I),
     re.compile(r"\bon\s+page\s+\d+\b", re.I),
@@ -411,7 +415,12 @@ def find_meta_phrases(slide: dict, lang: str = "en") -> list[tuple[str, str, boo
         if isinstance(x, str):
             # blank in-lesson pointers, keeping positions, so the excerpt still comes from the original text
             masked = pointer.sub(lambda mm: " " * len(mm.group(0)), x) if pointer else x
-            masked = _mask_conflicts(masked, lang)  # a stated conflict between documents names them on purpose
+            masked = _mask_conflicts(masked, lang).replace("’", "'")  # a stated conflict names the documents on purpose
+            if lang in OWN_CASE:  # 'a new case, not from the lecture' marks the lesson's own case, as the skill asks
+                masked = OWN_CASE[lang].sub(lambda mm: " " * len(mm.group(0)), masked)
+            if lang in READ_OFF:  # 'read off the lecture's figure' says where a value comes from: allowed
+                masked = "".join(" " * len(mm.group(0)) if READ_OFF[lang].search(mm.group(0)) else mm.group(0)
+                                 for mm in re.finditer(r"\S.*?(?:[.!?؟]+(?=\s|$)|$)|\s+", masked, re.S))
             for pats, verb in groups:
                 m = next((mm for mm in (p.search(masked) for p in pats) if mm), None)
                 if m:
@@ -475,10 +484,10 @@ class _Out:
         self.items: list[Finding] = []
 
     def add(self, rule: str, why: str, i: int | None = None, field: str = "", found: str = "", fix: str = "",
-            severity: str | None = None) -> None:
+            severity: str | None = None, data=None) -> None:
         title = _slide_title(self.slides[i]) if i is not None and i < len(self.slides) and isinstance(self.slides[i], dict) else ""
         self.items.append(Finding(rule, why, slide=None if i is None else i + 1, title=title, field=field,
-                                  found=found, fix=fix, severity=severity))
+                                  found=found, fix=fix, severity=severity, data=data))
 
 
 # ---------------------------------------------------------------- visuals
@@ -1340,7 +1349,7 @@ def check_lesson(data: dict, ctx: Ctx | None = None) -> list[Finding]:
                 o.add("L-VIS-14", f"{len(caps)} captions for {n_marks} marks: the page reads captions[0] as the whole figure "
                       f"and captions[k] as mark k, so {'the extra captions are never shown' if len(caps) > n_marks + 1 else 'the marks after the last caption show only their own label and text'}",
                       i, "captions", fix=f"give {n_marks + 1} captions: one for the whole figure, then one per mark")
-            if mode == "learn" and not s.get("marks") and not str(s.get("caption") or "").strip():
+            if mode == "learn" and not s.get("marks") and not str(s.get("caption") or (s.get("captions") or [""])[0] or "").strip():
                 o.add("L-VIS-12", "a figure needs a caption or marks with text", i, "caption", fix='"caption": "What the figure shows …"')
 
         if layout in ("points", "summary", "objectives"):
@@ -1529,6 +1538,10 @@ def takeaway_repeats_title(title, takeaway, lang: str) -> str:
     return ""
 
 
+_SHORT_STOP = set("the and for are but not you its was has had can all any too one two how why who may out off yes "
+                  "die der das und ist ein mit von den dem nur hat".split())
+
+
 def _unanswered_options(pre: dict, answer_slide: dict, lang: str) -> list[str]:
     """Wrong options of an opening question that share no content word with the slide that answers it.
     Lenient on purpose. Numeric options are skipped; a symbol-only option ('Cl⁻') counts as answered when the
@@ -1546,6 +1559,12 @@ def _unanswered_options(pre: dict, answer_slide: dict, lang: str) -> list[str]:
             continue
         keys = _content_keys(opt, lang)
         sym = re.sub(r"[$\s]", "", opt)
+        if not keys:  # only short words ('It is too big'): compare those, not the wording
+            short = {w for w in re.findall(r"[^\W\d_]{3,}", opt.lower()) if w not in _SHORT_STOP}
+            if short:
+                if not short & set(re.findall(r"[^\W\d_]{3,}", text.lower())):
+                    out.append(opt)
+                continue
         if (keys and not keys & said) or (not keys and sym and sym not in flat):
             out.append(opt)
     return out
@@ -1674,11 +1693,18 @@ def _first_use(s: dict, term: str) -> tuple[str, str]:
     return "", term
 
 
+# The written-out name of an acronym, before or after it: 'Recall-Oriented Understudy for Gisting Evaluation (ROUGE)',
+# 'ROUGE (Recall-Oriented Understudy for Gisting Evaluation)'.
+_EXPANSION = re.compile(r"\b(?:[A-Z][\w]*(?:-[\w]+)*\s+(?:(?:for|of|and|the|to|in|on|with)\s+)*){1,8}\(\s*[A-Z]{2,}[\w.-]*\s*\)"
+                        r"|\b[A-Z]{2,}[\w.-]*\s*\((?:[A-Z][\w]*(?:-[\w]+)*[\s,]*(?:(?:for|of|and|the|to|in|on|with)\s+)*){2,}\)")
+
+
 def _expanded(ac: str, text: str) -> bool:
     """Whether an acronym's expansion has been given: 'full name (AC…', '**AC** = …', 'AC stands for …',
     'AC: …', or its letters spelled out in bold ('**B**eginning, **I**nside, **O**utside')."""
     a = re.escape(ac)
-    if re.search(r"(?<!\w)" + a + r"s?\s*\((?=[^)]*[a-z])", text) or re.search(r"\(\s*" + a + r"s?\b", text):
+    # 'AC (full name', also with a version glued on: 'GPT-3 (Generative Pre-trained Transformer 3)'
+    if re.search(r"(?<!\w)" + a + r"(?:-?[\w.]+)?s?\s*\((?=[^)]*[a-z])", text) or re.search(r"\(\s*" + a + r"s?\b", text):
         return True
     if re.search(r"\([^()]*[a-z][^()]*[,;]\s*" + a + r"s?\s*\)", text):  # '(a hidden Markov model, HMM)'
         return True
@@ -1731,8 +1757,8 @@ def _terms(o: _Out, slides: list[dict], visible, def_depth: str, def_rank: int, 
                 continue
             reported.add(low)
             for i, t in vis[:max(0, pos - TERM_EARLY_BY + 1)]:
-                if i not in teach or not _has_term(texts[i], term):
-                    continue
+                if i not in teach or not _has_term(_EXPANSION.sub(" ", texts[i]), term):
+                    continue  # 'Recall' inside 'Recall-Oriented Understudy … (ROUGE)' names the acronym, not the term
                 if any(_has_term(x, term) for x in (BOLD_TERM.findall(texts[i]))):
                     break  # bolded (defined) where it is first used
                 field, ctx_words = _first_use(t, term)
@@ -1949,6 +1975,63 @@ def _number_fields(s: dict) -> list[tuple[str, str]]:
     return out
 
 
+# The slide says a value is read off a figure: 'read off the header', 'read from the plot', 'the figure's σ'.
+READ_OFF = {
+    "en": re.compile(r"\bread\s+(?:\S+\s+){0,3}?off\b|\bread\s+(?:from|on)\s+(?:the|its|this|each)\s+(?:\S+\s+){0,2}?"
+                     r"(?:figure|plot|chart|graph|image|screenshot|screen|diagram|axis|axes|curve|header|picture|timeline)s?\b"
+                     r"|\b(?:shown|printed|plotted|marked|labelled|labeled)\s+(?:in|on)\s+(?:the|its|each)\s+(?:\S+['’]s\s+)?"
+                     r"(?:figure|plot|chart|graph|image|screenshot|diagram|picture|panel)s?\b"
+                     r"|\bthe\s+(?:\S+['’]s\s+)?(?:figure|plot|chart|graph|screenshot|diagram|panel)['’]s\b"
+                     r"|\b(?:from|in|on)\s+the\s+(?:\S+['’]s\s+)?(?:figure|plot|chart|graph|screenshot|diagram|picture)\b", re.I),
+    "de": re.compile(r"\babgelesen\b|\babzulesen\b|\bablesen\b|\blies\s+(?:\S+\s+){0,3}?ab\b"
+                     r"|\b(?:in|aus|auf)\s+der\s+(?:Abbildung|Grafik|Graphik|Kurve|Darstellung)\b"
+                     r"|\b(?:im|aus\s+dem|auf\s+dem)\s+(?:Diagramm|Bild|Screenshot|Plot|Schaubild)\b", re.I),
+    "ar": re.compile(r"(?:نقرأ|اقرأ|تُقرأ|تقرأ|يُقرأ|يقرأ|مقروءة|قراءة)\s+(?:\S+\s+){0,2}?(?:من|على)\s+(?:ال)?(?:شكل|رسم|مخطط|صورة|منحنى)"
+                     r"|(?:في|من|على)\s+(?:ال)?(?:شكل|رسم|مخطط|منحنى|صورة)\b"),
+}
+
+
+def _read_off_values(s: dict, lang: str) -> set[str]:
+    """Numbers in the sentences of a slide that say they are read off a figure (up to a consequence word)."""
+    pat = READ_OFF.get(lang)
+    vals: set[str] = set()
+    if not pat:
+        return vals
+    for _, text in _number_fields(s):
+        for m in _SENTENCE.finditer(text):
+            if pat.search(m.group(0)):
+                span = m.group(0)
+                cut = _CONSEQUENCE[lang].search(MATH_SEG.sub(lambda mm: "\0" * len(mm.group(0)), span))
+                for _, c in sourcetext.numbers_in(span[:cut.start()] if cut else span, lang):
+                    vals |= c
+    return vals
+
+
+def _shows_cited_page(s: dict, refs) -> bool:
+    """A figure slide whose image is the rendered page it cites ('…-p003.png', 'p008-crop.png')."""
+    if s.get("layout") != "figure" or not s.get("image"):
+        return False
+    m = re.search(r"(?:^|[-_ ])p0*(\d+)(?=[-_. ])", Path(str(s["image"])).name)
+    return bool(m) and any(int(m.group(1)) in (pages or []) for _, pages in refs)
+
+
+def _sentence_with(text: str, tok: str) -> str:
+    for m in _SENTENCE.finditer(str(text)):
+        if tok in m.group(0):
+            return excerpt(m.group(0).strip(), 40)
+    return excerpt(str(text), 40)
+
+
+def _named_version(text: str, tok: str, page: str) -> bool:
+    """A version number glued to a name ('Sonnet-3.5', 'Gemini 1.5'): a name, not a quantity, when the cited page
+    has the same name and number."""
+    flat = re.sub(r"\s+", " ", page).lower()
+    for m in re.finditer(r"(?:\b[A-Za-z][\w]*-|\b[A-Z][\w]*\s)" + re.escape(tok) + r"(?![\d.,]\d)", text):
+        if re.sub(r"\s+", " ", m.group(0)).lower() in flat:
+            return True
+    return False
+
+
 def _own_values(s: dict, lang: str) -> set[str]:
     """Inputs of the lesson's own case on this slide: numbers in a sentence that marks the case (in `given`, the
     rest of the problem statement too), and the numbers of the slide's `ownCase` line. Derived values are not
@@ -1968,8 +2051,11 @@ def _calc_values(s: dict, lang: str) -> set[str]:
     vals: set[str] = set()
     for line in s.get("calc") or []:
         ok, right, _ = calc.check_line(str(line))
-        if ok:
+        if ok and calc.RHS.match(right):
             vals |= sourcetext._canon(right.lstrip("+-"), "en")
+        elif ok:  # an expression on the right ('2/6 = 1/3'): its value, rounded as a slide would print it
+            v = abs(calc.evaluate(right))
+            vals |= {f"{v:.{k}f}".rstrip("0").rstrip(".") or "0" for k in range(0, 7)}
     for _, text in _number_fields(s):
         vals |= sourcetext.derived_numbers(text, lang)
     if s.get("layout") == "steps":
@@ -2073,28 +2159,46 @@ def _grounding(o: _Out, data: dict, slides: list[dict], ctx: Ctx, lang: str) -> 
                 if len(re.sub(r"\s", "", page)) < FIGURE_PAGE_CHARS:
                     figure_pages.append(f"p.{p}")
         stray: list[tuple[str, str]] = []
+        unread: list[dict] = []  # values the slide says it read off a figure: listed for a person to confirm
         seen_tok: set[str] = set()
+        page_blob = " ".join(texts[sid].pages.get(p, "") for sid, pages in pages_by.items() for p in pages)
+        read_off = _read_off_values(s, lang)
+        shows_page = _shows_cited_page(s, refs)
         for field, text in _number_fields(s):
             for tok, cands in sourcetext.numbers_in(text, lang):
                 if cands & pool:
                     derived |= cands  # verified here; later slides may reuse it
                     continue
-                if cands & derived or tok in seen_tok:
+                if cands & derived or tok in seen_tok or _named_version(text, tok, page_blob):
                     continue
                 seen_tok.add(tok)
+                if cands & read_off or shows_page:  # declared as read off the figure: not machine-checked
+                    derived |= cands  # later slides may reuse it; values derived from it still need calc
+                    unread.append({"slide": i + 1, "value": tok, "page": str(s.get("src") or ""),
+                                   "field": field, "sentence": _sentence_with(text, tok)})
+                    continue
                 stray.append((tok, field))
+        if unread:
+            where = ", ".join(figure_pages) or str(s.get("src") or "")
+            o.add("L-SRC-6", (f"{where} {'is a figure page' if len(figure_pages) == 1 else 'are figure pages'}; " if figure_pages else "")
+                  + f"{len(unread)} value(s) read off a figure on {where} are not machine-checked", i, unread[0]["field"],
+                  ", ".join(f"{u['value']} ({u['field']})" for u in unread[:6]),
+                  "confirm each against the page image (listed under unchecked); values derived from them still need calc",
+                  data=unread)
         if not stray:
             continue
         found = ", ".join(f"{tok} ({field})" for tok, field in stray[:6])
         if figure_pages:
             o.add("L-SRC-6", f"{', '.join(figure_pages)} {'is a figure page' if len(figure_pages) == 1 else 'are figure pages'}; "
                   "numbers read from its image cannot be checked", i, stray[0][1], found,
-                  'check these against the page image; computed values can go in "calc": ["<expression> = <value>"]')
+                  'say in the sentence that the values are read off the figure (they are then listed for a reviewer to '
+                  'confirm); computed values go in "calc": ["<expression> = <value>"]', severity="warning")
         else:
             o.add("L-SRC-4", "not on the cited pages and not produced by a shown computation", i, stray[0][1], found,
                   'take the value from the cited page, or record how it was computed: "calc": ["<expression> = <value>"]; '
                   'for the lesson\'s own case, mark it in the sentence that gives its numbers ("A new case, not from your notes: …") '
-                  'or name its given numbers in "ownCase"')
+                  'or name its given numbers in "ownCase"; for a value read off a figure, say so in its sentence '
+                  '("read off the figure on p.N: …")')
 
 
 # ---------------------------------------------------------------- maths typesetting

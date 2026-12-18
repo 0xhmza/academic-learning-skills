@@ -10,6 +10,7 @@ import re
 
 ERROR = "error"
 WARNING = "warning"
+INFO = "info"  # nothing to fix, but a person should confirm it (values read off a figure); never counted as a warning
 
 # id: (default severity, one-line meaning). Lesson rules start with L-; other kinds use their own prefix.
 RULES: dict[str, tuple[str, str]] = {
@@ -47,7 +48,7 @@ RULES: dict[str, tuple[str, str]] = {
     "L-SRC-2": (WARNING, "quote not found on the cited pages (nearest match shown)"),
     "L-SRC-4": (WARNING, "numbers appear nowhere on the cited pages, no shown computation (steps, calc) produces them, and they are not the inputs of a marked own case (its marking sentence, given, ownCase)"),
     "L-SRC-5": (WARNING, "the only extracted text in reach was used for the lesson's one source; name it in sources[].text"),
-    "L-SRC-6": (WARNING, "a cited page has almost no extractable text (a figure page); its numbers cannot be checked"),
+    "L-SRC-6": (INFO, "values the slide says it reads off a figure (or a figure slide showing the cited page) are not machine-checked; they are listed under unchecked for a reviewer. A warning when a cited figure page's numbers are used without saying so"),
     "L-CALC-1": (ERROR, "a calc line is not valid arithmetic, or its left side does not give its right side"),
     # lesson: coverage ledger
     "L-COV-1": (ERROR, "a declared page is neither cited by any slide nor listed as skipped (whole-lesson)"),
@@ -127,7 +128,7 @@ RULES: dict[str, tuple[str, str]] = {
     "L-VIS-13": (WARNING, "a '-id' step token does nothing: steps accumulate, so a part cannot be removed"),
     "L-VIS-14": (WARNING, "figure captions are neither one per mark nor one for the figure plus one per mark"),
     "L-TAB-1": (ERROR, "table row has the wrong number of cells"),
-    "L-IMG-1": (ERROR, "figure image file missing or of an unsupported type (build only)"),
+    "L-IMG-1": (ERROR, "figure image file missing or of an unsupported type (build), or it did not load in the browser (render check)"),
     "L-IMG-2": (WARNING, "figure image larger than 1.5 MB (build only)"),
     # rendered page (als.py measure, and build when a browser is found): measured at a 1280x800 window
     "R-OVF-1": (WARNING, "a table or code box scrolls sideways (an error when a display formula is cut off); a slide taller than the window is info only"),
@@ -168,10 +169,10 @@ def around(text: str, start: int, end: int, words: int = FOUND_WORDS) -> str:
 
 
 class Finding:
-    __slots__ = ("rule", "severity", "slide", "title", "field", "found", "why", "fix")
+    __slots__ = ("rule", "severity", "slide", "title", "field", "found", "why", "fix", "data")
 
     def __init__(self, rule: str, why: str, *, slide: int | None = None, title: str = "", field: str = "",
-                 found: str = "", fix: str = "", severity: str | None = None):
+                 found: str = "", fix: str = "", severity: str | None = None, data=None):
         if rule not in RULES:
             raise KeyError(f"unregistered rule id {rule}")
         self.rule = rule
@@ -182,10 +183,15 @@ class Finding:
         self.found = found
         self.why = why
         self.fix = fix
+        self.data = data  # structured detail for --json (L-SRC-6: the unchecked values)
 
     @property
     def is_error(self) -> bool:
         return self.severity == ERROR
+
+    @property
+    def is_info(self) -> bool:
+        return self.severity == INFO
 
     def as_dict(self) -> dict:
         return {"rule": self.rule, "slide": self.slide, "title": self.title, "field": self.field,
@@ -193,7 +199,7 @@ class Finding:
 
     def line(self) -> str:
         """The message without its slide header, for grouped output."""
-        mark = "E" if self.is_error else "W"
+        mark = "E" if self.is_error else "i" if self.is_info else "W"
         head = f"{mark} {self.rule}"
         if self.field:
             head += f" {self.field}"
@@ -218,7 +224,19 @@ class Finding:
 
 
 def split(findings: list[Finding]) -> tuple[list[Finding], list[Finding]]:
+    """(errors, the rest). Info findings stay with the warnings; `infos` separates them for output."""
     return [f for f in findings if f.is_error], [f for f in findings if not f.is_error]
+
+
+def infos(findings: list) -> tuple[list, list]:
+    """(warnings, info findings) of a warnings list; plain strings count as warnings."""
+    return [f for f in findings if not getattr(f, "is_info", False)], [f for f in findings if getattr(f, "is_info", False)]
+
+
+def unchecked(findings: list) -> list[dict]:
+    """The values a reviewer must confirm by eye: slide, value, page, sentence (from L-SRC-6 info findings)."""
+    return [{k: u[k] for k in ("slide", "value", "page", "sentence")} for f in findings
+            if getattr(f, "is_info", False) for u in (f.data or [])]
 
 
 def grouped(findings: list[Finding], indent: str = "  ") -> list[str]:

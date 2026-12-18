@@ -35,7 +35,8 @@ command) to use a workspace other than `$ALS_HOME` or `./study`.
 | `ALS new <kind> <out.json> --title T --module id --subject S` | Copy a valid starter (deck, lesson, quiz, exam, sheet, events) |
 | `ALS new lesson <out.json> … --outline "title,pre,points,steps,check,pitfall,summary" --source "L3=sources/L03.pdf" [--mode learn\|revise\|present --strict-only --lang de --subtitle S]` | Lesson skeleton with one slide per named layout; the envelope carries no `depth` or `explain` (the mode sets them) and no subtitle unless `--subtitle` is given; sourced slides get an empty `src` to fill in; `pre` is an opening guess (a check with `"pre": true`) and the first later `steps` slide gets `resolves`; each `--source` gets a `coverage` entry whose `pages` you fill in. `section` tokens are numbered in order and cost no budget; with more than 10 teaching tokens and no `section`, a one-line hint goes to stderr. Each `steps`/`pitfall` gets an id listed in the `tests` of the next check or recall. Mode, strict_only and lang default to `ALS settings` |
 | `ALS settings [key=value …] [--module id] [--json]` | Show the 3 lesson settings that apply (module, then profile, then default); with `key=value`, save them to `profile.md` or the module's `module.md`. Keys: `mode` (`learn`/`revise`/`present`), `strict_only` (`off`/`on`), `lang` |
-| `ALS extract <pdf\|ipynb…> [--module id \| -o dir] [--pages 1-20] [--images thin\|all] [--images-only] [--dpi N] [--toc] [--keep-builds] [--layout]` | Page-numbered text (`=== <name> p.N ===`) for citing; reports pages without text and merges build-up slides. With `--pages` and an existing text file, only those pages are replaced and the rest are kept. `--images` renders pages as PNG (`thin` = pages without text, `all` = every page of `--pages`), 1600 px on the long side unless `--dpi` sets the resolution; `--images-only` renders (default `all`) without touching the text. Needs Poppler, `pypdf` or `pymupdf`. A Jupyter notebook (`.ipynb`, standard library only) gives one page per cell: markdown and code as text, saved outputs after `[output]` (images marked, not extracted); cite cell N as `p.N`; `--module` copies it like a PDF; no page images |
+| `ALS extract <pdf\|ipynb…> [--module id \| -o dir] [--pages 1-20] [--images thin\|all] [--images-only] [--images-dir DIR] [--dpi N] [--toc] [--keep-builds] [--layout]` | Page-numbered text (`=== <name> p.N ===`) for citing; reports pages without text and merges build-up slides (a page whose whole text, numbers included, starts the next page's longer text; two pages with the same text are both kept, since what differs is in their images). With `--pages` and an existing text file, only those pages are replaced and the rest are kept. `--images` renders pages as PNG (`thin` = pages without text, `all` = every page of `--pages`), 1600 px on the long side unless `--dpi` sets the resolution; `--images-only` renders (default `all`) without touching the text; build-up pages get no image. `--images-dir DIR` writes the images there instead of beside the text: give each lesson its own folder, so parallel runs do not overwrite each other's files. Needs Poppler, `pypdf` or `pymupdf`. A Jupyter notebook (`.ipynb`, standard library only) gives one page per cell: markdown and code as text, saved outputs after `[output]` (images marked, not extracted); cite cell N as `p.N`; `--module` copies it like a PDF; no page images |
+| `ALS pages <name-or-txt> <range> [--module id]` | Print only those pages of an extracted text, with their `=== <name> p.N ===` markers (`ALS pages slides-mlps-multilayer-FNNs 12-18 --module dl`): read the range a lesson covers, not the whole lecture. The name is the PDF's stem, looked up in `modules/<id>/sources/text`, then every module, then `extract/`; a path to the .txt also works. Pages merged as build-ups are named on stderr |
 | `ALS validate <files…> [--json] [--partial] [--text-dir D]` | Schema + semantic checks (rules below). Folders and quoted globs (`"data/lesson-*.json"`) are expanded |
 | `ALS build <files…> [-o out.html] [--no-due] [--json] [--partial] [--text-dir D]` | Validate, then build self-contained HTML. Files in `modules/<id>/data/` build to `modules/<id>/out/`. Folders and quoted globs are expanded. On success stdout is two lines: the absolute output path and the counts (`lesson: 15 slides, 3 checks, 2 warnings`); warning details go to stderr |
 | `ALS outline <lesson.json> [--all]` | Read-only text view, one block per slide: layout, title, `src`, ids, `pre`/`resolves`/`tests` links, position in the retrieval sequence, `tested:` on each teaching slide (the later items whose `tests` name it, or `predict` for its own rows; `none` if nothing practises it), new terms, and the text visible at default depth (`--all` adds hidden slides and rows). For reviewing or grading a lesson without the page |
@@ -59,7 +60,7 @@ not repeated for dark mode.
 FAIL lesson-attn.html: 1 error(s), 1 warning(s)
   slide 4 "Three learned projections split X into Queries"
     E R-OVL-1 step 3 q>s / k>s "dot" over "dot": two labels in the drawing overlap. Fix: shorten the edge label, or give that edge a "curve" (or a node an "at") so the labels separate
-render check: light: 18 slides, 62 steps checked in 2.1 s
+render check: light: 18 slides, 62 steps checked at 1280x800 in 2.1 s
 ```
 
 - `ALS build` runs the same check (light mode) after a lesson builds, when a browser is found, and adds its
@@ -111,7 +112,15 @@ The status line and errors go to stdout, grouped by slide; warnings go to stderr
 prints one object per file (a list for several files): `{"file", "ok", "out" (build only), "slides",
 "errors": [...], "warnings": [...]}`. `slides` maps each slide number with a finding to its title once; each
 finding is one line `{"rule", "slide", "field", "found", "why", "fix"}` carrying only the fields it has
-(`slide` is 1-based, `null` for the lesson as a whole). Hand this output to a reviewer as it is.
+(`slide` is 1-based, `null` for the lesson as a whole). `"unchecked": [{"slide", "value", "page", "sentence"}]`
+lists the values the lesson says it read off a figure (`L-SRC-6`, info): the validator cannot check them, so a
+reviewer confirms each against the page image; without `--json` they are listed after the warnings and counted
+as "unchecked value(s)", not as warnings. Hand this output to a reviewer as it is.
+
+Slide numbers in every message are positions in the data file's `slides` list (1-based), the same as the
+outline's `[N]`; with `deep` slides in a lesson they can differ from the page's numbering at the default depth.
+`ALS measure`, `ALS shot` and `ALS build` resolve a `modules/<id>/…` path against the workspace (`--home`) the
+same way.
 
 - All schema errors and all semantic errors are reported in one run; slides with schema errors are still
   checked by the semantic rules where possible.
@@ -159,20 +168,20 @@ E = error (blocks the build), W = warning. Lesson rules start with `L-`; most te
 | `L-SRC-0` | W | no extracted text found, so grounding cannot be verified (once per lesson) |
 | `L-SRC-1` | E | src cites a page that is not in the extracted text (a warning when the text file was guessed) |
 | `L-SRC-2` | W | quote not found on the cited pages (nearest match shown) |
-| `L-SRC-4` | W | numbers appear nowhere on the cited pages and no shown computation (steps, calc) produces them. Not flagged: the inputs of the lesson's own case, i.e. numbers in the sentence that marks it ("A new case, not from your notes: …", up to a consequence word such as "so"; en, de, ar), the rest of a `given` that marks it, and the numbers of the slide's `ownCase` line (these count on later slides too); `bridge`, `intuition` and `"grounded": false` slides; index pairs after a name (`S[2,2]`, `A(1,3)`) |
+| `L-SRC-4` | W | numbers appear nowhere on the cited pages and no shown computation (steps, calc) produces them. Not flagged: the inputs of the lesson's own case, i.e. numbers in the sentence that marks it ("A new case, not from your notes: …", up to a consequence word such as "so"; en, de, ar), the rest of a `given` that marks it, and the numbers of the slide's `ownCase` line (these count on later slides too); `bridge`, `intuition` and `"grounded": false` slides; index pairs after a name (`S[2,2]`, `A(1,3)`); a pair of whole numbers in brackets in maths (`$(1,1)$`); a version glued to a name ('Sonnet-3.5', 'Gemini 1.5') when the cited page has the same name and number. Page text that splits thousands ('60, 000') matches '60 000' and '60000' |
 | `L-SRC-5` | W | the only extracted text in reach was used for the lesson's one source; name it in sources[].text |
-| `L-SRC-6` | W | a cited page has almost no extractable text (a figure page); its numbers cannot be checked |
-| `L-CALC-1` | E | a calc line is not valid arithmetic, or its left side does not give its right side |
+| `L-SRC-6` | I | values the slide says it reads off a figure are not machine-checked: a sentence saying so ("read off the figure on p.6: …", "read from the plot", "the figure's σ", "shown in the screenshot"; German "abgelesen", "aus der Abbildung"; Arabic "نقرأ من الشكل"), up to a consequence word, or a `figure` slide whose `image` is the rendered page it cites (`…-p006.png`). Listed under `unchecked`, carried to later slides; values derived from them still need calc. A warning (W) when a cited page has almost no extractable text (a figure page) and the slide uses its numbers without saying they are read off it |
+| `L-CALC-1` | E | a calc line is not valid arithmetic, or its left side does not give its right side. Both sides may be expressions (`2/6 = 1/3`, `2^10 = 1024`, `10^40 = 1e40`); a number on the right is compared to its printed precision, an expression to 1e-9. Allowed: numbers, `+ - * / ^ **`, parentheses, `pi`, `e`, and `sqrt exp log ln log2 log10 sin cos tan tanh erf normcdf floor ceil abs min max round comb factorial` (`round(x, n)`; `normcdf` = standard normal CDF; `comb`, `factorial` take whole numbers up to 1000) |
 | `L-COV-1` | E | a declared page is neither cited by any slide nor listed as skipped (whole-lesson) |
 | `L-COV-2` | W | source-based learn/revise lesson without a coverage ledger (whole-lesson) |
-| `L-COV-3` | W | cited pages cluster at the end of the declared range (whole-lesson) |
+| `L-COV-3` | W | cited pages cluster at the end of the declared range: more than 60 % of citations in its last third, with at least 9 open pages and 4 citing slides (whole-lesson) |
 | `L-COV-4` | E | coverage entry names an unknown source or an unreadable or out-of-range page list |
 | `L-ID-1` | E | two slides share an id |
 | `L-PRE-1` | E | pre question needs an id and exactly one later slide that resolves it |
 | `L-PRE-2` | E | resolves names no earlier pre question |
 | `L-PRE-3` | E | the slide that resolves a pre question is hidden at default depth |
 | `L-PRE-4` | E | pre is only allowed on check and recall slides |
-| `L-PRE-5` | W | the slide that answers an opening question shares no content word with one of its wrong options |
+| `L-PRE-5` | W | the slide that answers an opening question shares no content word with one of its wrong options (an option of short words only is compared by its words of three letters or more, not verbatim) |
 | `L-TST-1` | E | tests names a slide that is unknown, later, or hidden at default depth |
 | `L-TST-2` | W | a pitfall or worked example (steps with a result) is never practised: no later item lists it in tests and no row has predict (whole-lesson; only when the lesson has checks or tests) |
 | `L-QZ-1` | E | answer index out of range |
@@ -209,12 +218,12 @@ E = error (blocks the build), W = warning. Lesson rules start with `L-`; most te
 | `L-RET-1` | W | more than 6 teaching slides in a row without check or recall (whole-lesson) |
 | `L-RET-2` | W | no check or recall before the summary (whole-lesson) |
 | `L-RET-3` | W | a computed worked example (steps with math) is followed by a new idea before any learner turn (whole-lesson) |
-| `L-TERM-1` | W | a term is used two or more slides before the slide that defines it |
-| `L-TERM-2` | W | an acronym is used without its expansion |
+| `L-TERM-1` | W | a term is used two or more slides before the slide that defines it (a word inside an acronym's written-out name, 'Recall-Oriented Understudy … (ROUGE)', is not a use) |
+| `L-TERM-2` | W | an acronym is used without its expansion ('full name (GPT-3)' and 'GPT-3 (Generative Pre-trained Transformer 3)' both count) |
 | `L-TERM-3` | E | a visible objectives/summary/check uses a term introduced only on a hidden slide |
 | `L-TERM-4` | W | the title slide's subtitle, the objectives or an opening (`pre`) question or its options use a term that a later slide defines (a definition slide's term, or a bolded term in a defining sentence); the lesson title is exempt, and a term in brackets after plain words passes (learn, revise) |
 | `L-META-1` | E | narrates the source with a reporting verb ('the lecture mentions…'); a sentence stating a conflict or an error in the material (an error word, or two documents set against each other: "the lecture labels this overfitting; the exercise sheet calls it underfitting") is allowed, for L-META-2 too |
-| `L-META-2` | W | refers to the source document instead of teaching ('the slide', 'on page 3') |
+| `L-META-2` | W | refers to the source document instead of teaching ('the slide', 'on page 3', 'in the lecture', "the lecture's table"); allowed: pointers inside the lesson ('the next slide', 'the slide about the choice of tau'), "the lecture's figure", and a sentence saying a value is read off a figure |
 | `L-VIS-1` | E | a step names an id that is not in the visual |
 | `L-VIS-2` | E | captions do not match the steps (an error in learn, else a warning) |
 | `L-VIS-3` | E | component data problem (ids, labels, expressions) |
@@ -230,7 +239,7 @@ E = error (blocks the build), W = warning. Lesson rules start with `L-`; most te
 | `L-VIS-13` | W | a '-id' step token does nothing: steps accumulate, so a part cannot be removed |
 | `L-VIS-14` | W | figure captions are neither one per mark nor one for the figure plus one per mark |
 | `L-TAB-1` | E | table row has the wrong number of cells |
-| `L-IMG-1` | E | figure image file missing or of an unsupported type (build only) |
+| `L-IMG-1` | E | figure image file missing or of an unsupported type (build), or it did not load in the browser (render check) |
 | `L-IMG-2` | W | figure image larger than 1.5 MB (build only) |
 | `R-OVF-1` | W | a table or code box scrolls sideways, or the page itself is wider than the window (an error when a display formula is cut off even after it wraps at its operators and shrinks to half size). Slides taller than the window are info only (`ALS measure --verbose`), never a warning |
 | `R-OVL-1` | E | two labels in a drawing overlap; a label lies over a node's box or spills out of its own node (found text "… spills out of <node>"); or an edge passes through the box of a node that is not one of its ends |

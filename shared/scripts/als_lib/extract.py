@@ -94,18 +94,30 @@ def clean(text: str) -> str:
 _FOOTER = re.compile(r"^\s*(\d+\s*(/|of|von)\s*\d+|\d+)\s*$", re.I)
 
 
-def _core(text: str) -> str:
-    """Page text without page-number lines, whitespace collapsed: used to spot build-up slides."""
-    return " ".join(ln.strip() for ln in text.split("\n") if ln.strip() and not _FOOTER.match(ln))
+def _lines(text: str) -> list[str]:
+    return [ln.strip() for ln in text.split("\n") if ln.strip()]
+
+
+def _cores(a: str, b: str) -> tuple[str, str]:
+    """Two neighbouring pages' text with their page numbers removed, whitespace collapsed: a first or last line that
+    is a page number on both pages and differs between them ('5' / '6', '4 of 7' / '5 of 7'). Every other line,
+    numbers included (a matrix entry), is content."""
+    la, lb = _lines(a), _lines(b)
+    for k in (0, -1):
+        if la and lb and _FOOTER.match(la[k]) and _FOOTER.match(lb[k]) and la[k] != lb[k]:
+            del la[k]
+            del lb[k]
+    return " ".join(la), " ".join(lb)
 
 
 def build_ups(pages: list[str]) -> dict[int, int]:
-    """Map page -> the later page that contains it, for slides that only add to the previous one."""
-    cores = [_core(p) for p in pages]
+    """Map page -> the later page that contains it, for slides that only add text to the previous one: the page's
+    whole text, numbers included, starts the next page's longer text. Two pages with the same text are both kept:
+    what differs is in their images (a figure built up step by step), which the text cannot show."""
     out: dict[int, int] = {}
     for i in range(len(pages) - 2, -1, -1):
-        a, b = cores[i], cores[i + 1]
-        if a and len(b) >= len(a) and b.startswith(a):
+        a, b = _cores(pages[i], pages[i + 1])
+        if a and len(b) > len(a) and b.startswith(a):
             out[i + 1] = out.get(i + 2, i + 2)
     return out
 
@@ -201,12 +213,13 @@ def is_notebook(path: Path) -> bool:
 
 
 def extract(pdf: Path, out_dir: Path, pages: str | None = None, images: str = "none", dpi: int | None = None,
-            keep_builds: bool = False, layout: bool = False, text: bool = True) -> dict:
+            keep_builds: bool = False, layout: bool = False, text: bool = True, images_dir: Path | None = None) -> dict:
     """Write <out_dir>/<stem>.txt with `=== <stem> p.N ===` headers and return a report.
 
     With `pages` and an existing text file, only those pages are replaced; the other pages are kept, so
     re-running for a few pages (e.g. to render their images) never shrinks the text. `text=False` only
-    renders images.
+    renders images, into `images_dir` when given (else beside the text). Build-up pages get no image: their
+    content is on the page that replaces them.
     """
     pdf = Path(pdf)
     if not pdf.is_file():
@@ -246,7 +259,8 @@ def extract(pdf: Path, out_dir: Path, pages: str | None = None, images: str = "n
         target.write_text("\n".join(blocks[n] for n in sorted(blocks)), encoding="utf-8")
     shots: dict[int, Path] = {}
     if images != "none" and not notebook:
-        shots = render_pages(pdf, wanted if images == "all" else thin, out_dir, dpi)
+        pick = [n for n in (wanted if images == "all" else thin) if n not in dropped]
+        shots = render_pages(pdf, pick, Path(images_dir) if images_dir else out_dir, dpi)
     return {
         "pdf": str(pdf), "text": target if text or target.exists() else None, "text_written": text, "kept": kept,
         "engine": engine, "pages": len(texts), "written": len(toc) if text else 0,

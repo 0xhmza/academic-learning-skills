@@ -1461,7 +1461,7 @@ window.ALS_I18N = {
   function balance(s, open, close) { return s.split(open).length - s.split(close).length; }
 
   var ATOM = "(?:\\d+(?:[.,]\\d+)?%?|\\d*[A-Za-z](?:'{1,2})?(?:[_^](?:\\{[^{}\\s]{1,8}\\}|[A-Za-z0-9]))*(?:\\([^()\\s]{0,14}\\))?)";
-  var EXPR = '-?' + ATOM + '(?:\\s?[+\\-*/]\\s?' + ATOM + ')*';
+  var EXPR = '-?' + ATOM + '(?:\\s?[+\\-*/\u00b7]\\s?' + ATOM + ')*';
   var EQ_RE = new RegExp('(^|[\\s(\\[,;:*])(' + EXPR + '(?:\\s?(?:<=|>=|!=|=|<|>)\\s?' + EXPR + ')+)(?=$|[\\s)\\],;:.!?*])', 'g');
   var POW_RE = /^\(?(?:\d+(?:\.\d+)?)?[A-Za-z]{0,2}(?:[_^](?:\{[^{}]{1,12}\}|-?\d{1,3}|[A-Za-z]))+\)?$/;
   var NUM_RE = /(^|[\s(\[=:,;*])(-?\d+(?:[.,]\d+)?%?)(?=$|[\s)\],;:.!?*])/g;
@@ -1501,6 +1501,7 @@ window.ALS_I18N = {
     if (ION.test(body) || isUnit(body, prev)) return 'X';
     if (CHEM.test(body) && /[\u2080-\u2089]/.test(body)) return 'C';
     if (/^\u2212\d+(?:[.,]\d+)?%?$/.test(body)) return 'N'; // "\u221289" in "\u221289 mV" is a number, not maths on its own
+    if (body === '\u00b7' || body === '\u2022') return 'O'; // a lone middle dot or bullet separates ("B-LOC · O · O"); "a · b = c" is still an equation
     if ((UNI_RE.test(body.normalize('NFD')) && !wordy(body)) || POW_RE.test(body)) return 'M';
     if (OP_TOK.test(body)) return 'O';
     if (NUM_TOK.test(body)) return 'N';
@@ -1510,7 +1511,7 @@ window.ALS_I18N = {
 
   function autoMath(s, hold, hadMath) {
     var found = hadMath;
-    function put(tex) { found = true; return hold(mathSpan(tex, false)); }
+    function put(tex) { found = true; return hold(mathSpan(tex, false).replace('class="als-math"', 'class="als-math als-math-auto"')); } // marked for the render check
     // rules 1 and 2: the longest run of maths-like tokens around at least one unmistakable one
     var parts = s.split(/(\s+)/), out = [], i = 0;
     while (i < parts.length) {
@@ -1527,6 +1528,8 @@ window.ALS_I18N = {
         if (k === 'C' || /[.;:!?"'”’»›؛؟]/.test(p.post) || /\n/.test(parts[j - 1] || '')) break;
       }
       var n = kinds.length;
+      /* a letter right before a number, with no operator between, is a word ("A 255 × 255 image"), not a factor */
+      if (n > 1 && kinds[0] === 'V' && kinds[1] === 'N' && /^[A-Za-z]$/.test(peel(tok).body)) n = 0;
       while (n > 0 && kinds[n - 1] === 'O') n--;                    // no trailing operator
       var lead = kinds[0] === 'O' && !(tok === '-' && n > 1);       // no leading operator, except a minus sign
       if (!lead && n > 0 && kinds.slice(0, n).some(function (x) { return x === 'M' || x === 'C'; })) {
@@ -1746,6 +1749,9 @@ window.ALS_I18N = {
   };
   var fitTimer;
   window.addEventListener('resize', function () { clearTimeout(fitTimer); fitTimer = setTimeout(function () { ALS.fitMath(document); }, 150); });
+  /* KaTeX loads some fonts only when a formula first needs them (\big, large operators): a formula fitted before
+     its font arrived is wider afterwards, so it is fitted again */
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', function () { ALS.fitMath(document); });
 
   ALS.loadKatex = function () {
     if (ALS._katexLoading || window.katex) return;

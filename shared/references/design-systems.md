@@ -169,7 +169,12 @@ so labels are not scaled below 14px. The page gives every drawing `role="img"`, 
 - **figure mark chips** show the mark's `label` outside its box, so they never cover what it marks: just above
   the top edge, flush with its start; just below when there is no room above (within the image, off other
   chips and boxes); then the same at the end edge; only then inside the box (top, then bottom). A chip shows its
-  number if no spot is free (the label stays in the caption and the tooltip).
+  number if no spot is free (the label stays in the caption and the tooltip). A label is rich inline text, so
+  `"$w^*$"` is typeset (chips are placed again once the maths library has loaded).
+- **render check and images**: the check measures one slide at a time, after every image on it has loaded and
+  decoded on the element itself and two frames have laid it out; an image that never loads is `L-IMG-1` and its
+  chips are not measured. It runs at exactly 1280×800 (a DevTools session; the summary line names the size, and
+  a run at another size says so).
 - **figure key**: a chip that can only show its number gets a line under the figure ("2 axon hillock"),
   shown while its mark is on screen (all lines on paper).
 - **dark mode figures**: a lecturer image sits on `--bg-sunken` and is dimmed (`brightness(.8)`), so a white or
@@ -182,7 +187,14 @@ so labels are not scaled below 14px. The page gives every drawing `role="img"`, 
 - **plots**: tick numbers use the interface font (`d-tick`); curves are masked where a tick number sits; a
   point label takes the corner round its point with the least in the way (the edge, tick numbers and labels
   already placed for earlier points count most, then another point's dot, a curve under its halo least), so
-  two close points label opposite corners; the y-axis title sits above the top of its axis.
+  two close points label opposite corners; the y-axis title sits above the top of its axis. Axes go through 0
+  unless a curve, point or scatter mark would run through that axis's tick numbers, then that axis moves to the
+  edge (`"axes": "zero" | "edge"` decides it); the tick number where the other axis crosses is left out. Every
+  curve gets its own colour (an authored style that repeats moves on to an unused colour). The render check
+  reports a curve or point that still runs through a tick number (`R-OVL-1`).
+- **grids**: a column label gets its typeset width plus a gap (maths adds the space around `=`, `+` …); a number
+  cell is shown in its shortest form, a string as written (`"0.240"`), and `heat` reads numeric strings. Labels
+  side by side with no gap are `R-OVL-1` (`"… touches …"`).
 - **layers**: units grow to hold their labels (radius 15 up to 30, rows and columns spaced to match), so
   `"$x_1 = 1$"` fits; a longer label spills out of its circle and the render check reports it (`R-OVL-1`,
   `"… spills out of L2"`, for any label written inside its own node's circle or box).
@@ -192,6 +204,10 @@ so labels are not scaled below 14px. The page gives every drawing `role="img"`, 
 - **raw TeX** left in visible text (a `$…$` pair, half a formula such as `$f_{out}(1`, or a command such as
   `\alpha` outside the dollars), in prose or drawing labels, is `R-MATH-1`; code and typeset maths are skipped.
   Text inside `"svg"` is never typeset, so there it asks for Unicode.
+- **automatic maths** leaves a letter before a number ("A 255 × 255 image": only `255 × 255` is maths) and a
+  lone middle dot between tags ("B-LOC · O · O") as text; a middle dot in an equation (`w · x + b > 0`) is still
+  maths. Automatic maths carries the class `als-math-auto`, and the render check reports one that holds an
+  article or a capitalised word (`R-MATH-1`).
 - **inline code** is set at 0.94 em of the text around it; the size rule judges that text, which the lesson can
   change, not the code.
 - **drawing labels** render the caption marks `**bold**`, `*italic*` and `_italic_` (as tspans); hand-drawn

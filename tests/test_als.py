@@ -2222,6 +2222,158 @@ class TestPilotFixes(TempWS):
         self.assertIn("0.2", sourcetext.source_numbers(text))
 
 
+class TestCourseFixes(TempWS):
+    """Faults reported by 33 course lessons: figure values, number matching, calc, paths, extract, rule faults."""
+
+    def cli(self, *args):
+        import contextlib
+        import io
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = als.main(list(args))
+        return rc, out.getvalue(), err.getvalue()
+
+    def lesson_with_page(self, *slides, page="Results of both learners are discussed on this page in words.", **env):
+        mod = self.ws / "modules" / "m"
+        (mod / "data").mkdir(parents=True, exist_ok=True)
+        (mod / "sources" / "text").mkdir(parents=True, exist_ok=True)
+        (mod / "sources" / "text" / "L01.txt").write_text(f"=== L01 p.1 ===\n{page}\n\n=== L01 p.2 ===\nPage two continues the discussion in plain words only.\n",
+                                                         encoding="utf-8")
+        path = mod / "data" / "lesson.json"
+        path.write_text(json.dumps(mini(*slides, module="m", **env), ensure_ascii=False), encoding="utf-8")
+        return path
+
+    def findings(self, path):
+        from als_lib.validate import check_file
+        errs, warns = check_file(path, partial=True)
+        return errs + warns
+
+    def test_values_read_off_a_figure_are_listed_not_accepted(self):
+        read = teach("The left learner overfits", explain="Read off the figure on p.1: training error 0.010 and test "
+                     "error 0.240, so the gap is large.")
+        path = self.lesson_with_page(read)
+        got = {f.rule: f for f in self.findings(path)}
+        self.assertNotIn("L-SRC-4", got)
+        self.assertTrue(got["L-SRC-6"].is_info)
+        rc, out, _ = self.cli("validate", "--json", "--partial", str(path), "--home", str(self.ws))
+        res = json.loads(out)
+        self.assertEqual(res["warnings"], [])
+        self.assertEqual([(u["slide"], u["value"], u["page"]) for u in res["unchecked"]], [(1, "0.010", "L1 p.1"), (1, "0.240", "L1 p.1")])
+        self.assertIn("Read off the figure", res["unchecked"][0]["sentence"])
+        rc, out, err = self.cli("validate", "--partial", str(path), "--home", str(self.ws))
+        self.assertIn("0 warning(s), 2 unchecked value(s)", out)
+        self.assertIn("slide 1 0.010 (L1 p.1)", err)
+        # the same values without the declaration are an ordinary L-SRC-4; a value derived from read ones needs calc
+        plain = teach("The left learner overfits", explain="Training error is 0.010 and test error 0.240.")
+        self.assertIn("L-SRC-4", [f.rule for f in self.findings(self.lesson_with_page(plain))])
+        derived = teach("The gap", explain="The gap between the two errors is 0.230.")
+        rules_ = [(f.rule, f.found) for f in self.findings(self.lesson_with_page(read, derived))]
+        self.assertIn(("L-SRC-4", "0.230 (explain)"), rules_)
+        derived["calc"] = ["0.240 - 0.010 = 0.230"]
+        self.assertNotIn("L-SRC-4", [f.rule for f in self.findings(self.lesson_with_page(read, derived))])
+        # German and Arabic declarations; a figure slide that shows the cited page
+        de = teach("Fehlerraten", explain="Aus der Abbildung abgelesen: Trainingsfehler 0,010.")
+        self.assertNotIn("L-SRC-4", [f.rule for f in self.findings(self.lesson_with_page(de, lang="de"))])
+        ar = teach("نسب الخطأ", explain="نقرأ من الشكل أن خطأ التدريب 0.010.")
+        self.assertNotIn("L-SRC-4", [f.rule for f in self.findings(self.lesson_with_page(ar, lang="ar"))])
+        fig = {"layout": "figure", "title": "The two learners", "image": "img/L01-p001.png", "alt": "Two panels.",
+               "caption": "Training error 0.010 on the left.", "explain": "Compare the two panels.", "src": "L1 p.1"}
+        got = {f.rule: f for f in self.findings(self.lesson_with_page(fig))}
+        self.assertTrue("L-SRC-6" in got and got["L-SRC-6"].is_info and "L-SRC-4" not in got)
+        fig["src"] = "L1 p.2"  # the image is page 1, the slide cites page 2: not declared
+        self.assertIn("L-SRC-4", [f.rule for f in self.findings(self.lesson_with_page(fig))])
+
+    def test_meta_wordings(self):
+        from als_lib.lessoncheck import find_meta_phrases as meta
+        for text in ("Read off the figure: the error is 0.2.", "The lecture's figure shows two curves.",
+                     "Go back to the slide about the choice of tau.", "A new case, not from the lecture: $x = 2$.",
+                     "The lecture shows the training error falls; the exercise sheet contradicts it."):
+            self.assertEqual(meta({"explain": "First sentence. " + text}), [], text)
+        for text in ("This is the first generation task in the lecture.", "Compare with the values in the lecture's table.",
+                     "Compare with the values in the lecture’s table.", "The lecture shows the training error falls."):
+            self.assertTrue(meta({"explain": "First sentence. " + text}), text)
+
+    def test_number_matching(self):
+        from als_lib import sourcetext
+        self.assertIn("60000", sourcetext.source_numbers("MNIST has 60, 000 training images"))
+        self.assertEqual(sourcetext.numbers_in("the point $(1,1)$ and $[0,1]$", "de"), [])
+        self.assertEqual([t for t, _ in sourcetext.numbers_in("ein Wert von 1,5", "de")], ["1,5"])
+        named = teach("Recent models", explain="Gemini 1.5 and Sonnet-3.5 answer in 0.8 seconds.")
+        found = [f.found for f in self.findings(self.lesson_with_page(named, page="The models compared here are Gemini 1.5 and Sonnet-3.5 on the same task."))
+                 if f.rule == "L-SRC-4"]
+        self.assertEqual(found, ["0.8 (explain)"])
+        found = [f.found for f in self.findings(self.lesson_with_page(named, page="The models compared here are two large language models on the same task.")) if f.rule == "L-SRC-4"]
+        self.assertIn("1.5 (explain)", found[0])
+
+    def test_calc_expressions_and_functions(self):
+        from als_lib import calc
+        for line in ("2/6 = 1/3", "2^10 = 1024", "10^40 = 1e40", "round(tanh(0.5), 4) = 0.4621", "round(normcdf(1.96), 3) = 0.975",
+                     "comb(5, 2) = 10", "factorial(5) = 120", "round(sin(pi/6), 3) = 0.5", "floor(2.7) + ceil(2.2) = 5",
+                     "round(erf(1), 4) = 0.8427", "cos(0) + tan(0) = 1", "log2(8) = 3"):
+            self.assertTrue(calc.check_line(line)[0], line)
+        for line in ("2/6 = 1/4", "factorial(2000) = 1", "__import__('os') = 1", "x = 1", "comb(2.5, 1) = 2"):
+            self.assertFalse(calc.check_line(line)[0], line)
+        third = teach("A third", explain="One in three, about 0.333 of the cases.", calc=["2/6 = 1/3"])
+        self.assertNotIn("L-SRC-4", [f.rule for f in self.findings(self.lesson_with_page(third))])
+
+    def test_shot_and_measure_resolve_module_paths(self):
+        rc, _, err = self.cli("shot", "modules/m/out/none.html", "--home", str(self.ws))
+        self.assertIn(str(self.ws / "modules"), err.replace("/", "\\") if "\\" in str(self.ws) else err)
+        rc, _, err = self.cli("measure", "modules/m/out/none.html", "--home", str(self.ws))
+        self.assertIn("no such page", err)
+
+    def test_pages_command(self):
+        text = self.ws / "modules" / "m" / "sources" / "text"
+        text.mkdir(parents=True)
+        (text / "deck.txt").write_text("=== deck p.1 ===\nOne\n\n=== deck p.2 ===\nTwo\n\n=== deck p.4 ===\nFour\n", encoding="utf-8")
+        rc, out, err = self.cli("pages", "deck", "2-4", "--module", "m", "--home", str(self.ws))
+        self.assertEqual(rc, 0)
+        self.assertEqual(out.split(), ["===", "deck", "p.2", "===", "Two", "===", "deck", "p.4", "===", "Four"])
+        self.assertIn("p.3", err)
+        rc, out, _ = self.cli("pages", str(text / "deck.txt"), "1", "--home", str(self.ws))
+        self.assertIn("One", out)
+        rc, _, err = self.cli("pages", "nothing", "1", "--home", str(self.ws))
+        self.assertEqual(rc, 1)
+
+    def test_build_up_merge_keeps_pages_with_their_own_content(self):
+        from als_lib import extract
+        same = ["EXAMPLE\nDeep Learning – 4 / 7", "EXAMPLE\nDeep Learning – 4 / 7", "EXAMPLE\nDeep Learning – 4 / 7\nmore"]
+        self.assertEqual(extract.build_ups(same), {2: 3})  # identical pages differ in their images: both kept
+        nums = ["W =\n1\n7\n5", "W =\n1\nand the sum\n6"]  # the 7 on page 5 is not on page 6 (5 and 6 are page numbers)
+        self.assertEqual(extract.build_ups(nums), {})
+        grow = ["Title\nfirst line\n3", "Title\nfirst line\nsecond line\n4"]  # a trailing page number is not content
+        self.assertEqual(extract.build_ups(grow), {1: 2})
+
+    def test_extract_images_dir_and_no_build_up_images(self):
+        from als_lib import extract
+        orig = (extract.page_texts, extract.render_pages)
+        self.addCleanup(lambda: (setattr(extract, "page_texts", orig[0]), setattr(extract, "render_pages", orig[1])))
+        extract.page_texts = lambda p, layout=False: (["Title\nfirst line", "Title\nfirst line\nsecond line", "Other page"], "fake")
+        seen = {}
+        extract.render_pages = lambda p, pages, out_dir, dpi=None: seen.update(dir=out_dir, pages=list(pages)) or {}
+        pdf = self.tmp / "deck.pdf"
+        pdf.write_bytes(b"%PDF")
+        rc, out, err = self.cli("extract", str(pdf), "-o", str(self.tmp / "text"), "--images-only", "--images-dir", str(self.tmp / "img"))
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(seen, {"dir": self.tmp / "img", "pages": [2, 3]})
+
+    def test_rule_faults(self):
+        from als_lib.lessoncheck import _EXPANSION, _expanded, _unanswered_options
+        self.assertNotIn("Recall", _EXPANSION.sub(" ", "We use Recall-Oriented Understudy for Gisting Evaluation (ROUGE)."))
+        self.assertNotIn("Recall", _EXPANSION.sub(" ", "We use ROUGE (Recall-Oriented Understudy for Gisting Evaluation)."))
+        self.assertIn("Recall", _EXPANSION.sub(" ", "Recall is the share of positives found."))
+        self.assertTrue(_expanded("GPT", "GPT-3 (Generative Pre-trained Transformer 3) writes text."))
+        self.assertFalse(_expanded("GPT", "GPT-3 writes text."))
+        pre = {"layout": "check", "pre": True, "question": "Why does it fail?", "options": ["It is too big", "It is too old", "Bad luck"],
+               "answer": 2}
+        self.assertEqual(_unanswered_options(pre, teach("Answer", explain="Size is not the cause: a big model is fine."), "en"),
+                         ["It is too old"])
+
+    def test_short_deck_end_clustering_is_not_flagged(self):
+        from als_lib.lessoncheck import COV_MIN_PAGES
+        self.assertGreaterEqual(COV_MIN_PAGES, 9)
+
+
 class TestDesignMetrics(TempWS):
     """evals/lesson-bench/design_metrics.py: the measured rubric rows M1-M6."""
     SCRIPT = ROOT / "evals" / "lesson-bench" / "design_metrics.py"

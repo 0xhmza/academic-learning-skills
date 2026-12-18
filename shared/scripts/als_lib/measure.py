@@ -14,6 +14,7 @@ Standard library only. No network access of its own (the page may load fonts and
 from __future__ import annotations
 
 import json
+import sys
 import re
 import shutil
 import subprocess
@@ -147,6 +148,8 @@ def run_measure(html: Path, mode: str = "light", view: str | None = None, browse
     if session is not None:
         try:
             data = _measure_cdp(session, url, size)
+            if not _size_ok(data, size):
+                data = _measure_cdp(session, url, size)  # the size did not take: once more, in a fresh page
         except (cdp.CDPError, OSError, Unavailable):
             try:  # once more, in a fresh page
                 data = _measure_cdp(session, url, size)
@@ -162,6 +165,26 @@ def run_measure(html: Path, mode: str = "light", view: str | None = None, browse
             break
     data["seconds"] = round(time.time() - t0, 1)
     return data
+
+
+def _size_ok(data: dict, size: tuple[int, int]) -> bool:
+    """True when the page ran at the requested viewport (within 2 px)."""
+    vp = data.get("viewport") or []
+    try:
+        return abs(int(vp[0]) - size[0]) <= 2 and abs(int(vp[1]) - size[1]) <= 2
+    except (TypeError, ValueError, IndexError):
+        return False
+
+
+def _start_session(browser: str) -> "cdp.Browser | None":
+    """A DevTools session (exact viewport), tried twice: a busy machine can be slow to open the port. None
+    means the --dump-dom path, whose viewport depends on the browser's window chrome."""
+    for wait in (45.0, 90.0):
+        try:
+            return cdp.Browser(browser, start_timeout=wait)
+        except cdp.CDPError:
+            continue
+    return None
 
 
 def _dump_once(browser: str, url: str, window: tuple[int, int]) -> dict:
@@ -220,17 +243,18 @@ def measure_file(html: Path, modes: list[str], view: str | None = None,
     seen: set = set()
     allf: list[Finding] = []
     notes: list[str] = []
-    try:
-        session = cdp.Browser(browser)
-    except cdp.CDPError:
-        session = None  # the --dump-dom path
+    session = _start_session(browser)
     try:
         results = [run_measure(html, mode, view, browser, size, session) for mode in modes]
     finally:
         if session is not None:
             session.close()
     for i, (mode, res) in enumerate(zip(modes, results)):
-        notes.append(f"{mode}: {res.get('slides')} slides, {res.get('steps')} steps checked in {res.get('seconds')} s")
+        vp = "x".join(str(v) for v in (res.get("viewport") or [])) or "?"
+        notes.append(f"{mode}: {res.get('slides')} slides, {res.get('steps')} steps checked at {vp} in {res.get('seconds')} s")
+        if not _size_ok(res, size):
+            notes.append(f"the page ran at {vp}, not {size[0]}x{size[1]}: figure sizes and chip placement differ there; "
+                         "run the check again")
         if res.get("math") != "ok":
             notes.append("maths not checked: the maths library could not load (offline?)")
         for f in to_findings(res, mode if len(modes) > 1 and i else "", infos if verbose and not i else None):
@@ -250,6 +274,32 @@ def slide_count(html: Path) -> int:
         raise ValueError(f"{html} has no data block: is it a page built by als.py?")
     data = json.loads(m.group(1))
     return len(data.get("slides") or [])
+
+
+def numbering_note(html: Path, slides: list[int] | None = None) -> str:
+    """One line for `shot` when the page hides slides at its default depth: the slide numbers given (and in the
+    file names) follow the data file, while the page counts only the slides it shows. Empty when they agree."""
+    m = _DATA.search(html.read_text(encoding="utf-8", errors="replace"))
+    if not m:
+        return ""
+    data = json.loads(m.group(1))
+    rank = {"core": 0, "medium": 1, "standard": 1, "deep": 2}
+    lv = [rank.get(str(s.get("level") or "core"), 0) for s in data.get("slides") or []]
+    if not any(lv):
+        return ""
+    default = {"brief": 0, "core": 0, "medium": 1, "standard": 1, "deep": 2}.get(str(data.get("_depth") or data.get("depth") or ""),
+                                                                           1 if data.get("mode", "learn") == "learn" else 0)
+    shown = [k + 1 for k, v in enumerate(lv) if v <= default]
+    if len(shown) == len(lv):
+        return ""
+    pairs = []
+    for k in (slides or [])[:6]:
+        if k not in shown:
+            pairs.append(f"{k} is hidden at the default depth (shot opens it at depth deep)")
+        elif shown.index(k) + 1 != k:
+            pairs.append(f"{k} is the page's slide {shown.index(k) + 1}")
+    return ("slide numbers follow the data file (all " + str(len(lv)) + " slides); the page shows " + str(len(shown))
+            + " at its default depth and counts only those" + (": " + ", ".join(pairs) if pairs else ""))
 
 
 def parse_slides(spec: str | None, n: int) -> list[int]:
@@ -313,10 +363,10 @@ def shot(html: Path, slides: list[int], step: str = "last", mode: str = "light",
         raise Unavailable(NO_BROWSER)
     out_dir = out_dir or html.parent / (html.stem + "-shots")
     out_dir.mkdir(parents=True, exist_ok=True)
-    try:
-        session = cdp.Browser(browser)
-    except cdp.CDPError:
-        session = None
+    note = numbering_note(html, slides)
+    if note:
+        print(note, file=sys.stderr)
+    session = _start_session(browser)
     if session is not None:
         try:
             with session:

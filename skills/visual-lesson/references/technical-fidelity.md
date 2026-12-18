@@ -36,6 +36,10 @@ digits). For a plotted curve, compute the marked points from the same expression
 
 ## Record the computation in `calc`
 
+calc allows numbers, `+ - * / ^ **`, parentheses, `pi`, `e`, and `sqrt exp log ln log2 log10 sin cos tan
+tanh erf normcdf floor ceil abs min max round comb factorial`; both sides may be expressions (`2/6 = 1/3`,
+`10^40 = 1e40`); a number on the right is compared to its printed precision.
+
 `calc` is an optional list on any slide that makes "compute every number" checkable. It is never shown
 to the learner.
 

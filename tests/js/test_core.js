@@ -54,6 +54,10 @@ const CASES = [
   ['Größe und Maß', 'Größe und Maß'],
   ['1. First item\n2. Second with $a$ and 7', '1. First item<br>2. Second with ⟦a⟧ and ⟦7⟧'],
   ['Use `x = 3` in code', 'Use <code>x = 3</code> in code'],
+  // an article before a number, and dot-separated tags, are words
+  ['A 255 × 255 colour image', 'A ⟦255 \\times  255⟧ colour image'],
+  ['Tags: B-LOC · O · O · O', 'Tags: B-LOC · O · O · O'],
+  ['so w · x + b > 0 holds', 'so ⟦w \\cdot  x + b > 0⟧ holds'],
 ];
 
 let failed = 0;

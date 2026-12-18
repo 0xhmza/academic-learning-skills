@@ -34,11 +34,14 @@ Full contracts: `shared/schemas/*.schema.json` and `shared/schemas/common.md`. T
   - check: `feedback` = one string per option (why that option is right or wrong).
   - steps row: `predict` = a question shown before that row's `math`/`why`. Pitfall: `ask` = asked after `wrong`, before `why`.
   - any slide: `calc` = the author's verification ledger, **never shown to the learner**: lines such as
-    `"0.06 * 0.2 * 0.2 = 0.0024"`. `ALS validate` evaluates each left side (numbers, `+ - * / **` or `^`,
-    parentheses, `sqrt log ln log10 exp abs min max round`, `pi`, `e`; nothing else) and compares it with the
-    right side to the right side's printed precision; a wrong line is error `L-CALC-1`. A right side that checks
-    out, like every number in a `steps` row, counts as computed on this and later slides, so `L-SRC-4` does not
-    flag it. Use it for every number you computed rather than read off a page.
+    `"0.06 * 0.2 * 0.2 = 0.0024"`. `ALS validate` evaluates both sides (numbers, `+ - * / **` or `^`,
+    parentheses, `sqrt exp log ln log2 log10 sin cos tan tanh erf normcdf floor ceil abs min max round comb
+    factorial`, `pi`, `e`; nothing else). A number on the right must match to its printed precision; an
+    expression on the right (`"2/6 = 1/3"`, `"10^40 = 1e40"`) must give the same value. A wrong line is error
+    `L-CALC-1`. A right side that checks out, like every number in a `steps` row, counts as computed on this and
+    later slides, so `L-SRC-4` does not flag it. Use it for every number you computed rather than read off a page.
+    A value read off a figure on the cited page is not computed: say so in its sentence ("read off the figure on
+    p.6: …") and the validator lists it under `unchecked` (`L-SRC-6`, info) for a reviewer to confirm.
   - any slide: `ownCase` = one line, **never shown to the learner**, naming the lesson's own case on that slide and
     its given numbers (`"made-up logits 1.8, 2.9 and -0.4"`). Those numbers count as the case's inputs on this and
     later slides, so `L-SRC-4` does not flag them; every value derived from them still needs a `steps` row or
@@ -53,6 +56,12 @@ Full contracts: `shared/schemas/*.schema.json` and `shared/schemas/common.md`. T
     `muted`; ids default to `a1`, `a2`…; painted under the curves, each its own auto step after the curves.
     `ALS validate` rejects an unknown `curve`/`base` id, `from` ≥ `to`, an area outside the x range and an
     unknown tone (`L-VIS-3`).
+  - plot: `axes: "zero" | "edge"` = axes through 0, or along the left and bottom of the plot; by default they
+    go through 0 unless a curve, point or scatter mark would run through that axis's tick numbers, and then
+    that axis moves to the edge. Every curve in one plot gets its own colour: an authored `style` keeps its
+    colour unless an earlier curve already has it, the rest take the unused colours.
+  - grid: a number cell is shown in its shortest form (`0.240` → `0.24`); write it as a string (`"0.240"`,
+    `"−0.073"`) to keep its digits; numeric strings are still shaded by `heat`.
   - flow: `shape: "cycle"` places three or more nodes on a circle, clockwise from the top, in the order given;
     node `at: [column, row]` keeps that row even for a node alone in its column (rows may be fractional, `0.5`);
     an object edge may carry `curve` = the bend (perpendicular offset of the control point in viewBox units;

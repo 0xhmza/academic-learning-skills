@@ -20,7 +20,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from als_lib import anki, build, extract, ics, paths, progress, report, scaffold, settings, workspace  # noqa: E402
-from als_lib.findings import grouped  # noqa: E402
+from als_lib.findings import grouped, infos, unchecked  # noqa: E402
 from als_lib.lessoncheck import default_depth_name  # noqa: E402
 from als_lib.validate import check_file, validate_file  # noqa: E402
 
@@ -142,9 +142,11 @@ def cmd_module(args) -> int:
 
 
 def _report(f: str, errs: list, warns: list, head: str) -> None:
-    """Text report: a status line and errors grouped by slide on stdout, warnings grouped on stderr."""
-    counts = f"{len(errs)} error(s), {len(warns)} warning(s)"
-    print(f"{head} {f}" + (f": {counts}" if errs or warns else ""))
+    """Text report: a status line and errors grouped by slide on stdout, warnings grouped on stderr; values read
+    off a figure are listed after them, for a person to confirm against the page image."""
+    warns, notes = infos(warns)
+    counts = f"{len(errs)} error(s), {len(warns)} warning(s)" + (f", {len(unchecked(notes))} unchecked value(s)" if notes else "")
+    print(f"{head} {f}" + (f": {counts}" if errs or warns or notes else ""))
     for line in grouped(errs):
         print(line)
     if warns:
@@ -152,6 +154,16 @@ def _report(f: str, errs: list, warns: list, head: str) -> None:
         print(f"warnings for {f}:", file=sys.stderr)
         for line in grouped(warns):
             print(line, file=sys.stderr)
+        sys.stderr.flush()
+    _print_unchecked(f, notes)
+
+
+def _print_unchecked(f: str, notes: list) -> None:
+    if notes:
+        sys.stdout.flush()
+        print(f"values read off a figure, not machine-checked (confirm each against the page image) in {f}:", file=sys.stderr)
+        for u in unchecked(notes):
+            print(f"  slide {u['slide']} {u['value']} ({u['page']}): {u['sentence']}", file=sys.stderr)
         sys.stderr.flush()
 
 
@@ -168,7 +180,9 @@ def _findings_json(errs, warns) -> dict:
         return {k: v for k, v in d.items() if k in ("rule", "slide") or (k != "title" and v not in ("", None))}
 
     titles = {k: titles[k] for k in sorted(titles, key=int)}
-    return {"slides": titles, "errors": [one(e) for e in errs], "warnings": [one(w) for w in warns]}
+    warns, notes = infos(list(warns))
+    return {"slides": titles, "errors": [one(e) for e in errs], "warnings": [one(w) for w in warns],
+            "unchecked": unchecked(notes)}
 
 
 def _json_out(results: list[dict]) -> None:
@@ -240,11 +254,14 @@ def cmd_build(args) -> int:
             _report(f, errs, warns, "FAIL")
         elif out:
             print(Path(out).resolve())
-            print(_counts(Path(f), warns) + (" (partial check)" if args.partial else ""))
+            warns, notes = infos(list(warns))
+            print(_counts(Path(f), warns) + (f", {len(unchecked(notes))} unchecked value(s)" if notes else "")
+                  + (" (partial check)" if args.partial else ""))
             if warns:  # details on stderr, so stdout stays two lines
                 sys.stdout.flush()
                 for line in grouped(warns):
                     print(line, file=sys.stderr)
+            _print_unchecked(f, notes)
             if render_note:
                 sys.stdout.flush()
                 print(render_note, file=sys.stderr)
@@ -277,7 +294,7 @@ def _render_check(page: Path) -> tuple[list, list, str]:
 
 def cmd_measure(args) -> int:
     from als_lib import measure
-    page = Path(args.html)
+    page = Path(in_ws(args, args.html))  # modules/… resolves against the workspace, as in build
     if page.suffix.lower() == ".json":
         return fail(f"{page} is a data file: build it first (ALS build {page}), then measure the .html")
     if not page.exists():
@@ -308,7 +325,7 @@ def cmd_measure(args) -> int:
 
 def cmd_shot(args) -> int:
     from als_lib import measure
-    page = Path(args.html)
+    page = Path(in_ws(args, args.html))  # modules/… resolves against the workspace, as in build
     if page.suffix.lower() == ".json":
         return fail(f"{page} is a data file: build it first (ALS build {page}), then take shots of the .html")
     if not page.exists():
@@ -672,6 +689,41 @@ def _copy_source(pdf: Path, sources: Path) -> None:
     print(f"copied {pdf.name} to {dest.resolve()} (cite it as sources/{pdf.name})")
 
 
+def _find_text(args, name: str) -> Path | None:
+    """An extracted text by path, or by stem under modules/<id>/sources/text, any module's sources/text, or extract/."""
+    direct = Path(in_ws(args, name))
+    if direct.is_file():
+        return direct
+    stem = Path(name).stem if Path(name).suffix.lower() in (".txt", ".pdf", ".ipynb") else Path(name).name
+    ws = ws_of(args)
+    dirs = ([paths.module_dir(ws, args.module) / "sources" / "text"] if args.module else []) + \
+        sorted((ws / "modules").glob("*/sources/text")) + [ws / "extract"]
+    return next((d / f"{stem}.txt" for d in dirs if (d / f"{stem}.txt").is_file()), None)
+
+
+def cmd_pages(args) -> int:
+    path = _find_text(args, args.source)
+    if path is None:
+        return fail(f"no extracted text for {args.source!r}: run ALS extract <pdf> --module <id> first, or give the .txt path")
+    blocks = extract.read_blocks(path)
+    if not blocks:
+        return fail(f"{path} has no '=== <name> p.N ===' page markers")
+    try:
+        wanted = extract.parse_pages(args.range, max(blocks))
+    except ValueError as exc:
+        return fail(str(exc))
+    missing = [n for n in wanted if n not in blocks]
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    for n in wanted:
+        if n in blocks:
+            print(blocks[n].rstrip("\n") + "\n")
+    if missing:
+        print(f"not in {path.name}: p.{extract.ranges(missing)} (build-up pages merged into a later page, or not extracted)",
+              file=sys.stderr)
+    return 0
+
+
 def cmd_extract(args) -> int:
     ws = ws_of(args)
     if args.out:
@@ -690,7 +742,7 @@ def cmd_extract(args) -> int:
             _copy_source(Path(f), paths.module_dir(ws, args.module) / "sources")
         try:
             rep = extract.extract(Path(f), out_dir, args.pages, args.images, args.dpi, args.keep_builds, args.layout,
-                                  text=not args.images_only)
+                                  text=not args.images_only, images_dir=Path(in_ws(args, args.images_dir)) if args.images_dir else None)
         except (RuntimeError, OSError, ValueError) as exc:
             print(f"FAIL {f}: {exc}", file=sys.stderr)
             rc = 1
@@ -844,9 +896,16 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--pages", help="e.g. 1-20,25; with an existing text file only these pages are replaced, the rest are kept")
     s.add_argument("--images", choices=["none", "thin", "all"], default="none", help="render pages as PNG: those without text, or all (of --pages)")
     s.add_argument("--images-only", action="store_true", help="render page images (default all of --pages) and leave the text file alone")
+    s.add_argument("--images-dir", help="folder for the page images (default: beside the text); give each lesson its own")
     s.add_argument("--dpi", type=int, help=f"page image resolution (default: {extract.LONG_SIDE_PX} px on the long side)"); s.add_argument("--toc", action="store_true", help="list the first line of every page")
     s.add_argument("--keep-builds", action="store_true", help="keep slides that only add a line to the previous one"); s.add_argument("--layout", action="store_true", help="keep the page layout (wider text)")
     s.set_defaults(fn=cmd_extract)
+
+    s = sub.add_parser("pages", help="print a page range of an extracted text, with its page markers")
+    s.add_argument("source", help="the extracted text file, or its name (stem of the PDF), looked up under sources/text")
+    s.add_argument("range", help="pages, e.g. 12-18 or 3,5,9-11")
+    s.add_argument("--module", help="look in modules/<id>/sources/text first")
+    s.set_defaults(fn=cmd_pages)
     return p
 
 
